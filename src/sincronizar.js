@@ -13,7 +13,7 @@ import { huella, camposCambiados } from './modelo.js';
  * @param {{hoy: string, ahora: string, completa?: boolean}} op
  */
 export function sincronizar(actuales, fuente, leidas, { hoy, ahora, completa = true }) {
-  const cambios = { nuevas: [], corregidas: [], borradas: [], vencidas: [] };
+  const cambios = { nuevas: [], corregidas: [], completadas: [], borradas: [], vencidas: [] };
   const deOtras = actuales.filter((p) => p.fuente !== fuente);
   const previas = new Map(actuales.filter((p) => p.fuente === fuente).map((p) => [p.id, p]));
   const vencida = (p) => p.hasta && p.hasta < hoy;
@@ -42,7 +42,9 @@ export function sincronizar(actuales, fuente, leidas, { hoy, ahora, completa = t
       cambios.nuevas.push(nueva.id);
     } else if (vieja.huella !== h) {
       resultado.push({ ...nueva, huella: h, creadaEl: vieja.creadaEl, verificadaEl: ahora });
-      cambios.corregidas.push({ id: nueva.id, campos: camposCambiados(vieja, nueva) });
+      // Si recién ahora tenemos el detalle (tope, inicio...), no es una corrección del banco.
+      if (nueva.meta?.detalle && !vieja.meta?.detalle) cambios.completadas.push(nueva.id);
+      else cambios.corregidas.push({ id: nueva.id, campos: camposCambiados(vieja, nueva) });
     } else {
       // Sin cambios importantes: refrescamos lo demás (url, meta) y la fecha de verificación.
       resultado.push({ ...nueva, huella: h, creadaEl: vieja.creadaEl, verificadaEl: ahora });

@@ -9,7 +9,7 @@ Sin dependencias: solo Node 20+. No hay que instalar nada (`npm install` no hace
 ## Usarla
 
 ```powershell
-npm run actualizar     # lee las páginas oficiales de los bancos (~20 min la primera vez)
+npm run actualizar     # lee las páginas oficiales de los bancos (~45 min la primera vez)
 npm start              # abre la web en http://127.0.0.1:4321
 ```
 
@@ -58,8 +58,11 @@ cada banco, sin login, identificándose con un User-Agent propio y con pausas:
 
 | Entidad | De dónde | Pausa | Notas |
 |---|---|---|---|
-| BBVA | `go.bbva.com.ar/willgo/fgo/API/v3/communications` | 10 s (lo pide su robots.txt) | ~1500 promos, 75 páginas. `diasPromo` viene lunes primero. |
+| BBVA | `go.bbva.com.ar/willgo/fgo/API/v3/communications?rubros=<id>` | 10 s (lo pide su robots.txt) | ~1500 promos, recorridas por categoría para tener el rubro oficial (~85 pedidos, ~15 min). `diasPromo` viene lunes primero. |
 | Galicia | `loyalty.bff.bancogalicia.com.ar/api/portal/personalizacion/v1/promociones/catalogo` | 1 s | ~3000 promos. Tope e inicio salen del detalle: se piden solo para promos nuevas o cambiadas, máx. 400 por corrida. |
+| Santander | `www.santander.com.ar/bff-benefits/brands` y `/brands/<id>` | 1 s | ~1000 marcas, 1 pedido por marca (~20 min). Id = `santander:<publicación>-<marca>` porque una misma promo se repite en muchos comercios. |
+| Banco Provincia | página `cuentadni/contenidos/cdniBeneficios/` + `/cuentadni/Home/GetBeneficioData2` | 1 s | Solo Cuenta DNI (~25 promos). Fechas sacadas del legal. |
+| Banco Nación | portada `semananacion.com.ar/semananacion` (`__NEXT_DATA__`) | — | Solo la selección de la portada (~30). Su robots.txt prohíbe `/api`, así que el catálogo completo no se lee. |
 
 Se respeta `robots.txt`: por ejemplo MODO prohíbe `/api/`, así que no se usa.
 Una vez por día alcanza: las promos cambian por semana o por mes.

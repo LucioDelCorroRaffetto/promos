@@ -5,11 +5,14 @@
 //   node src/actualizar.js galicia -> solo una fuente
 import * as bbva from './fuentes/bbva.js';
 import * as galicia from './fuentes/galicia.js';
+import * as santander from './fuentes/santander.js';
+import * as provincia from './fuentes/provincia.js';
+import * as nacion from './fuentes/nacion.js';
 import { cargar, guardar, ARCHIVO } from './almacen.js';
 import { sincronizar } from './sincronizar.js';
 import { hoyAR } from './texto.js';
 
-export const FUENTES = { bbva, galicia };
+export const FUENTES = { bbva, galicia, santander, provincia, nacion };
 
 const args = process.argv.slice(2);
 const rapido = args.includes('--rapido');
@@ -55,11 +58,12 @@ async function main() {
       cambios: {
         nuevas: cambios.nuevas.length,
         corregidas: cambios.corregidas.length,
+        completadas: cambios.completadas.length,
         borradas: cambios.borradas.length,
         vencidas: cambios.vencidas.length,
       },
     };
-    log(`  ${error ? '✗' : '✓'} ${id}: ${datos.fuentes[id].cantidad} promos · +${cambios.nuevas.length} nuevas · ~${cambios.corregidas.length} corregidas · -${cambios.borradas.length} borradas · -${cambios.vencidas.length} vencidas`);
+    log(`  ${error ? '✗' : '✓'} ${id}: ${datos.fuentes[id].cantidad} promos · +${cambios.nuevas.length} nuevas · ~${cambios.corregidas.length} corregidas · *${cambios.completadas.length} completadas · -${cambios.borradas.length} borradas · -${cambios.vencidas.length} vencidas`);
     for (const c of cambios.corregidas.slice(0, 5)) log(`      corregida ${c.id}: ${c.campos.join(', ')}`);
     datos.actualizadoEl = ahora;
     await guardar(datos); // guardamos después de cada fuente por si se corta

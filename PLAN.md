@@ -24,7 +24,8 @@ oficial, fuente, `verificadaEl`, `creadaEl` y una huella para detectar cambios.
 
 ## Hecho (MVP)
 
-- [x] Lectores de BBVA y Galicia con datos reales.
+- [x] Lectores con datos reales: BBVA (con rubro oficial), Galicia, Santander, Banco Provincia
+      (Cuenta DNI) y Banco Nación (portada de Semana Nación).
 - [x] Sincronización: agrega nuevas, corrige cambiadas, borra vencidas y desaparecidas; si
       una fuente falla no borra nada.
 - [x] Buscador tolerante a errores ("macdonalds" → McDonald's), filtro por rubro y fecha.
@@ -34,13 +35,13 @@ oficial, fuente, `verificadaEl`, `creadaEl` y una huella para detectar cambios.
 
 ## Próximos pasos (en orden sugerido)
 
-1. **Más fuentes de tus bancos.** Santander (`santander.com.ar/personas/beneficios`, la página
-   no respondió a curl: probar desde el navegador y ver qué API usa), Banco Nación, Provincia
-   (Cuenta DNI) y Mercado Pago. Revisar `robots.txt` y términos de cada uno antes.
+1. **Más fuentes.** Mercado Pago, MODO (su robots.txt prohíbe `/api/`: buscar otra vía),
+   Banco Provincia tarjetas (`/mvc/Beneficios`, HTML por rubro) y el catálogo completo de
+   Nación (solo en un backend de terceros que la web de Semana Nación usa; decidir si se usa).
 2. **Tarjeta exacta, no solo banco.** Hoy "lo tenés" es por banco. Sumar tipo (crédito/débito),
    red (Visa/Master) y segmento (Black, Éminent…) en "Mis bancos" y filtrar con `medios`.
-3. **Mejores rubros.** BBVA no manda rubro: se adivina por palabras. Mejorar el diccionario
-   de `RUBROS` o usar el filtro por rubro que tenga su API.
+3. **Mejores rubros.** BBVA ya trae el rubro oficial; queda mejorar Santander ("Varios") y
+   Provincia, y los comercios-campaña de Nación ("Felices Fiestas").
 4. **Comercios unificados.** "Mc Donald's" vs "McDonald's" vs "Arcos Dorados" → tabla de alias
    para agrupar la misma marca entre bancos.
 5. **Servicios y alquileres.** Promos de débito automático de servicios (luz, gas, celular),

@@ -38,7 +38,7 @@ async function iniciar() {
   const fuentes = Object.entries(cat.fuentes ?? {});
   $('fuentes').innerHTML = fuentes.length
     ? `Datos de las páginas oficiales de cada banco. Siempre confirmá en la fuente antes de pagar.<ul>${fuentes.map(([id, f]) =>
-      `<li>${esc(entidades.find((e) => e.id === id)?.nombre ?? id)}: ${f.cantidad} promos, leído el ${new Date(f.ultimaLectura).toLocaleString('es-AR')}${f.ok ? '' : ' — <b>falló la última lectura</b>'}</li>`).join('')}</ul>`
+      `<li>${esc(entidades.find((e) => e.id === id)?.nombre ?? id)}: ${f.cantidad} promos, leído el ${new Date(f.ultimaLectura).toLocaleString('es-AR', { hour12: false })}${f.ok ? '' : ' — <b>falló la última lectura</b>'}</li>`).join('')}</ul>`
     : 'Todavía no hay datos: corré <code>npm run actualizar</code>.';
 
   let t;
