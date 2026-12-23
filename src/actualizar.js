@@ -10,17 +10,12 @@
 //   npm run actualizar               -> todo (~45 min la primera vez, por las pausas)
 //   npm run actualizar:rapido        -> unas pocas páginas por banco, para probar
 //   node src/actualizar.js galicia   -> solo una fuente
+import { pathToFileURL } from 'node:url';
 import { appendFileSync, statSync, renameSync, copyFileSync, existsSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs';
-import * as bbva from './fuentes/bbva.js';
-import * as galicia from './fuentes/galicia.js';
-import * as santander from './fuentes/santander.js';
-import * as provincia from './fuentes/provincia.js';
-import * as nacion from './fuentes/nacion.js';
+import { FUENTES } from './fuentes/index.js';
 import { cargar, guardar, ARCHIVO } from './almacen.js';
 import { sincronizar } from './sincronizar.js';
 import { hoyAR } from './texto.js';
-
-export const FUENTES = { bbva, galicia, santander, provincia, nacion };
 
 const args = process.argv.slice(2);
 const rapido = args.includes('--rapido');
@@ -129,7 +124,10 @@ async function actualizarFuente(id) {
   for (const c of cambios.corregidas.slice(0, 5)) log(`      corregida ${c.id}: ${c.campos.join(', ')}`);
 }
 
-main().catch((e) => {
-  log(`Error inesperado: ${e.stack ?? e}`);
-  process.exit(1);
-});
+// Solo corre si se ejecuta directo (node src/actualizar.js), no si alguien lo importa.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((e) => {
+    log(`Error inesperado: ${e.stack ?? e}`);
+    process.exit(1);
+  });
+}

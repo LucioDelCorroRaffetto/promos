@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { cargar, ARCHIVO } from './almacen.js';
 import { buscar, resumen } from './consulta.js';
 import { ENTIDADES, RUBROS } from './modelo.js';
+import { FUENTES } from './fuentes/index.js';
 
 const PUERTO = Number(process.env.PORT ?? 4321);
 const HOST = process.env.HOST ?? '127.0.0.1';
@@ -55,7 +56,7 @@ const servidor = createServer(async (req, res) => {
     }
     if (u.pathname === '/api/catalogos') {
       const d = await datos();
-      return json(res, { entidades: ENTIDADES, rubros: RUBROS.map(({ claves, ...r }) => r), fuentes: d.fuentes, actualizadoEl: d.actualizadoEl ?? null, total: d.promos.length });
+      return json(res, { entidades: ENTIDADES.map((e) => ({ ...e, fuente: e.id in FUENTES })), rubros: RUBROS.map(({ claves, ...r }) => r), fuentes: d.fuentes, actualizadoEl: d.actualizadoEl ?? null, total: d.promos.length });
     }
     if (u.pathname.startsWith('/api/')) return json(res, { error: 'no existe' }, 404);
 

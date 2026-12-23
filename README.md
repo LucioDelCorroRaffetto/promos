@@ -97,7 +97,8 @@ GET /api/catalogos   → bancos, rubros y estado de cada fuente
 
 ```
 src/
-  fuentes/bbva.js, galicia.js   un lector por banco → promos normalizadas
+  fuentes/<banco>.js            un lector por banco → promos normalizadas
+  fuentes/index.js              registro de lectores
   modelo.js                     modelo de Promo, bancos/billeteras, rubros
   sincronizar.js                agrega / corrige / borra
   actualizar.js                 corre las fuentes y guarda data/promos.json
@@ -108,5 +109,5 @@ test/                           npm test
 ```
 
 Para sumar un banco: crear `src/fuentes/<banco>.js` con `leer()` que devuelva
-`{ promos, completa }`, registrarlo en `FUENTES` de `actualizar.js` y poner `fuente: true` en
-`ENTIDADES`. Ver [PLAN.md](PLAN.md).
+`{ promos, completa }`, registrarlo en `src/fuentes/index.js` y, si es una entidad nueva,
+agregarla en `ENTIDADES` de `src/modelo.js`. Ver [PLAN.md](PLAN.md).

@@ -24,19 +24,28 @@ import { normalizar } from './texto.js';
  * @property {string}   huella           hash de los campos importantes (para detectar cambios)
  */
 
-/** Bancos y billeteras. tipo: banco | billetera. `fuente` = si ya tenemos lector automático. */
+/** Bancos, billeteras y otros. Si tiene lector en src/fuentes/index.js, se actualiza sola. */
 export const ENTIDADES = [
-  { id: 'galicia', nombre: 'Galicia', tipo: 'banco', fuente: true },
-  { id: 'bbva', nombre: 'BBVA', tipo: 'banco', fuente: true },
-  { id: 'santander', nombre: 'Santander', tipo: 'banco', fuente: true },
-  { id: 'nacion', nombre: 'Banco Nación', tipo: 'banco', fuente: true },
-  { id: 'provincia', nombre: 'Banco Provincia', tipo: 'banco', fuente: true },
-  { id: 'macro', nombre: 'Macro', tipo: 'banco', fuente: false },
-  { id: 'icbc', nombre: 'ICBC', tipo: 'banco', fuente: false },
-  { id: 'mercadopago', nombre: 'Mercado Pago', tipo: 'billetera', fuente: false },
-  { id: 'modo', nombre: 'MODO', tipo: 'billetera', fuente: false },
-  { id: 'uala', nombre: 'Ualá', tipo: 'billetera', fuente: false },
-  { id: 'naranjax', nombre: 'Naranja X', tipo: 'billetera', fuente: false },
+  { id: 'galicia', nombre: 'Galicia', tipo: 'banco' },
+  { id: 'bbva', nombre: 'BBVA', tipo: 'banco' },
+  { id: 'santander', nombre: 'Santander', tipo: 'banco' },
+  { id: 'nacion', nombre: 'Banco Nación', tipo: 'banco' },
+  { id: 'provincia', nombre: 'Banco Provincia', tipo: 'banco' },
+  { id: 'macro', nombre: 'Macro', tipo: 'banco' },
+  { id: 'icbc', nombre: 'ICBC', tipo: 'banco' },
+  { id: 'supervielle', nombre: 'Supervielle', tipo: 'banco' },
+  { id: 'ciudad', nombre: 'Banco Ciudad', tipo: 'banco' },
+  { id: 'credicoop', nombre: 'Credicoop', tipo: 'banco' },
+  { id: 'patagonia', nombre: 'Banco Patagonia', tipo: 'banco' },
+  { id: 'hipotecario', nombre: 'Banco Hipotecario', tipo: 'banco' },
+  { id: 'comafi', nombre: 'Comafi', tipo: 'banco' },
+  { id: 'mercadopago', nombre: 'Mercado Pago', tipo: 'billetera' },
+  { id: 'modo', nombre: 'MODO', tipo: 'billetera' },
+  { id: 'uala', nombre: 'Ualá', tipo: 'billetera' },
+  { id: 'naranjax', nombre: 'Naranja X', tipo: 'billetera' },
+  { id: 'personalpay', nombre: 'Personal Pay', tipo: 'billetera' },
+  { id: 'prex', nombre: 'Prex', tipo: 'billetera' },
+  { id: 'binance', nombre: 'Binance', tipo: 'exchange' },
 ];
 
 export const RUBROS = [
