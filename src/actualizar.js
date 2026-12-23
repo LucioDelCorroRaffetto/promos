@@ -26,7 +26,7 @@ const args = process.argv.slice(2);
 const rapido = args.includes('--rapido');
 const iLog = args.indexOf('--log');
 const archivoLog = iLog >= 0 ? args[iLog + 1] : null;
-const elegidas = args.filter((a, i) => !a.startsWith('--') && i !== iLog + 1);
+const elegidas = args.filter((a, i) => !a.startsWith('--') && !(iLog >= 0 && i === iLog + 1));
 const CANDADO = `${ARCHIVO}.lock`;
 const RESPALDO = ARCHIVO.replace(/\.json$/, '.respaldo.json');
 

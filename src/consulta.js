@@ -61,6 +61,8 @@ export function buscar(promos, { q = '', fecha = hoyAR(), bancos = [], rubro, so
     if (soloMios && loTengo === false) continue;
     res.push({ ...p, meta: undefined, entidadNombre: nombreEntidad(p.entidad), rubroNombre: nombreRubro(p.rubro), estado: est, loTengo, _pts: pts });
   }
+  // Si el nombre aparece tal cual, descartamos las coincidencias por error de tipeo (45-50).
+  if (res.some((r) => r._pts >= 60)) for (let i = res.length - 1; i >= 0; i--) if (res[i]._pts === 45 || res[i]._pts === 50) res.splice(i, 1);
   // Primero: mejor coincidencia, después las de hoy, después las mías, después el mayor descuento.
   res.sort((a, b) =>
     b._pts - a._pts ||
