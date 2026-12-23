@@ -13,7 +13,7 @@ import { huella, camposCambiados } from './modelo.js';
  * @param {{hoy: string, ahora: string, completa?: boolean}} op
  */
 export function sincronizar(actuales, fuente, leidas, { hoy, ahora, completa = true }) {
-  const cambios = { nuevas: [], corregidas: [], completadas: [], borradas: [], vencidas: [] };
+  const cambios = { nuevas: [], corregidas: [], completadas: [], borradas: [], vencidas: [], sospechosa: false };
   const deOtras = actuales.filter((p) => p.fuente !== fuente);
   const previas = new Map(actuales.filter((p) => p.fuente === fuente).map((p) => [p.id, p]));
   const vencida = (p) => p.hasta && p.hasta < hoy;
@@ -25,6 +25,15 @@ export function sincronizar(actuales, fuente, leidas, { hoy, ahora, completa = t
       else resultado.push(p);
     }
     return { promos: [...deOtras, ...resultado], cambios };
+  }
+
+  // Guardia anti-vaciado: si una lectura "completa" trae menos de la mitad de las promos vigentes
+  // que había, lo más probable es que el banco cambió su página y el lector lee mal. En ese caso
+  // agregamos y corregimos lo que vino, pero no borramos nada.
+  const vigentesAntes = [...previas.values()].filter((p) => !vencida(p)).length;
+  if (completa && vigentesAntes >= 20 && new Set(leidas.map((p) => p.id)).size < vigentesAntes * 0.5) {
+    cambios.sospechosa = true;
+    completa = false;
   }
 
   const vistas = new Set();

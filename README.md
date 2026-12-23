@@ -34,6 +34,21 @@ Para verla desde el celular en tu wifi: `$env:HOST="0.0.0.0"; npm start` y entr�
 
 Cada promo guarda `verificadaEl` (última vez que la vimos en la página del banco).
 
+### Se maneja sola
+
+- **Todos los días** (tarea programada) relee los bancos: las promos del mes nuevo entran solas y
+  las del mes que terminó se borran al vencer.
+- **Guardia anti-vaciado:** si un banco trae menos de la mitad de las promos vigentes que había
+  (por ejemplo porque cambió su página), no se borra nada y queda avisado.
+- **Revisión mensual:** en Galicia el detalle (tope, inicio) se vuelve a pedir cada 30 días aunque
+  el listado no cambie. Primero se piden las nuevas o cambiadas.
+- **Candado:** si ya hay una actualización corriendo, la otra sale sin tocar nada.
+- **Respaldo:** antes de cada corrida copia `data/promos.json` a `data/promos.respaldo.json`.
+- **Log** en `actualizar.log`, rotado a `actualizar.log.1` al pasar 1 MB.
+- **Avisos:** la web muestra un cartel si un banco lleva más de 2 días sin actualizarse, si su
+  última lectura falló o si trajo sospechosamente pocas promos. Si falla 3 días seguidos, el log
+  lo marca: seguramente hay que ajustar `src/fuentes/<banco>.js`.
+
 Variantes:
 
 ```powershell
@@ -48,7 +63,7 @@ powershell -ExecutionPolicy Bypass -File scripts\programar-tarea.ps1
 ```
 
 Crea la tarea "Promos - actualizar" en el Programador de tareas de Windows (7:00 todos los días;
-si la PC estaba apagada, corre al prenderla). Log en `actualizar.log`. Para sacarla: mismo
+si la PC estaba apagada, corre al prenderla). Ya está creada en tu PC. Para sacarla: mismo
 comando con `-Quitar`.
 
 ## Fuentes y reglas de juego

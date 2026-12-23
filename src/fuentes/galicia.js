@@ -10,6 +10,12 @@ import { diasDesdeTexto, fechaDMY } from '../texto.js';
 const BASE = 'https://loyalty.bff.bancogalicia.com.ar/api/portal/personalizacion/v1';
 const ABREV = { Lu: 1, Ma: 2, Mi: 3, Ju: 4, Vi: 5, Sa: 6, Do: 7 };
 
+// El tope o la vigencia pueden cambiar sin que cambie el listado: cada 30 días se vuelve a pedir el detalle.
+export const DIAS_DETALLE = 30;
+export function detalleReciente(fecha, hoy = new Date()) {
+  return !!fecha && (hoy - new Date(`${fecha}T00:00:00Z`)) / 86_400_000 < DIAS_DETALLE;
+}
+
 export const info = { id: 'galicia', entidad: 'galicia', nombre: 'Galicia', pausaMs: 1_000 };
 
 function mediosDesdeImagenes(imgs = []) {
@@ -79,7 +85,7 @@ export function aplicarDetalle(p, d) {
       minimo ? `Compra mínima $${minimo}` : '',
       ley.tope,
     ].filter(Boolean).join(' ').trim(),
-    meta: { ...p.meta, detalle: true },
+    meta: { ...p.meta, detalle: true, detalleEl: new Date().toISOString().slice(0, 10) },
   };
 }
 
@@ -99,28 +105,35 @@ export async function leer({ anteriores = new Map(), maxDetalles = 400, maxPagin
     log(`  galicia: listado ${listado.length}/${total}`);
   }
 
-  let pedidos = 0;
-  const promos = [];
-  for (const x of listado) {
-    let p = convertirListado(x);
+  // Cada promo: reusar el detalle que ya tenemos, o pedirlo (prioridad 0 = nueva/cambiada, 1 = vieja).
+  const items = listado.map((x) => {
+    const p = convertirListado(x);
     const vieja = anteriores.get(p.id);
-    if (vieja?.meta?.detalle && vieja.meta.listaHuella === p.meta.listaHuella) {
-      // No cambió en el listado: reusamos el detalle que ya teníamos.
-      const { verificadaEl, creadaEl, huella, ...resto } = vieja;
-      p = resto;
-    } else if (pedidos < maxDetalles) {
-      try {
-        await esperar(info.pausaMs);
-        const d = await getJSON(`${BASE}/promociones/idPromocion/${x.id}`);
-        if (d?.data) p = aplicarDetalle(p, d.data);
-        pedidos++;
-        if (pedidos % 50 === 0) log(`  galicia: ${pedidos} detalles pedidos`);
-      } catch (e) {
-        log(`  galicia: no pude leer el detalle de ${x.id}: ${e.message}`);
-      }
+    const mismoListado = vieja?.meta?.detalle && vieja.meta.listaHuella === p.meta.listaHuella;
+    // Las guardadas antes de existir detalleEl cuentan desde que se crearon.
+    const fechaDetalle = vieja?.meta?.detalleEl ?? vieja?.creadaEl?.slice(0, 10);
+    const reusable = mismoListado ? (({ verificadaEl, creadaEl, huella, ...resto }) => resto)(vieja) : null;
+    const pedir = !mismoListado || !detalleReciente(fechaDetalle);
+    return { x, p, reusable, pedir, prioridad: mismoListado ? 1 : 0 };
+  });
+
+  const cola = items.filter((i) => i.pedir).sort((a, b) => a.prioridad - b.prioridad).slice(0, maxDetalles);
+  let pedidos = 0;
+  for (const item of cola) {
+    try {
+      await esperar(info.pausaMs);
+      const d = await getJSON(`${BASE}/promociones/idPromocion/${item.x.id}`);
+      if (d?.data) item.detallada = aplicarDetalle(item.p, d.data);
+      pedidos++;
+      if (pedidos % 50 === 0) log(`  galicia: ${pedidos}/${cola.length} detalles pedidos`);
+    } catch (e) {
+      log(`  galicia: no pude leer el detalle de ${item.x.id}: ${e.message}`);
     }
-    promos.push(p);
   }
+  // Si no le tocó turno (o falló), mejor el detalle viejo que nada.
+  const promos = items.map((i) => i.detallada ?? i.reusable ?? i.p);
+  const pendientes = items.filter((i) => i.pedir).length - pedidos;
+  if (pendientes > 0) log(`  galicia: quedan ${pendientes} detalles por pedir/revisar; siguen en las próximas corridas`);
   const sinDetalle = promos.filter((p) => !p.meta.detalle).length;
   if (sinDetalle) log(`  galicia: ${sinDetalle} promos quedan sin detalle (tope/inicio); se completan en las próximas corridas`);
   return { promos, completa: listado.length >= total };

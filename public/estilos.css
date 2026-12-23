@@ -63,3 +63,4 @@ header h1 { margin: 8px 0 0; font-size: 1.8rem; }
 
 footer { margin: 28px 0 8px; color: var(--suave); font-size: .85rem; }
 footer ul { margin: 4px 0; padding-left: 18px; }
+.aviso { background: var(--no-fondo); color: var(--no); border-radius: 10px; padding: 8px 12px; margin: 6px 0; font-size: .92rem; }

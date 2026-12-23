@@ -36,9 +36,20 @@ async function iniciar() {
   pintarResumenBancos();
 
   const fuentes = Object.entries(cat.fuentes ?? {});
+  const nombre = (id) => esc(entidades.find((e) => e.id === id)?.nombre ?? id);
+  const dias = (iso) => (iso ? (Date.now() - Date.parse(iso)) / 86_400_000 : Infinity);
+  const problema = (f) => {
+    const sinActualizar = dias(f.ultimaLecturaOk ?? (f.ok ? f.ultimaLectura : null));
+    if (sinActualizar > 2) return `hace ${Number.isFinite(sinActualizar) ? Math.floor(sinActualizar) : 'muchos'} días que no se actualiza`;
+    if (f.sospechosa) return 'la última lectura trajo muchas menos promos que antes (no se borró nada)';
+    if (!f.ok) return 'falló la última lectura';
+    return null;
+  };
+  const avisos = fuentes.filter(([, f]) => problema(f));
+  $('avisos').innerHTML = avisos.map(([id, f]) => `<p class="aviso">⚠ ${nombre(id)}: ${esc(problema(f))}. Las promos de ese banco pueden estar desactualizadas.</p>`).join('');
   $('fuentes').innerHTML = fuentes.length
     ? `Datos de las páginas oficiales de cada banco. Siempre confirmá en la fuente antes de pagar.<ul>${fuentes.map(([id, f]) =>
-      `<li>${esc(entidades.find((e) => e.id === id)?.nombre ?? id)}: ${f.cantidad} promos, leído el ${new Date(f.ultimaLectura).toLocaleString('es-AR', { hour12: false })}${f.ok ? '' : ' — <b>falló la última lectura</b>'}</li>`).join('')}</ul>`
+      `<li>${nombre(id)}: ${f.cantidad} promos, leído el ${new Date(f.ultimaLectura).toLocaleString('es-AR', { hour12: false })}${problema(f) ? ` — <b>${esc(problema(f))}</b>` : ''}</li>`).join('')}</ul>`
     : 'Todavía no hay datos: corré <code>npm run actualizar</code>.';
 
   let t;

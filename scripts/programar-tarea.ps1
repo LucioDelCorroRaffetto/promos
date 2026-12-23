@@ -18,9 +18,8 @@ if ($Quitar) {
 $carpeta = Split-Path -Parent $PSScriptRoot
 $node = (Get-Command node).Source
 $log = Join-Path $carpeta "actualizar.log"
-$accion = New-ScheduledTaskAction -Execute "cmd.exe" `
-  -Argument "/c `"`"$node`" src\actualizar.js >> `"$log`" 2>&1`"" `
-  -WorkingDirectory $carpeta
+# El propio actualizar.js escribe el log y lo rota al pasar 1 MB.
+$accion = New-ScheduledTaskAction -Execute $node -Argument "src\actualizar.js --log actualizar.log" -WorkingDirectory $carpeta
 $disparador = New-ScheduledTaskTrigger -Daily -At $Hora
 # Si la PC estaba apagada a esa hora, la corre apenas se prende.
 $opciones = New-ScheduledTaskSettingsSet -StartWhenAvailable -RunOnlyIfNetworkAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 2)
