@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Promos — ¿qué descuento tengo hoy?</title>
+  <link rel="stylesheet" href="/estilos.css">
+</head>
+<body>
+  <header>
+    <h1>Promos</h1>
+    <p class="bajada">Descuentos de bancos y billeteras, al día. Buscá un comercio y fijate si tenés promo hoy.</p>
+  </header>
+
+  <main>
+    <section class="buscador">
+      <input id="q" type="search" placeholder="Buscá un comercio o rubro: mcdonalds, coto, farmacia…" autocomplete="off" autofocus>
+      <div class="filtros">
+        <label>Fecha <input id="fecha" type="date"></label>
+        <select id="rubro"><option value="">Todos los rubros</option></select>
+        <label class="toggle"><input id="soloHoy" type="checkbox"> Solo las de ese día</label>
+        <label class="toggle"><input id="soloMios" type="checkbox"> Solo mis bancos</label>
+      </div>
+    </section>
+
+    <details id="misBancosPanel" class="mis-bancos">
+      <summary>Mis bancos y billeteras <span id="misBancosResumen"></span></summary>
+      <p class="ayuda">Marcá los que tenés. Se guarda solo en este navegador.</p>
+      <div id="misBancos" class="chips"></div>
+    </details>
+
+    <p id="estado" class="estado"></p>
+    <ul id="resultados" class="resultados"></ul>
+  </main>
+
+  <footer id="fuentes"></footer>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+// Modelo de datos de una promo y catálogos fijos.
+import { createHash } from 'node:crypto';
+import { normalizar } from './texto.js';
+
+/**
+ * @typedef {Object} Promo
+ * @property {string}   id               "<fuente>:<idEnLaFuente>", estable entre actualizaciones
+ * @property {string}   entidad          id de banco/billetera (ver ENTIDADES)
+ * @property {string}   comercio         "McDonald's", "Coto", "Edenor"...
+ * @property {string}   rubro            id de RUBROS
+ * @property {string}   titulo           texto corto tal como lo publica el banco
+ * @property {number|null} descuentoPct  20 = 20 % de descuento/reintegro
+ * @property {number|null} cuotas        cuotas sin interés (máximo)
+ * @property {{monto:number, frecuencia:string|null}|null} tope
+ * @property {number[]} dias             1 = lunes ... 7 = domingo; [] = todos los días
+ * @property {string|null} desde         'YYYY-MM-DD'
+ * @property {string|null} hasta         'YYYY-MM-DD'
+ * @property {string[]} medios           'credito', 'debito', 'qr-modo', 'visa', 'mastercard'...
+ * @property {string}   condiciones      resumen corto de requisitos
+ * @property {string}   url              dónde verla en la página oficial
+ * @property {string}   fuente           'bbva', 'galicia'...
+ * @property {string}   verificadaEl     fecha ISO de la última vez que la vimos en la fuente
+ * @property {string}   creadaEl
+ * @property {string}   huella           hash de los campos importantes (para detectar cambios)
+ */
+
+/** Bancos y billeteras. tipo: banco | billetera. `fuente` = si ya tenemos lector automático. */
+export const ENTIDADES = [
+  { id: 'galicia', nombre: 'Galicia', tipo: 'banco', fuente: true },
+  { id: 'bbva', nombre: 'BBVA', tipo: 'banco', fuente: true },
+  { id: 'santander', nombre: 'Santander', tipo: 'banco', fuente: false },
+  { id: 'nacion', nombre: 'Banco Nación', tipo: 'banco', fuente: false },
+  { id: 'provincia', nombre: 'Banco Provincia', tipo: 'banco', fuente: false },
+  { id: 'macro', nombre: 'Macro', tipo: 'banco', fuente: false },
+  { id: 'icbc', nombre: 'ICBC', tipo: 'banco', fuente: false },
+  { id: 'mercadopago', nombre: 'Mercado Pago', tipo: 'billetera', fuente: false },
+  { id: 'modo', nombre: 'MODO', tipo: 'billetera', fuente: false },
+  { id: 'uala', nombre: 'Ualá', tipo: 'billetera', fuente: false },
+  { id: 'naranjax', nombre: 'Naranja X', tipo: 'billetera', fuente: false },
+];
+
+export const RUBROS = [
+  { id: 'supermercados', nombre: 'Supermercados', claves: ['supermercado', 'super ', 'hipermercado', 'carrefour', 'coto', 'dia ', 'jumbo', 'disco', 'vea', 'changomas', 'mas go', 'makro', 'la anonima', 'vital', 'diarco', 'maxiconsumo'] },
+  { id: 'gastronomia', nombre: 'Gastronomía', claves: ['gastronom', 'restaurant', 'resto', 'bar ', 'cafe', 'cafeteria', 'helad', 'pizz', 'burger', 'mcdonald', 'mostaza', 'starbucks', 'havanna', 'grido', 'freddo', 'pedidosya', 'rappi', 'parrilla', 'sushi', 'vinoteca', 'vineria', 'bodega'] },
+  { id: 'combustible', nombre: 'Combustible', claves: ['combustible', 'ypf', 'shell', 'axion', 'puma', 'nafta', 'estacion de servicio'] },
+  { id: 'farmacia', nombre: 'Farmacia y salud', claves: ['farmac', 'salud', 'optica', 'perfumer', 'farmacity', 'dermo'] },
+  { id: 'indumentaria', nombre: 'Indumentaria y calzado', claves: ['indumentaria', 'ropa', 'calzado', 'zapatill', 'moda', 'deporte', 'sport', 'zara', 'grimoldi', 'lacoste', 'cheeky', 'grisino', 'montagne'] },
+  { id: 'hogar', nombre: 'Hogar y electro', claves: ['hogar', 'electro', 'muebl', 'ferreter', 'deco', 'colchon', 'fravega', 'musimundo', 'garbarino', 'easy', 'sodimac', 'blanco'] },
+  { id: 'viajes', nombre: 'Viajes y turismo', claves: ['viaje', 'turismo', 'hotel', 'aerolin', 'vuelo', 'despegar', 'almundo', 'alojamiento'] },
+  { id: 'transporte', nombre: 'Transporte y movilidad', claves: ['transporte', 'movilidad', 'cabify', 'uber', 'didi', 'sube', 'peaje', 'estacionamiento', 'tren', 'colectivo', 'vehicul', 'autos', 'neumatic'] },
+  { id: 'servicios', nombre: 'Servicios y cuentas', claves: ['servicio', 'factura', 'luz', 'gas ', 'agua', 'internet', 'telefon', 'celular', 'edenor', 'edesur', 'metrogas', 'personal', 'claro', 'movistar', 'telecentro', 'alquiler', 'expensas', 'seguro', 'streaming', 'netflix', 'spotify'] },
+  { id: 'entretenimiento', nombre: 'Entretenimiento', claves: ['entretenim', 'cine', 'teatro', 'recital', 'show', 'espectacul', 'museo', 'parque', 'arena', 'ticket', 'hoyts', 'cinemark'] },
+  { id: 'educacion', nombre: 'Educación y librerías', claves: ['educa', 'librer', 'libro', 'jugueter', 'didactic', 'curso', 'escolar'] },
+  { id: 'mascotas', nombre: 'Mascotas', claves: ['mascota', 'veterinar', 'puppis', 'pet'] },
+  { id: 'belleza', nombre: 'Belleza y cuidado', claves: ['belleza', 'peluquer', 'barberia', 'estetica', 'cosmet', 'spa'] },
+  { id: 'otros', nombre: 'Otros', claves: [] },
+];
+
+/** Adivina el rubro a partir de textos (nombre del comercio, categoría que da el banco, etc.). */
+// Los textos van en orden de confianza: primero la categoría que da el banco, después el nombre.
+export function inferirRubro(...textos) {
+  for (const texto of textos) {
+    const t = ` ${normalizar(texto)} `;
+    for (const r of RUBROS) {
+      if (r.claves.some((c) => t.includes(c))) return r.id;
+    }
+  }
+  return 'otros';
+}
+
+const CAMPOS_HUELLA = ['comercio', 'rubro', 'titulo', 'descuentoPct', 'cuotas', 'tope', 'dias', 'desde', 'hasta', 'medios', 'condiciones'];
+
+export function huella(p) {
+  const base = JSON.stringify(CAMPOS_HUELLA.map((k) => p[k] ?? null));
+  return createHash('sha1').update(base).digest('hex').slice(0, 12);
+}
+
+/** Qué campos cambiaron entre dos versiones de la misma promo. */
+export function camposCambiados(vieja, nueva) {
+  return CAMPOS_HUELLA.filter((k) => JSON.stringify(vieja[k] ?? null) !== JSON.stringify(nueva[k] ?? null));
+}

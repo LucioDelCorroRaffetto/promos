@@ -1,0 +1,93 @@
+# Promos
+
+Junta las promos y descuentos bancarios de Argentina (banco, comercio, % de descuento, tope,
+días y vigencia), las mantiene al día solas y te dice, para un comercio, **si la promo es para
+hoy o para otro día** y **si tenés ese banco o no**.
+
+Sin dependencias: solo Node 20+. No hay que instalar nada (`npm install` no hace falta).
+
+## Usarla
+
+```powershell
+npm run actualizar     # lee las páginas oficiales de los bancos (~20 min la primera vez)
+npm start              # abre la web en http://127.0.0.1:4321
+```
+
+En la web: buscá `mcdonalds`, `coto`, `farmacia`… y marcá en **Mis bancos** los que tenés
+(se guarda en tu navegador). Cada promo muestra **Hoy sí** / **otro día: viernes** y
+**Lo tenés** / **No tenés BBVA**.
+
+Para verla desde el celular en tu wifi: `$env:HOST="0.0.0.0"; npm start` y entrá a
+`http://<IP-de-tu-PC>:4321`.
+
+## Cómo se mantiene al día
+
+`npm run actualizar` lee cada fuente y la compara con lo que ya hay en `data/promos.json`:
+
+| Caso | Qué hace |
+|---|---|
+| Promo nueva en la fuente | La agrega |
+| Cambió el %, tope, días, vigencia… | La corrige y anota qué campo cambió |
+| Venció (`hasta` < hoy) | La borra |
+| Ya no está en la fuente (lectura completa) | La borra |
+| La fuente falló | Deja las que había (solo borra las vencidas) |
+
+Cada promo guarda `verificadaEl` (última vez que la vimos en la página del banco).
+
+Variantes:
+
+```powershell
+npm run actualizar:rapido        # 2 páginas por banco, para probar
+node src/actualizar.js galicia   # una sola fuente
+```
+
+### Que lo haga solo todos los días
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\programar-tarea.ps1
+```
+
+Crea la tarea "Promos - actualizar" en el Programador de tareas de Windows (7:00 todos los días;
+si la PC estaba apagada, corre al prenderla). Log en `actualizar.log`. Para sacarla: mismo
+comando con `-Quitar`.
+
+## Fuentes y reglas de juego
+
+Solo se leen **páginas públicas oficiales**, con las mismas APIs que usan los buscadores de
+cada banco, sin login, identificándose con un User-Agent propio y con pausas:
+
+| Entidad | De dónde | Pausa | Notas |
+|---|---|---|---|
+| BBVA | `go.bbva.com.ar/willgo/fgo/API/v3/communications` | 10 s (lo pide su robots.txt) | ~1500 promos, 75 páginas. `diasPromo` viene lunes primero. |
+| Galicia | `loyalty.bff.bancogalicia.com.ar/api/portal/personalizacion/v1/promociones/catalogo` | 1 s | ~3000 promos. Tope e inicio salen del detalle: se piden solo para promos nuevas o cambiadas, máx. 400 por corrida. |
+
+Se respeta `robots.txt`: por ejemplo MODO prohíbe `/api/`, así que no se usa.
+Una vez por día alcanza: las promos cambian por semana o por mes.
+
+## API (para Mandarin u otros)
+
+```
+GET /api/consulta?q=mcdonalds&bancos=galicia,bbva
+→ { "texto": "Hoy miércoles tenés 2 promos: …", "resultados": [...] }
+
+GET /api/promos?q=coto&bancos=galicia&fecha=2026-12-26&rubro=supermercados&hoy=1&mios=1&limite=50
+GET /api/catalogos   → bancos, rubros y estado de cada fuente
+```
+
+## Estructura
+
+```
+src/
+  fuentes/bbva.js, galicia.js   un lector por banco → promos normalizadas
+  modelo.js                     modelo de Promo, bancos/billeteras, rubros
+  sincronizar.js                agrega / corrige / borra
+  actualizar.js                 corre las fuentes y guarda data/promos.json
+  consulta.js                   buscador (tolera "macdonalds"), hoy/otro día, lo tengo
+  server.js                     web + API
+public/                         la web (HTML/CSS/JS sin frameworks)
+test/                           npm test
+```
+
+Para sumar un banco: crear `src/fuentes/<banco>.js` con `leer()` que devuelva
+`{ promos, completa }`, registrarlo en `FUENTES` de `actualizar.js` y poner `fuente: true` en
+`ENTIDADES`. Ver [PLAN.md](PLAN.md).
