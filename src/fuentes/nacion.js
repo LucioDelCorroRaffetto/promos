@@ -1,14 +1,17 @@
 // Fuente: Banco Nación — promos de "Semana Nación" (semananacion.com.ar, el sitio de promociones de bna.com.ar).
 // La portada /semananacion es una página Next.js que trae en __NEXT_DATA__ los carruseles de promos
 // con datos estructurados (días, %, cuotas, tope, medios, vigencia, rubro).
-// robots.txt de semananacion.com.ar prohíbe /api, /admin, /_sites y /login: NO usamos su /api ni el
-// backend que llama el buscador; solo leemos la página pública /semananacion (permitida).
-// Limitación: la portada muestra una selección (~30 promos), no el catálogo completo del buscador.
+// Catálogo completo: el backend que usa el buscador del sitio (backend.activx.production.digiventures.la,
+// de un proveedor; ese host no publica robots.txt). semananacion.com.ar prohíbe su propio /api en robots.txt,
+// pero no ese host. Lucio decidió usarlo (23/12/2026). Es UN pedido por día (~40 MB).
+// Plan B: si el backend falla, leemos la portada pública /semananacion (__NEXT_DATA__, ~30 promos).
+// Ojo: el campo status ("inactive") no indica si se muestra; filtramos por disabled y por fecha.
 import { inferirRubro } from '../modelo.js';
 import { hoyAR } from '../texto.js';
 
 const SITIO = 'https://semananacion.com.ar';
 const PORTADA = `${SITIO}/semananacion`;
+const CATALOGO = 'https://backend.activx.production.digiventures.la/api/promotions?bank=bna-semananacion';
 const UA = 'PromosAR/0.1 (lector personal de promociones publicas; uso no comercial)';
 
 export const info = { id: 'nacion', entidad: 'nacion', nombre: 'Banco Nación (Semana Nación)', pausaMs: 1_000 };
@@ -109,18 +112,36 @@ async function getHTML(url) {
   return res.text();
 }
 
+async function leerCatalogo() {
+  const res = await fetch(CATALOGO, { headers: { 'User-Agent': UA, Accept: 'application/json' }, signal: AbortSignal.timeout(120_000) });
+  if (!res.ok) throw new Error(`HTTP ${res.status} en el catálogo`);
+  const lista = await res.json();
+  if (!Array.isArray(lista) || lista.length < 10) throw new Error('el catálogo vino vacío o con otro formato');
+  return lista.filter((x) => !x.bank || x.bank.includes('bna-semananacion'));
+}
+
 /**
- * Lee las promos publicadas en la portada de Semana Nación (1 pedido).
- * `maxPaginas` existe por compatibilidad: hay una sola página.
+ * Lee el catálogo completo (1 pedido); si falla, la portada (1 pedido, completa: false).
+ * `maxPaginas` existe por compatibilidad: no hay paginado.
  */
 export async function leer({ maxPaginas = Infinity, anteriores, log = () => {} } = {}) {
   if (maxPaginas < 1) return { promos: [], completa: false };
   const hoy = hoyAR();
-  const crudas = promosDeNextData(nextDataDeHTML(await getHTML(PORTADA)));
-  const promos = crudas
-    .filter((x) => !x.disabled)
+  const vigentes = (crudas) => crudas
+    .filter((x) => !x.disabled && x.incentive && x.promotionTitle)
     .map(convertir)
     .filter((p) => !p.hasta || p.hasta >= hoy);
-  log(`  nacion: ${promos.length} promos vigentes en la portada (${crudas.length} publicadas)`);
-  return { promos, completa: true };
+  try {
+    const crudas = await leerCatalogo();
+    const promos = vigentes(crudas);
+    log(`  nacion: ${promos.length} promos vigentes en el catálogo (${crudas.length} en total)`);
+    return { promos, completa: true };
+  } catch (e) {
+    log(`  nacion: no pude leer el catálogo (${e.message}); uso la portada`);
+    const crudas = promosDeNextData(nextDataDeHTML(await getHTML(PORTADA)));
+    const promos = vigentes(crudas);
+    log(`  nacion: ${promos.length} promos vigentes en la portada (${crudas.length} publicadas)`);
+    // Solo una selección: no sirve para saber cuáles dejaron de existir.
+    return { promos, completa: false };
+  }
 }
