@@ -51,16 +51,16 @@ export const ENTIDADES = [
 export const RUBROS = [
   { id: 'supermercados', nombre: 'Supermercados', claves: ['supermercado', 'super ', 'hipermercado', 'carrefour', 'coto', 'dia ', 'jumbo', 'disco', 'vea', 'changomas', 'mas go', 'makro', 'la anonima', 'vital', 'diarco', 'maxiconsumo'] },
   { id: 'gastronomia', nombre: 'Gastronomía', claves: ['coffee', 'tea ', 'bodegon', 'panaderia', 'confiteria', 'cantina', 'grill', 'pastas', 'wine', 'eat', 'bistro', 'parrilla', 'gastronom', 'restaurant', 'resto', 'bar ', 'cafe', 'cafeteria', 'helad', 'pizz', 'burger', 'mcdonald', 'mostaza', 'starbucks', 'havanna', 'grido', 'freddo', 'pedidosya', 'rappi', 'parrilla', 'sushi', 'vinoteca', 'vineria', 'bodega'] },
-  { id: 'combustible', nombre: 'Combustible', claves: ['combustible', 'ypf', 'shell', 'axion', 'puma', 'nafta', 'estacion de servicio'] },
+  { id: 'combustible', nombre: 'Combustible', claves: ['combustible', 'ypf', 'petrobras', 'gulf', 'shell', 'axion', 'puma', 'nafta', 'estacion de servicio'] },
   { id: 'farmacia', nombre: 'Farmacia y salud', claves: ['farma', 'farmac', 'salud', 'optica', 'perfumer', 'farmacity', 'dermo'] },
-  { id: 'indumentaria', nombre: 'Indumentaria y calzado', claves: ['lenceria', 'adidas', 'vans', 'crocs', 'north face', 'merrell', 'hush puppies', 'stock center', 'store', 'shop', 'sarkany', 'bowen', 'dexter', 'lazaro', 'macowens', 'equus', 'devre', 'yagmour', 'rever pass', 'indumentaria', 'ropa', 'calzado', 'zapatill', 'moda', 'deporte', 'sport', 'zara', 'grimoldi', 'lacoste', 'cheeky', 'grisino', 'montagne'] },
-  { id: 'hogar', nombre: 'Hogar y electro', claves: ['pintureri', 'bazar', 'repuestos', 'electricidad', 'samsung', 'house', 'hogar', 'electro', 'muebl', 'ferreter', 'deco', 'colchon', 'fravega', 'musimundo', 'garbarino', 'easy', 'sodimac', 'blanco'] },
+  { id: 'indumentaria', nombre: 'Indumentaria y calzado', claves: ['lenceria', 'adidas', 'vans', 'crocs', 'north face', 'merrell', 'hush puppies', 'stock center', 'sarkany', 'bowen', 'dexter', 'lazaro', 'macowens', 'equus', 'devre', 'yagmour', 'rever pass', 'indumentaria', 'ropa', 'calzado', 'zapatill', 'moda', 'deporte', 'sport', 'zara', 'grimoldi', 'lacoste', 'cheeky', 'grisino', 'montagne'] },
+  { id: 'hogar', nombre: 'Hogar y electro', claves: ['pintureri', 'bazar', 'repuestos', 'electricidad', 'samsung', 'hogar', 'electro', 'muebl', 'ferreter', 'deco', 'colchon', 'fravega', 'musimundo', 'garbarino', 'easy', 'sodimac', 'blanco'] },
   { id: 'viajes', nombre: 'Viajes y turismo', claves: ['viaje', 'turismo', 'hotel', 'aerolin', 'vuelo', 'despegar', 'almundo', 'alojamiento'] },
   { id: 'transporte', nombre: 'Transporte y movilidad', claves: ['bike', 'transporte', 'movilidad', 'cabify', 'uber', 'didi', 'sube', 'peaje', 'estacionamiento', 'tren', 'colectivo', 'vehicul', 'autos', 'neumatic'] },
   { id: 'servicios', nombre: 'Servicios y cuentas', claves: ['servicio', 'factura', 'luz', 'gas ', 'agua', 'internet', 'telefon', 'celular', 'edenor', 'edesur', 'metrogas', 'personal', 'claro', 'movistar', 'telecentro', 'alquiler', 'expensas', 'seguro', 'streaming', 'netflix', 'spotify'] },
   { id: 'entretenimiento', nombre: 'Entretenimiento', claves: ['padel', 'club', 'entretenim', 'cine', 'teatro', 'recital', 'show', 'espectacul', 'museo', 'parque', 'arena', 'ticket', 'hoyts', 'cinemark'] },
   { id: 'educacion', nombre: 'Educación y librerías', claves: ['juguete', 'toys', 'educa', 'librer', 'libro', 'jugueter', 'didactic', 'curso', 'escolar'] },
-  { id: 'mascotas', nombre: 'Mascotas', claves: ['mascota', 'veterinar', 'puppis', 'pet'] },
+  { id: 'mascotas', nombre: 'Mascotas', claves: ['mascota', 'veterinar', 'puppis', 'pet ', 'pets'] },
   { id: 'belleza', nombre: 'Belleza y cuidado', claves: ['belleza', 'peluquer', 'barberia', 'estetica', 'cosmet', 'spa'] },
   { id: 'shopping', nombre: 'Shopping y regalos', claves: ['shopping', 'regalo', 'regaleria'] },
   { id: 'otros', nombre: 'Otros', claves: [] },
@@ -72,7 +72,8 @@ export function inferirRubro(...textos) {
   for (const texto of textos) {
     const t = ` ${normalizar(texto)} `;
     for (const r of RUBROS) {
-      if (r.claves.some((c) => t.includes(c))) return r.id;
+      // Al principio de una palabra: "transporte" no contiene "sport", "coderhouse" no es "house".
+      if (r.claves.some((c) => t.includes(` ${c.trimStart()}`))) return r.id;
     }
   }
   return 'otros';

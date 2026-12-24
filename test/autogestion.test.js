@@ -49,3 +49,12 @@ test('lo tengo: MODO por banco nombrado o cualquier banco', async () => {
   assert.equal(loTengo({ entidad: 'modo' }, new Set(['binance'])), false);
   assert.equal(loTengo({ entidad: 'x' }, new Set()), null);
 });
+
+test('rubro: claves al principio de palabra, sin falsos positivos', async () => {
+  const { inferirRubro } = await import('../src/modelo.js');
+  assert.equal(inferirRubro('Transportes Lopez'), 'transporte');
+  assert.equal(inferirRubro('Coderhouse'), 'otros');
+  assert.equal(inferirRubro('Clases de español'), 'otros');
+  assert.equal(inferirRubro('Petrobras'), 'combustible');
+  assert.equal(inferirRubro('Supermercado Dia'), 'supermercados');
+});

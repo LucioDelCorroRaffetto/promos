@@ -10,5 +10,8 @@ import * as ciudad from './ciudad.js';
 import * as comafi from './comafi.js';
 import * as patagonia from './patagonia.js';
 import * as modo from './modo.js';
+import * as naranjax from './naranjax.js';
+import * as uala from './uala.js';
+import * as prex from './prex.js';
 
-export const FUENTES = { bbva, galicia, santander, provincia, nacion, macro, supervielle, ciudad, comafi, patagonia, modo };
+export const FUENTES = { bbva, galicia, santander, provincia, nacion, macro, supervielle, ciudad, comafi, patagonia, modo, naranjax, uala, prex };
