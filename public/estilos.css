@@ -249,6 +249,12 @@ body { padding-bottom: calc(62px + env(safe-area-inset-bottom)); }
 .detalle .logo-tapa:not(.entera) { padding: 14px 24px; }
 .tapa:has(.logo-tapa)::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(127 127 127 / 18%); pointer-events: none; }
 .detalle .tapa:has(.logo-tapa.entera) { aspect-ratio: 2 / 1; }
+.foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.foto.fondo { object-fit: cover; filter: blur(14px) saturate(1.2); transform: scale(1.2); }
+.logo-tapa ~ .tienda { padding: 1px 8px; border-radius: 999px; background: rgb(255 255 255 / 92%); color: #14201a; font-size: .72rem; left: 8px; bottom: 8px; }
+.tarjeta .banner .foto.frente { object-fit: cover; object-position: left; } /* el producto está a la izquierda */
+.tapa:has(.foto) .dibujo { visibility: hidden; }
+.detalle .tapa.con-foto { aspect-ratio: 16 / 10; }
 .tapa:not(.con-dibujo) .nombre-tapa { margin-top: 10px; }
 .detalle .nombre-tapa { margin-top: 0 !important; }
 .con-dibujo .nombre-tapa { justify-self: start; align-self: start; text-align: left; margin-top: 22px; }
@@ -310,3 +316,10 @@ body { padding-bottom: calc(62px + env(safe-area-inset-bottom)); }
   .nombre-tapa.l { font-size: 1.5rem; } .nombre-tapa.m { font-size: 1.12rem; } .nombre-tapa.s { font-size: .95rem; } .nombre-tapa.xs { font-size: .82rem; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after, ::backdrop { animation: none !important; transition: none !important; } }
+
+/* Pantallas chicas o apaisadas: los botones de la ficha no tapan el contenido */
+@media (max-width: 480px) {
+  .acciones .boton-secundario { flex: 1 1 0; min-width: 0; padding-inline: 8px; font-size: .88rem; line-height: 1.2; }
+}
+@media (max-width: 350px) { #q { font-size: .95rem; padding-right: 8px; } }
+@media (max-height: 480px) { .acciones { position: static; } .detalle .tapa, .detalle .tapa.con-foto { aspect-ratio: auto; height: 150px; } }

@@ -3,6 +3,7 @@ data/*.json
 !data/ejemplo.json
 *.log
 data/logos/
+data/fotos/
 data/*.lock
 data/*.tmp
 sitio/

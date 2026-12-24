@@ -127,6 +127,7 @@ comprimidos en la rama `datos` y vuelve a publicar la web. La versión publicada
 
 La pestaña **Ofertas** junta las de canales **públicos** de Telegram (vista web `t.me/s/<canal>`, sin login):
 `src/ofertas.js` lee los últimos 3 días y los guarda en `data/ofertas.json`. En la nube corre cada 3 horas.
+Las fotos de cada post se bajan a `data/fotos/`, se sirven desde nuestra web y se borran cuando la oferta sale de la lista.
 Para sumar un canal: agregarlo a `CANALES` en `src/ofertas.js`. Los grupos privados no se pueden leer así.
 
 ## Privacidad y seguridad

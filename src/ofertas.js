@@ -2,9 +2,13 @@
 // Ofertas de canales PÚBLICOS de Telegram (vista web t.me/s/<canal>, sin login).
 // No son promos bancarias: van a data/ofertas.json y a la pestaña "Ofertas" de la web.
 //   node src/ofertas.js [--dias 3] [--archivo data/ofertas.json]
-import { readFile, writeFile, rename } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, readdir, rename, unlink, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { esperar } from './fuentes/http.js';
+import { tipoImagen } from './logos.js';
+import { marcaDe } from '../public/marcas.js';
 
 const UA = 'PromosAR/0.1 (lector personal de promociones publicas; uso no comercial)';
 
@@ -89,11 +93,14 @@ const TIENDAS = [
 ];
 export const tiendaDe = (url = '') => TIENDAS.find(([re]) => re.test(url))?.[1] ?? null;
 
+/** "Soja 400g: $505 (60% off) en Coto" -> 'COTO' (solo marcas conocidas). */
+export const tiendaDelTitulo = (titulo = '') => marcaDe(/(?:\ben|\) en) ([\p{L} ]{3,25})(?:[.!]?$|, )/u.exec(titulo.trim())?.[1])?.texto ?? null;
+
 /** Posts con una lista numerada de productos ("1. Soja 400g: $505 (60% off) en Coto") -> uno por producto. */
 export function separarLista(m) {
   const items = m.texto.split('\n').map((l) => /^\d+\.\s+(.+)$/.exec(l.trim())?.[1]).filter((l) => l && leerPrecio(l));
   if (items.length < 3) return [m];
-  return items.map((texto, i) => ({ ...m, id: `${m.id}-${i + 1}`, texto, links: m.links[i] && m.links.length >= items.length ? [m.links[i]] : [] }));
+  return items.map((texto, i) => ({ ...m, id: `${m.id}-${i + 1}`, texto, imagen: null, links: m.links[i] && m.links.length >= items.length ? [m.links[i]] : [] }));
 }
 
 /** Página t.me/s/<canal> -> mensajes [{ id, fecha, texto, links, imagen }] */
@@ -109,7 +116,9 @@ export function mensajesDesdeHtml(html, canal) {
     const botones = [...p.matchAll(/<a\b[^>]*tgme_widget_message_inline_button[^>]*>/g)].map((m) => /href="(https?:\/\/[^"]+)"/.exec(m[0])?.[1]).filter(Boolean);
     const links = [...new Set([...[...(cuerpo?.[1] ?? '').matchAll(/href="(https?:\/\/[^"]+)"/g)].map((m) => m[1]), ...botones].map(desescapar))]
       .filter((u) => !/^https?:\/\/(t\.me|telegram\.(me|org))\//.test(u));
-    const imagen = /tgme_widget_message_photo_wrap[^>]*background-image:url\('([^']+)'\)/.exec(p)?.[1] ?? null;
+    // La foto del post o, si no tiene, la de la vista previa del link.
+    const foto = /tgme_widget_message_photo_wrap[^>]*background-image:url\('([^']+)'\)/.exec(p) ?? /link_preview_(?:right_)?image"[^>]*background-image:url\('([^']+)'\)/.exec(p);
+    const imagen = foto ? foto[1].replace(/^\/\//, 'https://') : null;
     out.push({ canal, id: Number(post[2]), fecha, texto, links, imagen });
   }
   return out;
@@ -145,10 +154,48 @@ export function convertir(m, canalInfo) {
     unPeso: precio?.moneda === 'ARS' && precio.monto <= 10,
     cupon: leerCupon(m.texto),
     conCupon: Boolean(canalInfo?.cupones) || leerCupon(m.texto) !== null,
-    tienda: tiendaDe(m.links.join(' ')) ?? canalInfo?.tienda ?? null,
+    tienda: tiendaDe(m.links.join(' ')) ?? canalInfo?.tienda ?? tiendaDelTitulo(titulo),
     url,
     post,
+    ...(m.imagen ? { imagen: m.imagen } : {}),
   };
+}
+
+const CDN = /^https:\/\/cdn\d*\.(?:telesco\.pe|cdn-telegram\.org|telegram-cdn\.org)\//;
+const MAX_FOTO = 200_000;
+
+/**
+ * Baja las fotos que falten y las deja en `carpeta` para servirlas desde nuestra web. El nombre sale del
+ * mensaje, porque la dirección que da Telegram cambia. La oferta guarda `foto` (archivo) y no la dirección.
+ */
+export async function bajarFotos(ofertas, carpeta, { log = () => {} } = {}) {
+  await mkdir(carpeta, { recursive: true });
+  const hay = new Map((await readdir(carpeta)).map((f) => [f.split('.')[0], f]));
+  const usadas = new Set(); let nuevas = 0; let fallas = 0;
+  const pendientes = [...ofertas];
+  const fin = Date.now() + 5 * 60_000;
+  const obrero = async () => {
+    for (let o = pendientes.shift(); o; o = pendientes.shift()) {
+      const { imagen } = o; delete o.imagen;
+      const base = `o-${createHash('sha1').update(o.id).digest('hex').slice(0, 10)}`;
+      let archivo = hay.get(base);
+      if (!archivo && imagen && CDN.test(imagen) && Date.now() < fin) {
+        try {
+          const r = await fetch(imagen, { headers: { 'User-Agent': UA }, redirect: 'error', signal: AbortSignal.timeout(15_000) });
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          const b = Buffer.from(await r.arrayBuffer()); const tipo = tipoImagen(b);
+          if (!tipo || b.length > MAX_FOTO) throw new Error('no sirve');
+          archivo = `${base}.${tipo}`;
+          await writeFile(join(carpeta, archivo), b); nuevas++;
+        } catch { archivo = undefined; fallas++; }
+        await esperar(150);
+      }
+      if (archivo) { o.foto = archivo; usadas.add(archivo); } else delete o.foto;
+    }
+  };
+  await Promise.all([obrero(), obrero(), obrero()]);
+  for (const f of hay.values()) if (/^o-[0-9a-f]{10}\./.test(f) && !usadas.has(f)) await unlink(join(carpeta, f)).catch(() => {});
+  log(`  fotos: ${usadas.size} (${nuevas} nuevas, ${fallas} que no se pudieron bajar)`);
 }
 
 async function getHTML(url) {
@@ -208,6 +255,7 @@ export async function actualizarOfertas({ archivo = 'data/ofertas.json', dias = 
     const clave = `${o.titulo.toLowerCase()}|${o.precio}|${o.cupon}|${o.url}`;
     return !vistos.has(clave) && vistos.add(clave);
   });
+  await bajarFotos(ofertas, join(dirname(archivo), 'fotos'), { log });
   const datos = { actualizadoEl: new Date().toISOString(), ofertas, canales: estado };
   await writeFile(`${archivo}.tmp`, JSON.stringify(datos));
   await rename(`${archivo}.tmp`, archivo);

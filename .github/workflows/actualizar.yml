@@ -55,6 +55,7 @@ jobs:
             git show origin/datos:modo-vistos.json > data/modo-vistos.json 2>/dev/null || rm -f data/modo-vistos.json
             git show origin/datos:ofertas.json > data/ofertas.json 2>/dev/null || rm -f data/ofertas.json
             git archive origin/datos logos 2>/dev/null | tar -x -C data || true
+            git archive origin/datos fotos 2>/dev/null | tar -x -C data || true
             node -e 'const d=require("./data/promos.json");console.log(d.promos.length+" promos de ayer")'
           else
             echo "Todavía no hay rama datos"; echo '{"promos":[],"fuentes":{}}' > data/promos.json
@@ -84,6 +85,7 @@ jobs:
           [ -f data/modo-vistos.json ] && cp data/modo-vistos.json "$tmp/"
           [ -f data/ofertas.json ] && cp data/ofertas.json "$tmp/"
           [ -d data/logos ] && cp -r data/logos "$tmp/"
+          [ -d data/fotos ] && cp -r data/fotos "$tmp/"
           [ -f actualizar.log ] && cp actualizar.log "$tmp/"
           cd "$tmp"
           git init -q -b datos

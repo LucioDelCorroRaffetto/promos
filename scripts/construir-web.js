@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { ENTIDADES, RUBROS } from '../src/modelo.js';
 import { FUENTES } from '../src/fuentes/index.js';
 import { candidatasPortada } from '../src/portada-datos.js';
+import { marcaDe } from '../public/marcas.js';
 import { sinCss } from '../src/texto.js';
 import { asignador, cargarIndice, CARPETA } from '../src/logos.js';
 
@@ -59,8 +60,16 @@ await writeFile(join(SITIO, 'datos', 'catalogos.json'), JSON.stringify({
   total: promos.length,
 }));
 // Ofertas de Telegram (si se leyeron).
-const ofertas = await readFile(join(dirname(archivo), 'ofertas.json'), 'utf8').catch(() => '{"ofertas":[]}');
-await writeFile(join(SITIO, 'datos', 'ofertas.json'), ofertas);
+const ofertas = JSON.parse(await readFile(join(dirname(archivo), 'ofertas.json'), 'utf8').catch(() => '{"ofertas":[]}'));
+await mkdir(join(SITIO, 'fotos'), { recursive: true });
+for (const o of ofertas.ofertas) {
+  const { foto } = o;
+  // Sin foto pero con tienda conocida: el logo de la tienda.
+  const logo = !foto && marcaDe(o.tienda) && logoDe({ comercio: o.tienda });
+  if (logo) { o.logo = logo; await cp(join(CARPETA, logo), join(SITIO, 'logos', logo)).catch(() => {}); }
+  if (/^o-[0-9a-f]{10}\.(png|jpg|webp)$/.test(foto ?? '')) await cp(join(dirname(archivo), 'fotos', foto), join(SITIO, 'fotos', foto)).catch(() => {});
+}
+await writeFile(join(SITIO, 'datos', 'ofertas.json'), JSON.stringify(ofertas));
 // GitHub Pages no debe procesar el sitio con Jekyll.
 await writeFile(join(SITIO, '.nojekyll'), '');
 

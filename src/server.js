@@ -86,9 +86,9 @@ const servidor = createServer(async (req, res) => {
     }
     if (u.pathname.startsWith('/api/')) return json(res, { error: 'no existe' }, 404);
 
-    const logo = /^\/logos\/([cl]-[0-9a-f]{10}\.(?:png|jpg|webp))$/.exec(u.pathname)?.[1];
+    const [, carpeta, logo] = /^\/(logos|fotos)\/([clo]-[0-9a-f]{10}\.(?:png|jpg|webp))$/.exec(u.pathname) ?? [];
     if (logo) {
-      const imagen = await readFile(join(CARPETA, logo)).catch(() => null);
+      const imagen = await readFile(join(CARPETA, '..', carpeta, logo)).catch(() => null);
       res.writeHead(imagen ? 200 : 404, { 'Content-Type': TIPOS[extname(logo)] });
       return res.end(imagen ?? undefined);
     }

@@ -416,7 +416,10 @@ async function buscar() {
 // ---------- Tarjetas ----------
 // El logo real tapa el dibujo; si falta o no carga, queda el dibujo de abajo.
 const logoTapa = (f) => (/^[cl]-[0-9a-f]{10}\.(png|jpg|webp)$/.test(f ?? '') ? `<img class="logo-tapa ${f[0] === 'c' ? 'entera' : ''}" src="logos/${f}" alt="" loading="lazy" decoding="async">` : '');
-document.addEventListener('error', (e) => { if (e.target.classList?.contains('logo-tapa')) e.target.remove(); }, true);
+document.addEventListener('error', (e) => { const c = e.target.classList;
+  if (c?.contains('logo-tapa')) e.target.remove();
+  if (c?.contains('foto')) { const t = e.target.closest('.tapa'); t?.classList.remove('con-foto'); for (const i of t?.querySelectorAll('.foto') ?? []) i.remove(); }
+}, true);
 
 function tapa(comercio, rubro, extra = '', logo = '') {
   const t = tapaDe(comercio, rubro);
@@ -449,22 +452,26 @@ function tarjeta(x) {
     </button>${botonGuardar(x.id)}</li>`;
 }
 
+/** Tapa de una oferta: la foto entera sobre ella misma desenfocada; si no hay foto, el dibujo de su rubro. */
+function tapaOferta(o, extra = '') {
+  const rubro = rubroDeOferta(o);
+  const t = (o.tienda && marcaDe(o.tienda)) || { fondo: tapaDe(o.titulo, rubro).fondo, letra: '#fff' };
+  const foto = /^o-[0-9a-f]{10}\.(png|jpg|webp)$/.test(o.foto ?? '') ? ['fondo', 'frente'].map((c) => `<img class="foto ${c}" src="fotos/${o.foto}" alt="" loading="lazy" decoding="async">`).join('') : '';
+  return `<div class="tapa con-dibujo ${foto ? 'con-foto' : ''} ${o.canal === 'ofertasssml' ? 'banner' : ''}" style="--fondo-tapa:${t.fondo};--letra:${t.letra}">${icono(rubro, 'dibujo centro')}${foto || logoTapa(o.logo)}${extra}</div>`;
+}
+
 function tarjetaOferta(o) {
   items.set(o.id, o);
   const plata = o.precio !== null && o.precio !== undefined ? `${o.moneda === 'USD' ? 'U$D ' : '$'}${Number(o.precio).toLocaleString('es-AR')}` : o.cupon ? 'Cupón' : 'Oferta';
-  const rubro = rubroDeOferta(o);
-  const m = o.tienda && marcaDe(o.tienda);
-  const t = m ?? { fondo: tapaDe('', rubro).fondo, letra: '#fff' };
   return `<li class="tarjeta oferta" data-id="${esc(o.id)}">
     <button type="button" class="abrir">
-      <div class="tapa con-dibujo" style="--fondo-tapa:${t.fondo};--letra:${t.letra}">${icono(rubro, 'dibujo centro')}
-        ${o.cupon ? `<span class="marca-estado cupon">${icono('cupon')}${esc(o.cupon)}</span>` : ''}${o.tienda ? `<span class="tienda">${esc(o.tienda)}</span>` : ''}</div>
+      ${tapaOferta(o, `${o.cupon ? `<span class="marca-estado cupon">${icono('cupon')}${esc(o.cupon)}</span>` : ''}${o.tienda && !o.foto ? `<span class="tienda">${esc(o.tienda)}</span>` : ''}`)}
       <span class="precio">${plata}</span>
       <span class="donde">${esc(sinEmojis(o.titulo))}</span>
-      <span class="pie">${hace(o.fecha)}</span>
+      <span class="pie">${o.foto && o.tienda ? `${esc(o.tienda)} · ` : ''}${hace(o.fecha)}</span>
     </button>${botonGuardar(o.id)}</li>`;
 }
-const sinEmojis = (s) => String(s ?? '').replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u200d\ufe0f]/gu, '').replace(/ {2,}/g, ' ').trim();
+const sinEmojis = (s) => String(s ?? '').replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{1F3FB}-\u{1F3FF}\u200d\ufe0f]/gu, '').replace(/ {2,}/g, ' ').trim();
 
 // ---------- Guardadas (solo en este dispositivo) ----------
 const CLAVE_GUARDADAS = 'promos.guardadas';
@@ -513,7 +520,7 @@ async function abrirDetalle(id) {
        <ul class="datos">${dato('calendario', textoDias(x))}${dato('billete', textoTope(x) || 'Sin tope informado')}${dato('reloj', vigencia)}${dato('tarjeta', medios && `Pagando con ${medios}`)}</ul>
        <p class="condiciones" id="letraChica">${esc(x.condiciones ?? '')}</p>`;
   $('detalle').dataset.id = id;
-  $('detalleCuerpo').innerHTML = `${oferta ? '' : tapa(x.comercio, x.rubro, '', x.logo)}<button type="button" class="cerrar" data-cerrar aria-label="Cerrar">${icono('cerrar')}</button>
+  $('detalleCuerpo').innerHTML = `${oferta ? (x.foto || x.logo ? tapaOferta(x) : '') : tapa(x.comercio, x.rubro, '', x.logo)}<button type="button" class="cerrar" data-cerrar aria-label="Cerrar">${icono('cerrar')}</button>
     <div class="detalle-texto">${cuerpo}</div>
     <div class="acciones">${link ? `<a class="boton-principal" href="${link}" target="_blank" rel="noopener noreferrer">${oferta ? 'Ir a la oferta' : 'Ver en la página oficial'}${icono('afuera')}</a>` : ''}
       ${oferta ? (urlSegura(x.post) ? `<a class="boton-secundario" href="${urlSegura(x.post)}" target="_blank" rel="noopener noreferrer">Ver en Telegram</a>` : '') : '<button type="button" class="boton-secundario" data-comercio>Más promos de este lugar</button>'}

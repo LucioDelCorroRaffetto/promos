@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mensajesDesdeHtml, convertir, leerPrecio, leerCupon, tiendaDe, textoPlano, precioFinal, separarLista, sinContactos } from '../src/ofertas.js';
+import { mensajesDesdeHtml, convertir, leerPrecio, leerCupon, tiendaDe, textoPlano, precioFinal, separarLista, sinContactos, tiendaDelTitulo } from '../src/ofertas.js';
 
 const html = `<div class="tgme_widget_message_wrap js-widget_message_wrap"><div class="tgme_widget_message" data-post="canalx/101">
 <div class="tgme_widget_message_text js-message_text" dir="auto"><b>Canal X</b><br/>Zapatillas Topper <i class="emoji"><b>🔥</b></i> a $ 13.949<br/>CUPÓN: MELI20<br/><a href="https://meli.la/2NQcHnR">https://meli.la/2NQcHnR</a> <a href="https://t.me/otro">canal</a></div>
@@ -59,4 +59,21 @@ test('ofertas: no publica datos de contacto de personas', () => {
   const t = sinContactos('Escribime a juan.perez@mail.com o @juanperez, wsp 11 5555-4444 o +54 9 11 5555 4444. Sale $1.499.999');
   assert.doesNotMatch(t, /juan|5555/);
   assert.match(t, /\$1\.499\.999/);
+});
+
+test('fotos: la del post, o la de la vista previa del link; las listas de productos no llevan', () => {
+  const post = (extra, texto = 'Notebook $100.000') => `<div class="tgme_widget_message_wrap"><div data-post="canal/7">${extra}<div class="tgme_widget_message_text">${texto}<a href="https://meli.la/x">x</a></div><time datetime="2026-12-24T10:00:00+00:00"></time></div>`;
+  const leer = (h) => mensajesDesdeHtml(h, 'canal')[0];
+  assert.equal(leer(post(`<a class="tgme_widget_message_photo_wrap" style="background-image:url('https://cdn4.telesco.pe/a.jpg')"></a>`)).imagen, 'https://cdn4.telesco.pe/a.jpg');
+  assert.equal(leer(post(`<i class="link_preview_right_image" style="background-image:url('//cdn1.telesco.pe/b.jpg')"></i>`)).imagen, 'https://cdn1.telesco.pe/b.jpg');
+  assert.equal(leer(post('')).imagen, null);
+  const lista = { canal: 'c', id: 1, imagen: 'https://cdn4.telesco.pe/a.jpg', links: [], texto: '1. Soja $505\n2. Arroz $900\n3. Yerba $2.000' };
+  assert.ok(separarLista(lista).every((m) => m.imagen === null));
+});
+
+test('ofertas: la tienda sale del final del título solo si es una marca conocida', () => {
+  assert.equal(tiendaDelTitulo('Soja 400g: $505 (60% off) en Coto'), 'COTO');
+  assert.equal(tiendaDelTitulo('Notebook en oferta'), null);
+  assert.equal(tiendaDelTitulo('Crema: $3.750 (50% off) en Disco, hasta el 18/1'), 'Disco');
+  assert.equal(tiendaDelTitulo('Vuelos en enero'), null);
 });
