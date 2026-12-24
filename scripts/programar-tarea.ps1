@@ -22,7 +22,7 @@ $log = Join-Path $carpeta "actualizar.log"
 $accion = New-ScheduledTaskAction -Execute $node -Argument "src\actualizar.js --log actualizar.log" -WorkingDirectory $carpeta
 $disparador = New-ScheduledTaskTrigger -Daily -At $Hora
 # Si la PC estaba apagada a esa hora, la corre apenas se prende.
-$opciones = New-ScheduledTaskSettingsSet -StartWhenAvailable -RunOnlyIfNetworkAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 2)
+$opciones = New-ScheduledTaskSettingsSet -StartWhenAvailable -RunOnlyIfNetworkAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 4)
 
 Register-ScheduledTask -TaskName $nombre -Action $accion -Trigger $disparador -Settings $opciones -Force | Out-Null
 Write-Host "Listo: '$nombre' corre todos los días a las $Hora. Log en $log"

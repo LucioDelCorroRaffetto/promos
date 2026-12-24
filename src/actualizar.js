@@ -34,7 +34,7 @@ if (archivoLog) {
 function log(...m) {
   const linea = m.join(' ');
   console.log(linea);
-  if (archivoLog) appendFileSync(archivoLog, `${new Date().toISOString().slice(0, 19)} ${linea}\n`);
+  if (archivoLog) appendFileSync(archivoLog, `${new Date().toLocaleString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' })} ${linea}\n`);
 }
 
 const vivo = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
@@ -45,7 +45,7 @@ function tomarCandado() {
     try {
       const { pid, desde } = JSON.parse(readFileSync(CANDADO, 'utf8'));
       const horas = (Date.now() - Date.parse(desde)) / 3_600_000;
-      if (vivo(pid) && horas < 4) return false;
+      if (vivo(pid) && horas < 5) return false;
       log(`Candado viejo de la corrida ${pid} (${horas.toFixed(1)} h); lo tomo.`);
     } catch { /* candado roto: lo pisamos */ }
   }
