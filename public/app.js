@@ -1,4 +1,6 @@
 // Interfaz: busca contra /api/promos y guarda "mis bancos" en localStorage.
+import { crearCuenta } from './cuenta.js';
+
 const $ = (id) => document.getElementById(id);
 const CLAVE = 'promos.misBancos';
 const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
@@ -25,10 +27,29 @@ function leerGuardado(clave) { try { return JSON.parse(localStorage.getItem(clav
 function guardar(clave, valor) { try { localStorage.setItem(clave, JSON.stringify(valor)); } catch { /* modo privado */ } }
 const enteros = (v, max) => (Array.isArray(v) ? [...new Set(v.filter((n) => Number.isInteger(n) && n >= 1 && n <= max))] : []);
 const CLAVE_DIAS = 'promos.misDias';
-const guardados = leerGuardado(CLAVE);
-const misBancos = new Set(Array.isArray(guardados) ? guardados.filter((x) => /^[a-z0-9]{2,30}$/.test(x)) : []);
-const diasGuardados = leerGuardado(CLAVE_DIAS);
-const misDias = { compras: enteros(diasGuardados?.compras, 7), cobro: enteros(diasGuardados?.cobro, 31).slice(0, 2) };
+const validarPerfil = (d) => ({
+  bancos: Array.isArray(d?.bancos) ? [...new Set(d.bancos.filter((x) => typeof x === 'string' && /^[a-z0-9]{2,30}$/.test(x)))].slice(0, 80) : [],
+  compras: enteros(d?.compras, 7),
+  cobro: enteros(d?.cobro, 31).slice(0, 2),
+});
+const inicial = validarPerfil({ ...leerGuardado(CLAVE_DIAS), bancos: leerGuardado(CLAVE) });
+const misBancos = new Set(inicial.bancos);
+const misDias = { compras: inicial.compras, cobro: inicial.cobro };
+
+// Cuenta opcional: sincroniza el perfil entre dispositivos.
+const cuenta = crearCuenta({
+  leer: () => ({ bancos: [...misBancos], compras: misDias.compras, cobro: misDias.cobro }),
+  validar: validarPerfil,
+  aplicar(p) {
+    misBancos.clear();
+    for (const b of p.bancos) misBancos.add(b);
+    misDias.compras = p.compras; misDias.cobro = p.cobro;
+    guardar(CLAVE, p.bancos); guardar(CLAVE_DIAS, misDias);
+    pintarPerfil();
+    if (!$('dialogoBancos').open) nuevaBusqueda();
+  },
+  avisar: pintarCuenta,
+});
 let entidades = [];
 let rubrosLista = [];
 let rubroElegido = '';
@@ -99,7 +120,12 @@ async function iniciar() {
   pintarMisDias();
 
   // Mi perfil
-  const abrir = () => $('dialogoBancos').showModal();
+  const abrir = () => { $('dialogoBancos').showModal(); cuenta.preparar(); };
+  pintarCuenta({ nombre: null });
+  $('cuentaEntrar').addEventListener('click', cuenta.entrar);
+  $('cuentaSalir').addEventListener('click', cuenta.salir);
+  $('cuentaBorrar').addEventListener('click', () => { if (confirm('¿Borrar tu cuenta y el perfil guardado en ella? No se puede deshacer. En este dispositivo tus datos quedan.')) cuenta.borrar(); });
+  cuenta.retomar();
   $('abrirBancos').addEventListener('click', abrir);
   $('bienvenidaBoton').addEventListener('click', abrir);
   $('dialogoBancos').addEventListener('close', () => nuevaBusqueda());
@@ -141,6 +167,17 @@ function pintarMisDias() {
   }).join('');
 }
 
+function pintarPerfil() { pintarDialogoBancos(); pintarBotonBancos(); pintarFormDias(); pintarMisDias(); }
+
+function pintarCuenta({ nombre, mensaje = '' }) {
+  $('cuentaTexto').textContent = nombre
+    ? `Entraste como ${nombre}. Tu perfil se sincroniza entre tus dispositivos.`
+    : 'Tu perfil se guarda en este dispositivo. Si entrás con Google, lo tenés también en los otros: guardamos tu nombre, mail y foto de Google, tus bancos y tus días.';
+  $('cuentaMensaje').textContent = mensaje;
+  $('cuentaEntrar').hidden = Boolean(nombre);
+  $('cuentaSalir').hidden = $('cuentaBorrar').hidden = !nombre;
+}
+
 function pintarFormDias() {
   $('diasCompra').innerHTML = DIAS_CORTOS.map((d, i) => `<label><input type="checkbox" value="${i + 1}" aria-label="${DIAS[i]}" ${misDias.compras.includes(i + 1) ? 'checked' : ''}>${d}</label>`).join('');
   for (const [i, id] of ['cobro1', 'cobro2'].entries()) {
@@ -155,11 +192,12 @@ function pintarFormDias() {
     elegirDia(f === fechaLocal() ? $('diaHoy') : f === fechaLocal(1) ? $('diaManana') : null);
   };
   $('borrarPerfil').onclick = () => {
-    if (!confirm('¿Borrar tus bancos y tus días de este dispositivo?')) return;
+    if (!confirm(cuenta.conSesion() ? '¿Borrar tus bancos y tus días, acá y en tu cuenta?' : '¿Borrar tus bancos y tus días?')) return;
     misBancos.clear(); misDias.compras = []; misDias.cobro = [];
     try { localStorage.removeItem(CLAVE); localStorage.removeItem(CLAVE_DIAS); } catch { /* nada guardado */ }
     $('soloMios').checked = false;
-    pintarDialogoBancos(); pintarBotonBancos(); pintarFormDias(); pintarMisDias();
+    pintarPerfil();
+    cuenta.cambio();
   };
 }
 
@@ -167,6 +205,7 @@ function guardarDias() {
   misDias.compras = [...$('diasCompra').querySelectorAll('input:checked')].map((x) => Number(x.value));
   misDias.cobro = enteros([Number($('cobro1').value), Number($('cobro2').value)], 31);
   guardar(CLAVE_DIAS, misDias);
+  cuenta.cambio();
   pintarMisDias();
 }
 
@@ -215,6 +254,7 @@ function pintarDialogoBancos() {
     const v = ev.target.value;
     ev.target.checked ? misBancos.add(v) : misBancos.delete(v);
     guardar(CLAVE, [...misBancos]);
+    cuenta.cambio();
     pintarBotonBancos();
   };
 }

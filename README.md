@@ -120,9 +120,11 @@ Para sumar un canal: agregarlo a `CANALES` en `src/ofertas.js`. Los grupos priva
 
 ## Privacidad y seguridad
 
-- **Lo que elegís en "Mi perfil"** (bancos, días de compra y de cobro) queda en `localStorage` de ese dispositivo. No se manda a ningún servidor y se borra con un botón.
+- **"Mi perfil"** (bancos, días de compra y de cobro) queda en `localStorage` del dispositivo.
+- **Cuenta opcional con Google** (Firebase, plan gratis): si entrás, el perfil se guarda también en Firestore para tenerlo en otros dispositivos. Firebase guarda además el nombre, mail y foto de la cuenta de Google. Con "Borrar mi cuenta" se elimina todo.
+- **`firestore.rules`:** cada persona accede solo a su perfil, y solo entran códigos de banco y números de día. Si se cambia el archivo hay que publicarlo en la consola de Firebase.
 - **Nunca se piden** números de tarjeta, claves ni montos.
-- **CSP:** la página solo ejecuta su propio código y solo se conecta a su propio sitio. No hay analytics ni scripts de terceros.
+- **CSP:** solo se ejecuta el código del sitio y el SDK de Firebase, que se carga recién al abrir el perfil. No hay analytics.
 - **Links externos:** solo `http(s)`, sin avisarle al destino de dónde venís.
 - **Ofertas de Telegram:** antes de guardar se sacan mails, teléfonos y usuarios que aparezcan en el texto.
 - **API local:** solo lectura y sin CORS, así otra web abierta en el navegador no puede leerla.

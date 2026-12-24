@@ -327,3 +327,11 @@ details[open] > :not(summary) { animation: entrar .25s var(--suave-salida); }
   .rubros { scrollbar-width: thin; scrollbar-color: var(--borde) transparent; padding-bottom: 10px; }
   .rubros::-webkit-scrollbar { display: initial; }
 }
+
+/* Cuenta */
+.cuenta { margin: 6px 0 14px; padding: 14px; border: 1.5px solid var(--borde); border-radius: 14px; background: var(--superficie-2); }
+.cuenta p { margin: 0; font-size: .95rem; }
+.cuenta-botones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.cuenta .cuenta-mensaje { font-weight: 600; margin-top: 8px; }
+.cuenta .cuenta-mensaje:empty { display: none; }
+.cuenta .cuenta-nota { margin-top: 10px; color: var(--suave); font-size: .85rem; }

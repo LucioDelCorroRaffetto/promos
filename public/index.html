@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <!-- Solo se ejecuta y se carga lo de este mismo sitio: ni scripts ni pedidos a terceros. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+  <!-- Solo se carga lo de este sitio y lo justo de Google para la cuenta opcional (ver cuenta.js). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; frame-src https://promos-a1038.firebaseapp.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <title>Promos — ¿qué descuento tengo hoy?</title>
   <meta name="theme-color" content="#15803d">
@@ -56,7 +56,7 @@
 
     <section id="bienvenida" class="bienvenida" hidden>
       <h2>Primero, contanos qué bancos y billeteras tenés</h2>
-      <p>Así te marcamos cuáles promos podés usar. Se guarda solo en este dispositivo.</p>
+      <p>Así te marcamos cuáles promos podés usar. No hace falta crear una cuenta.</p>
       <button type="button" class="boton-principal" id="bienvenidaBoton">Elegir mis bancos</button>
     </section>
 
@@ -88,8 +88,17 @@
         <h2 id="tituloBancos">Mi perfil</h2>
         <button class="cerrar" value="cerrar" aria-label="Cerrar">✕</button>
       </header>
-      <p class="ayuda">🔒 Se guarda solo en este dispositivo: no se manda a ningún lado. Nunca te pedimos números de tarjeta ni claves.</p>
       <div class="dialogo-cuerpo">
+        <section class="cuenta" aria-label="Cuenta">
+          <p id="cuentaTexto"></p>
+          <div class="cuenta-botones">
+            <button type="button" id="cuentaEntrar" class="boton-secundario">Entrar con Google</button>
+            <button type="button" id="cuentaSalir" class="boton-secundario" hidden>Cerrar sesión</button>
+            <button type="button" id="cuentaBorrar" class="boton-secundario" hidden>Borrar mi cuenta</button>
+          </div>
+          <p id="cuentaMensaje" class="cuenta-mensaje" role="status"></p>
+          <p class="cuenta-nota">🔒 Nunca te pedimos números de tarjeta, claves ni cuánto cobrás.</p>
+        </section>
         <fieldset class="grupo">
           <legend>¿Qué días salís a comprar?</legend>
           <div id="diasCompra" class="dias-chips"></div>
@@ -102,7 +111,7 @@
           </div>
         </fieldset>
         <div id="misBancos"></div>
-        <button type="button" id="borrarPerfil" class="boton-secundario borrar">Borrar mis datos de este dispositivo</button>
+        <button type="button" id="borrarPerfil" class="boton-secundario borrar">Vaciar mi perfil</button>
       </div>
       <footer class="dialogo-pie">
         <button class="boton-principal" value="listo">Listo</button>

@@ -1,16 +1,23 @@
 rules_version = '2';
-// Cada persona lee, guarda y borra SOLO su propio perfil. Todo lo demás está cerrado.
-// Solo se aceptan estos tres campos: nada de tarjetas, montos, nombres ni mails.
+// Cada persona lee, guarda y borra SOLO su propio perfil. Todo lo demas esta cerrado.
+// Solo entran codigos de banco y numeros de dia: nada de texto libre, tarjetas, montos ni mails.
 service cloud.firestore {
   match /databases/{database}/documents {
     match /perfiles/{uid} {
-      function esSuyo() { return request.auth != null && request.auth.uid == uid; }
+      function esSuyo() {
+        return request.auth != null && request.auth.uid == uid;
+      }
       function valido() {
         let d = request.resource.data;
         return d.keys().hasOnly(['bancos', 'compras', 'cobro'])
+          && d.keys().hasAll(['bancos', 'compras', 'cobro'])
           && d.bancos is list && d.bancos.size() <= 80
+          && d.bancos.join(',').size() <= 1500 && d.bancos.join(',').matches('[a-z0-9,]*')
           && d.compras is list && d.compras.size() <= 7
-          && d.cobro is list && d.cobro.size() <= 2;
+          && d.compras.hasOnly([1, 2, 3, 4, 5, 6, 7])
+          && d.cobro is list && d.cobro.size() <= 2
+          && d.cobro.hasOnly([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
+                              17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]);
       }
       allow get, delete: if esSuyo();
       allow create, update: if esSuyo() && valido();
