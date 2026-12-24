@@ -33,24 +33,27 @@ function textos(p) {
   return t;
 }
 
+// La búsqueda se normaliza una vez, no una por promo.
+let ultima = { q: null };
+const preparar = (q) => (ultima.q === q ? ultima : (ultima = { q, qc: compacto(q), qn: normalizar(q) }));
+
 /**
  * Puntaje de coincidencia (0 = no coincide). Con `tipeo`, tolera errores en nombres largos
  * ("macdonalds" vs "mcdonalds"); buscar() lo usa solo si no hubo coincidencias directas.
  */
 export function puntaje(promo, q, { tipeo = true } = {}) {
   if (!q) return 1;
-  const qc = compacto(q);
+  const { qc, qn } = preparar(q);
   if (!qc) return 1;
   const t = textos(promo);
   if (t.com === qc) return 100;
   if (t.com.startsWith(qc)) return 80;
   if (t.com.includes(qc)) return 60;
-  if (tipeo && qc.length >= 5) {
+  if (tipeo && qc.length >= 5 && qc.length <= 40) {
     const tolerancia = qc.length >= 8 ? 2 : 1;
     if (distancia(qc, t.com.slice(0, qc.length)) <= tolerancia) return 50;
     for (const palabra of t.palabras) if (distancia(qc, palabra) <= tolerancia) return 45;
   }
-  const qn = normalizar(q);
   if (t.rubro.includes(qn) || promo.rubro === qn) return 30;
   if (t.titulo.includes(qn)) return 20;
   return 0;

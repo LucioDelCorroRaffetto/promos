@@ -77,3 +77,10 @@ test('ofertas: la tienda sale del final del título solo si es una marca conocid
   assert.equal(tiendaDelTitulo('Crema: $3.750 (50% off) en Disco, hasta el 18/1'), 'Disco');
   assert.equal(tiendaDelTitulo('Vuelos en enero'), null);
 });
+
+test('cortar: no parte palabras ni emojis', async () => {
+  const { cortar } = await import('../src/ofertas.js');
+  assert.equal(cortar('hola mundo'), 'hola mundo');
+  assert.equal(cortar('vuelos en base doble', 16), 'vuelos en base');
+  assert.equal(cortar('🔥'.repeat(5), 3), '🔥🔥🔥');
+});

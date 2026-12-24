@@ -1,6 +1,7 @@
 // Interfaz: busca contra /api/promos y guarda "mis bancos" en localStorage.
 import { crearCuenta } from './cuenta.js';
 import { icono, tapaDe, marcaDe, rubroDeOferta } from './marcas.js';
+import { destinoDe } from './destinos.js';
 
 const $ = (id) => document.getElementById(id);
 const CLAVE = 'promos.misBancos';
@@ -26,7 +27,7 @@ const grupoDe = (e) => (['banco', 'billetera', 'tarjeta'].includes(e.tipo) ? e.t
 
 // Lo guardado en el dispositivo se valida al leer: si está roto o tocado, se ignora.
 function leerGuardado(clave) { try { return JSON.parse(localStorage.getItem(clave)); } catch { return null; } }
-function guardar(clave, valor) { try { localStorage.setItem(clave, JSON.stringify(valor)); } catch { /* modo privado */ } }
+function guardar(clave, valor) { try { localStorage.setItem(clave, JSON.stringify(valor)); return true; } catch { return false; /* modo privado o sin espacio */ } }
 const enteros = (v, max) => (Array.isArray(v) ? [...new Set(v.filter((n) => Number.isInteger(n) && n >= 1 && n <= max))] : []);
 const CLAVE_DIAS = 'promos.misDias';
 const validarPerfil = (d) => ({
@@ -101,7 +102,7 @@ async function iniciar() {
   // Búsqueda
   let t;
   $('q').addEventListener('input', () => { $('limpiar').hidden = !$('q').value; clearTimeout(t); t = setTimeout(nuevaBusqueda, 200); });
-  $('limpiar').addEventListener('click', () => { $('q').value = ''; $('limpiar').hidden = true; $('q').focus(); nuevaBusqueda(); });
+  $('limpiar').addEventListener('click', () => { $('q').value = ''; $('limpiar').hidden = true; $('q').focus(); if (vista === 'ofertas') pintarOfertas(); else nuevaBusqueda(); });
 
   // Día
   elegirDia = (boton) => {
@@ -125,21 +126,43 @@ async function iniciar() {
   pintarMisDias();
 
   // Mi perfil
-  const abrir = () => { $('dialogoBancos').showModal(); cuenta.preparar(); };
+  const abrir = () => {
+    $('buscarBanco').value = ''; pintarDialogoBancos(); pintarFormDias(); abrirSolapa('Bancos');
+    $('dialogoBancos').showModal();
+  };
+  prepararPerfil();
   pintarCuenta({ nombre: null });
-  $('irInicio').addEventListener('click', (ev) => { ev.preventDefault(); $('q').value = ''; $('limpiar').hidden = true; rubroElegido = ''; pintarRubros(); cambiarVista('bancos'); scrollTo(0, 0); });
+  $('irInicio').addEventListener('click', (ev) => { ev.preventDefault(); textos.bancos = ''; $('q').value = ''; $('limpiar').hidden = true; rubroElegido = ''; pintarRubros(); cambiarVista('bancos', true); scrollTo(0, 0); });
   $('cuentaEntrar').addEventListener('click', cuenta.entrar);
   $('cuentaSalir').addEventListener('click', cuenta.salir);
   $('cuentaBorrar').addEventListener('click', () => { if (confirm('¿Borrar tu cuenta y el perfil guardado en ella? No se puede deshacer. En este dispositivo tus datos quedan.')) cuenta.borrar(); });
   cuenta.retomar();
   $('abrirBancos').addEventListener('click', abrir);
   $('portada').addEventListener('click', (ev) => { if (ev.target.closest('#bienvenidaBoton')) abrir(); });
-  $('dialogoBancos').addEventListener('close', () => { if (vista === 'bancos') refrescar(); });
+  $('dialogoBancos').addEventListener('close', () => { pintarMisDias(); if (vista === 'bancos') refrescar(); });
   $('dialogoBancos').addEventListener('click', (ev) => { if (ev.target === $('dialogoBancos')) $('dialogoBancos').close(); });
 
   const q = new URLSearchParams(location.search).get('q');
   if (q) { $('q').value = q; $('limpiar').hidden = false; }
-  cambiarVista(['ofertas', 'guardadas'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'bancos');
+  // Si mientras cargaba ya tocaste otra sección, te quedás ahí.
+  cambiarVista(['ofertas', 'guardadas'].includes(location.hash.slice(1)) ? location.hash.slice(1) : vista);
+
+  // La app instalada queda abierta días: al volver, se pone en la fecha y trae lo nuevo.
+  let dia = fechaLocal(); let leido = Date.now();
+  document.addEventListener('visibilitychange', async () => {
+    if (document.hidden) return;
+    const viejo = Date.now() - leido > 3 * 3_600_000; const otroDia = dia !== fechaLocal();
+    if (!viejo && !otroDia) return;
+    const enHoy = $('fecha').value <= dia || $('fecha').value < fechaLocal();
+    dia = fechaLocal(); leido = Date.now(); $('fecha').min = dia;
+    pedidoOfertas = null; todas = null;
+    try { pintarFuentes(await catalogos()); } catch { /* sin red: quedan los que estaban */ }
+    await traerOfertas();
+    if (enHoy) $('fecha').value = dia;
+    if ($('detalle').open || $('dialogoBancos').open) return;
+    elegirDia($('fecha').value === dia ? $('diaHoy') : $('fecha').value === fechaLocal(1) ? $('diaManana') : null);
+    if (vista === 'ofertas') pintarOfertas();
+  });
   if (estatico) setTimeout(() => cargarTodo().catch(() => {}), 800);
 }
 
@@ -175,18 +198,62 @@ function pintarMisDias() {
 function pintarPerfil() { pintarDialogoBancos(); pintarBotonBancos(); pintarFormDias(); pintarMisDias(); }
 
 function pintarCuenta({ nombre, mensaje = '' }) {
+  $('cuentaTitulo').textContent = nombre ? nombre : 'Tu perfil en todos tus dispositivos';
   $('cuentaTexto').textContent = nombre
-    ? `Entraste como ${nombre}. Tu perfil se sincroniza entre tus dispositivos.`
-    : 'Tu perfil se guarda en este dispositivo. Si entrás con Google, lo tenés también en los otros: guardamos tu nombre, mail y foto de Google, tus bancos y tus días.';
+    ? 'Tu perfil se sincroniza solo entre tus dispositivos.'
+    : 'Ahora está guardado solo en este. Entrar es opcional: la app funciona igual sin cuenta.';
+  $('cuentaAvatar').innerHTML = nombre ? esc([...nombre][0].toUpperCase()) : icono('perfil');
+  $('cuentaAvatar').classList.toggle('con-sesion', Boolean(nombre));
+  $('cuentaQue').hidden = Boolean(nombre);
   $('cuentaMensaje').textContent = mensaje;
   $('cuentaEntrar').hidden = Boolean(nombre);
   $('cuentaSalir').hidden = $('cuentaBorrar').hidden = !nombre;
 }
 
+// Partes del perfil. Google se carga recién al abrir "Cuenta".
+function abrirSolapa(cual) {
+  for (const s of ['Bancos', 'Dias', 'Cuenta']) {
+    $(`panel${s}`).hidden = s !== cual;
+    $(`solapa${s}`).setAttribute('aria-selected', String(s === cual));
+    $(`solapa${s}`).tabIndex = s === cual ? 0 : -1;
+  }
+  document.querySelector('.perfil .dialogo-cuerpo').scrollTop = 0;
+  if (cual === 'Cuenta') cuenta.preparar();
+}
+function prepararPerfil() {
+  const orden = ['Bancos', 'Dias', 'Cuenta'];
+  for (const [i, s] of orden.entries()) {
+    $(`solapa${s}`).addEventListener('click', () => abrirSolapa(s));
+    $(`solapa${s}`).addEventListener('keydown', (ev) => {
+      const paso = { ArrowRight: 1, ArrowLeft: -1 }[ev.key];
+      if (!paso) return;
+      const otra = orden[(i + paso + 3) % 3]; abrirSolapa(otra); $(`solapa${otra}`).focus();
+    });
+  }
+  $('buscarBanco').addEventListener('input', pintarDialogoBancos);
+  $('buscarBanco').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') ev.preventDefault(); }); // que no cierre la ventana
+  $('elegidos').addEventListener('click', (ev) => { const id = ev.target.closest('button')?.dataset.banco; if (id) { alternarBanco(id, false); pintarDialogoBancos(); } });
+  $('otroCobro').addEventListener('click', () => { $('cobroExtra').hidden = false; $('otroCobro').hidden = true; $('cobro2').focus(); });
+}
+
+function pintarResumen() {
+  const n = misBancos.size;
+  const partes = [n ? `${n} ${n === 1 ? 'banco o billetera' : 'bancos y billeteras'}` : '', misDias.compras.length ? `compras ${[...misDias.compras].sort().map((d) => DIAS_CORTOS[d - 1].toLowerCase()).join(', ')}` : '', misDias.cobro.length ? `cobro el ${misDias.cobro.join(' y ')}` : ''].filter(Boolean);
+  $('perfilResumen').textContent = partes.join(' · ') || 'Elegí tus bancos y te mostramos lo que podés usar.';
+  $('solapaBancos').textContent = n ? `Bancos (${n})` : 'Bancos';
+  const hoy = fechaLocal();
+  const fechas = [];
+  for (let i = 0; i < 7; i++) { const f = sumarDias(hoy, i); if (misDias.compras.includes(diaSemana(f))) { fechas.push(`compras ${DIAS[diaSemana(f) - 1]} ${fechaCorta(f)}`); break; } }
+  const cobro = misDias.cobro.map((d) => proximoCobro(d, hoy)).sort()[0];
+  if (cobro) fechas.push(`cobro ${DIAS[diaSemana(cobro) - 1]} ${fechaCorta(cobro)}`);
+  $('proximas').innerHTML = fechas.length ? `${icono('calendario')}<span>Lo próximo: ${fechas.join(' y ')}.</span>` : '';
+}
+
 function pintarFormDias() {
+  $('cobroExtra').hidden = !misDias.cobro[1]; $('otroCobro').hidden = Boolean(misDias.cobro[1]);
   $('diasCompra').innerHTML = DIAS_CORTOS.map((d, i) => `<label><input type="checkbox" value="${i + 1}" aria-label="${DIAS[i]}" ${misDias.compras.includes(i + 1) ? 'checked' : ''}>${d}</label>`).join('');
   for (const [i, id] of ['cobro1', 'cobro2'].entries()) {
-    $(id).innerHTML = '<option value="">—</option>' + Array.from({ length: 31 }, (_, n) => `<option ${misDias.cobro[i] === n + 1 ? 'selected' : ''}>${n + 1}</option>`).join('');
+    $(id).innerHTML = '<option value="">Elegir</option>' + Array.from({ length: 31 }, (_, n) => `<option ${misDias.cobro[i] === n + 1 ? 'selected' : ''}>${n + 1}</option>`).join('');
     $(id).onchange = guardarDias;
   }
   $('diasCompra').onchange = guardarDias;
@@ -211,7 +278,7 @@ function guardarDias() {
   misDias.cobro = enteros([Number($('cobro1').value), Number($('cobro2').value)], 31);
   guardar(CLAVE_DIAS, misDias);
   cuenta.cambio();
-  pintarMisDias();
+  pintarMisDias(); pintarResumen();
 }
 
 // ---------- Animaciones ----------
@@ -246,24 +313,40 @@ function pintarRubros() {
   };
 }
 
+const OTROS_NOMBRES = { provincia: 'cuenta dni bapro', mercadopago: 'mp', nacion: 'bna', naranjax: 'tarjeta naranja', amex: 'american express', bancor: 'cordoba', bbva: 'frances' };
+const MAS_USADOS = ['mercadopago', 'galicia', 'santander', 'bbva', 'nacion', 'provincia', 'macro', 'naranjax', 'uala', 'modo'];
+function alternarBanco(id, si) {
+  si ? misBancos.add(id) : misBancos.delete(id);
+  guardar(CLAVE, [...misBancos]);
+  cuenta.cambio();
+  pintarBotonBancos(); pintarElegidos();
+}
+function pintarElegidos() {
+  const mios = entidades.filter((e) => misBancos.has(e.id));
+  $('elegidos').innerHTML = mios.map((e) => `<button type="button" data-banco="${e.id}" aria-label="Sacar ${esc(e.nombre)}">${esc(e.nombre)}${icono('cerrar')}</button>`).join('');
+  for (const d of $('misBancos').querySelectorAll('details')) { const n = d.querySelectorAll('input:checked').length; d.querySelector('b').textContent = n ? `${n} ${n === 1 ? 'elegido' : 'elegidos'}` : ''; }
+  pintarResumen();
+}
 function pintarDialogoBancos() {
-  const grupos = Object.entries(TIPOS).map(([tipo, titulo]) => {
-    const lista = entidades.filter((e) => e.id !== 'todos' && grupoDe(e) === tipo);
-    if (!lista.length) return '';
-    return `<fieldset class="grupo"><legend>${titulo}</legend><div class="chips">${lista.map((e) => `
-      <label class="chip-banco"><input type="checkbox" value="${e.id}" ${misBancos.has(e.id) ? 'checked' : ''}>
-        <span class="logo" style="--c:${COLORES[e.id] ?? '#64748b'}">${icono({ banco: 'banco', billetera: 'billete', tarjeta: 'tarjeta' }[e.tipo] ?? 'shopping')}</span>
-        <span class="nombre">${esc(e.nombre)}${e.fuente ? '' : '<small>sin datos todavía</small>'}</span>
-        <span class="tilde">${icono('tilde')}</span></label>`).join('')}</div></fieldset>`;
-  });
-  $('misBancos').innerHTML = grupos.join('');
-  $('misBancos').onchange = (ev) => {
-    const v = ev.target.value;
-    ev.target.checked ? misBancos.add(v) : misBancos.delete(v);
-    guardar(CLAVE, [...misBancos]);
-    cuenta.cambio();
-    pintarBotonBancos();
-  };
+  const ficha = (e) => `<label class="chip-banco"><input type="checkbox" value="${e.id}" ${misBancos.has(e.id) ? 'checked' : ''}>
+    <span class="logo" style="--c:${COLORES[e.id] ?? '#64748b'}">${icono({ banco: 'banco', billetera: 'billete', tarjeta: 'tarjeta' }[e.tipo] ?? 'shopping')}</span>
+    <span class="nombre">${esc(e.nombre)}${e.fuente ? '' : '<small>sin datos todavía</small>'}</span><span class="tilde">${icono('tilde')}</span></label>`;
+  const chips = (l) => `<div class="chips">${l.map(ficha).join('')}</div>`;
+  const todos = entidades.filter((e) => e.id !== 'todos');
+  const q = plano($('buscarBanco').value.trim());
+  if (q) {
+    const l = todos.filter((e) => plano(`${e.nombre} ${OTROS_NOMBRES[e.id] ?? ''}`).includes(q));
+    $('misBancos').innerHTML = l.length ? chips(l) : '<p class="perfil-ayuda">No está en la lista. Probá con otro nombre, o elegí la tarjeta (Visa, Mastercard).</p>';
+  } else {
+    const usados = MAS_USADOS.map((id) => todos.find((e) => e.id === id)).filter(Boolean);
+    const abiertos = new Set([...$('misBancos').querySelectorAll('details[open]')].map((d) => d.dataset.tipo));
+    $('misBancos').innerHTML = `<h3 class="subtitulo">Los más usados</h3>${chips(usados)}` + Object.entries(TIPOS).map(([tipo, titulo]) => {
+      const l = todos.filter((e) => grupoDe(e) === tipo && !MAS_USADOS.includes(e.id));
+      return l.length ? `<details class="mas-bancos" data-tipo="${tipo}" ${abiertos.has(tipo) ? 'open' : ''}><summary><span>${tipo === 'otras' || tipo === 'tarjeta' ? titulo : `Más ${titulo.toLowerCase()}`}</span><b></b>${icono('derecha')}</summary>${chips(l)}</details>` : '';
+    }).join('');
+  }
+  $('misBancos').onchange = (ev) => alternarBanco(ev.target.value, ev.target.checked);
+  pintarElegidos();
 }
 
 function pintarBotonBancos() {
@@ -297,7 +380,7 @@ function pintarFuentes(cat) {
 const items = new Map(); // id -> promo u oferta ya dibujada (para abrir el detalle)
 function refrescar() {
   if (vista !== 'bancos') return;
-  const buscando = Boolean($('q').value.trim() || rubroElegido || $('soloHoy').checked || $('soloMios').checked);
+  const buscando = Boolean(/[\p{L}\p{N}]/u.test($('q').value) || rubroElegido || $('soloHoy').checked || $('soloMios').checked);
   $('portada').hidden = buscando;
   $('busqueda').hidden = !buscando;
   $('opcionHoy').hidden = !buscando;
@@ -370,7 +453,7 @@ const vacio = (titulo, texto, ico = 'buscar') => `<li class="vacio">${icono(ico)
 
 async function buscar() {
   const n = ++pedido;
-  const q = $('q').value.trim();
+  const q = $('q').value.trim().slice(0, 100);
   const op = { q, fecha: $('fecha').value, bancos: [...misBancos], rubro: rubroElegido || undefined, soloHoy: $('soloHoy').checked, soloMios: $('soloMios').checked, limite: q ? 600 : 3000 };
   $('resultados').setAttribute('aria-busy', 'true');
   if (!$('resultados').children.length) $('resultados').innerHTML = ESQUELETO;
@@ -445,18 +528,23 @@ function tarjeta(x) {
   return `<li class="tarjeta ${e && e[0] !== 'si' ? 'apagada' : ''}" data-id="${esc(x.id)}">
     <button type="button" class="abrir" aria-label="${esc(`${beneficio(x)} en ${x.comercio} con ${x.entidadNombre}`)}">
       ${tapa(x.comercio, x.rubro, e ? `<span class="marca-estado ${e[0]}">${e[0] === 'si' ? icono('tilde') : ''}${esc(e[1])}</span>` : '', x.logo)}
-      <span class="precio">${beneficio(x)} <small>${detalleBeneficio(x)}</small></span>
+      <span class="precio">${esc(beneficio(x))} <small>${esc(detalleBeneficio(x))}</small></span>
       <span class="donde">${esc(x.comercio)}</span>
       ${sello(x.entidad, x.entidadNombre)}
       <span class="pie">${esc(textoTope(x) || textoDias(x))}</span>
     </button>${botonGuardar(x.id)}</li>`;
 }
 
+/** Foto del lugar, para las ofertas de viaje que vienen sin foto propia. */
+const destinoOferta = (o) => (o.tema === 'viajes' && !o.foto ? destinoDe(o.titulo) : null);
+
 /** Tapa de una oferta: la foto entera sobre ella misma desenfocada; si no hay foto, el dibujo de su rubro. */
 function tapaOferta(o, extra = '') {
   const rubro = rubroDeOferta(o);
   const t = (o.tienda && marcaDe(o.tienda)) || { fondo: tapaDe(o.titulo, rubro).fondo, letra: '#fff' };
   const foto = /^o-[0-9a-f]{10}\.(png|jpg|webp)$/.test(o.foto ?? '') ? ['fondo', 'frente'].map((c) => `<img class="foto ${c}" src="fotos/${o.foto}" alt="" loading="lazy" decoding="async">`).join('') : '';
+  const destino = destinoOferta(o);
+  if (destino) return `<div class="tapa con-dibujo con-foto lugar" style="--fondo-tapa:${t.fondo};--letra:#fff">${icono(rubro, 'dibujo centro')}<img class="foto lugar-foto" src="${destino.archivo}" alt="" loading="lazy" decoding="async"><span class="tienda">${esc(destino.nombre)}</span>${extra}</div>`;
   return `<div class="tapa con-dibujo ${foto ? 'con-foto' : ''} ${o.canal === 'ofertasssml' ? 'banner' : ''}" style="--fondo-tapa:${t.fondo};--letra:${t.letra}">${icono(rubro, 'dibujo centro')}${foto || logoTapa(o.logo)}${extra}</div>`;
 }
 
@@ -465,7 +553,7 @@ function tarjetaOferta(o) {
   const plata = o.precio !== null && o.precio !== undefined ? `${o.moneda === 'USD' ? 'U$D ' : '$'}${Number(o.precio).toLocaleString('es-AR')}` : o.cupon ? 'Cupón' : 'Oferta';
   return `<li class="tarjeta oferta" data-id="${esc(o.id)}">
     <button type="button" class="abrir">
-      ${tapaOferta(o, `${o.cupon ? `<span class="marca-estado cupon">${icono('cupon')}${esc(o.cupon)}</span>` : ''}${o.tienda && !o.foto ? `<span class="tienda">${esc(o.tienda)}</span>` : ''}`)}
+      ${tapaOferta(o, `${o.cupon ? `<span class="marca-estado cupon">${icono('cupon')}${esc(o.cupon)}</span>` : ''}${o.tienda && !o.foto && !destinoOferta(o) ? `<span class="tienda">${esc(o.tienda)}</span>` : ''}`)}
       <span class="precio">${plata}</span>
       <span class="donde">${esc(sinEmojis(o.titulo))}</span>
       <span class="pie">${o.foto && o.tienda ? `${esc(o.tienda)} · ` : ''}${hace(o.fecha)}</span>
@@ -482,19 +570,19 @@ const botonGuardar = (id) => `<button type="button" class="guardar ${estaGuardad
 function alternarGuardada(id) {
   const ya = estaGuardada(id);
   guardadas = ya ? guardadas.filter((x) => x.id !== id) : [items.get(id), ...guardadas].filter(Boolean).slice(0, 100);
-  guardar(CLAVE_GUARDADAS, guardadas);
+  const quedo = guardar(CLAVE_GUARDADAS, guardadas);
   for (const b of document.querySelectorAll(`[data-id="${CSS.escape(id)}"] .guardar`)) { b.classList.toggle('activo', !ya); b.setAttribute('aria-pressed', String(!ya)); }
-  avisar(ya ? 'La sacaste de Guardadas' : 'Guardada en este dispositivo');
+  avisar(ya ? 'La sacaste de Guardadas' : quedo ? 'Guardada en este dispositivo' : 'Tu navegador no deja guardar: se pierde al cerrar');
   if (vista === 'guardadas') pintarGuardadas();
 }
 function pintarGuardadas() {
   // El estado se recalcula: pudo cambiar el día desde que la guardaste.
   const hoy = fechaLocal();
-  $('listaGuardadas').innerHTML = guardadas.map((x) => {
+  $('listaGuardadas').innerHTML = guardadas.map((x) => { try {
     if (x.canal) return tarjetaOferta(x);
     const empezo = !x.desde || x.desde <= hoy; const dia = !x.dias?.length || x.dias.includes(diaSemana(hoy));
     return tarjeta({ ...x, loTengo: null, estado: { hoy: empezo && dia, cuando: !empezo ? `Desde el ${fechaCorta(x.desde)}` : `Solo ${textoDias(x)}` } });
-  }).join('') || vacio('Todavía no guardaste nada', 'Tocá el corazón de una promo para tenerla a mano.', 'corazon');
+  } catch { return ''; /* una guardada rota no tapa al resto */ } }).join('') || vacio('Todavía no guardaste nada', 'Tocá el corazón de una promo para tenerla a mano.', 'corazon');
 }
 let relojAviso;
 function avisar(t) { $('aviso').textContent = t; $('aviso').classList.add('ver'); clearTimeout(relojAviso); relojAviso = setTimeout(() => $('aviso').classList.remove('ver'), 2200); }
@@ -508,19 +596,21 @@ async function abrirDetalle(id) {
   const dato = (ico, t) => (t ? `<li>${icono(ico)}<span>${esc(t)}</span></li>` : '');
   const vigencia = x.hasta ? `${x.desde ? `Del ${fechaCorta(x.desde)} al` : 'Hasta el'} ${fechaCorta(x.hasta)}` : 'Sin fecha de fin';
   const medios = x.medios?.length ? x.medios.map((m) => m.replace(/-/g, ' ').replace('credito', 'crédito').replace('debito', 'débito')).join(', ') : '';
+  const destino = oferta ? destinoOferta(x) : null;
   const cuerpo = oferta
     ? `<h2 id="detalleTitulo">${esc(sinEmojis(x.titulo))}</h2>
        <p class="precio grande">${x.precio !== null && x.precio !== undefined ? `${x.moneda === 'USD' ? 'U$D ' : '$'}${Number(x.precio).toLocaleString('es-AR')}` : ''}</p>
        <ul class="datos">${dato('cupon', x.cupon ? `Cupón: ${x.cupon}` : '')}${dato('shopping', x.tienda)}${dato('reloj', `${x.canalNombre}, ${hace(x.fecha)}`)}</ul>
-       <p class="condiciones">${esc(sinEmojis(x.texto.replace(x.titulo, '')).slice(0, 500))}</p>`
+       <p class="condiciones">${esc(sinEmojis(String(x.texto ?? '').replace(x.titulo, '').replace(x.canalNombre ?? '', '')).slice(0, 500))}</p>
+       ${destino ? `<p class="credito">Foto ilustrativa de ${esc(destino.nombre)}: <a href="${urlSegura(destino.pagina)}" target="_blank" rel="noopener noreferrer">${esc(destino.autor)}</a>, ${esc(destino.licencia)}, vía Wikimedia Commons (recortada).</p>` : ''}`
     : `<h2 id="detalleTitulo">${esc(x.comercio)}</h2>
-       <p class="precio grande">${beneficio(x)} <small>${detalleBeneficio(x)}</small></p>
+       <p class="precio grande">${esc(beneficio(x))} <small>${esc(detalleBeneficio(x))}</small></p>
        <p>${sello(x.entidad, x.entidadNombre)}</p>
        <p class="titulo-promo">${esc(x.titulo)}</p>
        <ul class="datos">${dato('calendario', textoDias(x))}${dato('billete', textoTope(x) || 'Sin tope informado')}${dato('reloj', vigencia)}${dato('tarjeta', medios && `Pagando con ${medios}`)}</ul>
        <p class="condiciones" id="letraChica">${esc(x.condiciones ?? '')}</p>`;
   $('detalle').dataset.id = id;
-  $('detalleCuerpo').innerHTML = `${oferta ? (x.foto || x.logo ? tapaOferta(x) : '') : tapa(x.comercio, x.rubro, '', x.logo)}<button type="button" class="cerrar" data-cerrar aria-label="Cerrar">${icono('cerrar')}</button>
+  $('detalleCuerpo').innerHTML = `${oferta ? (x.foto || x.logo || destino ? tapaOferta(x) : '') : tapa(x.comercio, x.rubro, '', x.logo)}<button type="button" class="cerrar" data-cerrar aria-label="Cerrar">${icono('cerrar')}</button>
     <div class="detalle-texto">${cuerpo}</div>
     <div class="acciones">${link ? `<a class="boton-principal" href="${link}" target="_blank" rel="noopener noreferrer">${oferta ? 'Ir a la oferta' : 'Ver en la página oficial'}${icono('afuera')}</a>` : ''}
       ${oferta ? (urlSegura(x.post) ? `<a class="boton-secundario" href="${urlSegura(x.post)}" target="_blank" rel="noopener noreferrer">Ver en Telegram</a>` : '') : '<button type="button" class="boton-secundario" data-comercio>Más promos de este lugar</button>'}
@@ -544,7 +634,7 @@ $('detalle').addEventListener('click', (ev) => {
   const x = items.get($('detalle').dataset.id);
   if (ev.target === $('detalle') || ev.target.closest('[data-cerrar]')) $('detalle').close();
   else if (ev.target.closest('[data-compartir]')) compartir(x);
-  else if (ev.target.closest('[data-comercio]')) { $('detalle').close(); $('q').value = x.comercio; $('limpiar').hidden = false; rubroElegido = ''; pintarRubros(); cambiarVista('bancos'); scrollTo(0, 0); }
+  else if (ev.target.closest('[data-comercio]')) { $('detalle').close(); $('q').value = x.comercio; $('limpiar').hidden = false; rubroElegido = ''; pintarRubros(); cambiarVista('bancos', true); scrollTo(0, 0); }
 });
 document.addEventListener('click', (ev) => {
   const li = ev.target.closest('.tarjeta[data-id]');
@@ -563,10 +653,13 @@ let ofertas = [];
 let pedidoOfertas = null;
 let filtroOferta = '';
 let vista = 'bancos';
-const traerOfertas = () => (pedidoOfertas ??= fetch(estatico ? 'datos/ofertas.json' : 'api/ofertas').then((r) => r.json()).then((d) => { ofertas = d.ofertas ?? []; }).catch(() => { pedidoOfertas = null; }));
+let fallaronOfertas = false;
+const traerOfertas = () => (pedidoOfertas ??= fetch(ESTATICO ? 'datos/ofertas.json' : 'api/ofertas').then((r) => r.json()).then((d) => { ofertas = d.ofertas ?? []; fallaronOfertas = false; }).catch(() => { pedidoOfertas = null; fallaronOfertas = true; }));
 
-function cambiarVista(v) {
+const textos = { bancos: '', ofertas: '', guardadas: '' }; // lo buscado en cada sección, por separado
+function cambiarVista(v, conservar = false) {
   const otra = v !== vista;
+  if (otra && !conservar) { textos[vista] = $('q').value; $('q').value = textos[v]; $('limpiar').hidden = !textos[v]; }
   vista = v;
   for (const [nombre, main, tab] of [['bancos', 'vistaBancos', 'tabBancos'], ['ofertas', 'vistaOfertas', 'tabOfertas'], ['guardadas', 'vistaGuardadas', 'tabGuardadas']]) {
     $(main).hidden = v !== nombre;
@@ -600,10 +693,12 @@ function pintarOfertas() {
   $('estadoOfertas').innerHTML = lista.length ? `<span class="numero">${lista.length.toLocaleString('es-AR')}</span> ofertas` : '';
   if (lista.length) return listaLarga($('listaOfertas'), $('verMasOfertas'), lista, tarjetaOferta);
   $('verMasOfertas')._vigia?.disconnect(); $('verMasOfertas').hidden = true;
+  if (fallaronOfertas && !ofertas.length) { $('listaOfertas').innerHTML = vacio('No se pudieron cargar las ofertas', 'Revisá tu conexión y volvé a entrar.', 'aviso'); return; }
   $('listaOfertas').innerHTML = vacio('No hay ofertas que coincidan', 'Probá con otra palabra o sacá el filtro.');
 }
 
 function hace(iso) {
+  if (Number.isNaN(Date.parse(iso))) return '';
   const min = Math.round((Date.now() - Date.parse(iso)) / 60000);
   if (min < 60) return `hace ${Math.max(min, 1)} min`;
   if (min < 1440) return `hace ${Math.round(min / 60)} h`;
@@ -622,7 +717,7 @@ $('filtrosOfertas').onclick = (ev) => {
 $('tabBancos').addEventListener('click', () => cambiarVista('bancos'));
 $('tabOfertas').addEventListener('click', () => cambiarVista('ofertas'));
 $('tabGuardadas').addEventListener('click', () => cambiarVista('guardadas'));
-$('q').addEventListener('input', () => { if (vista === 'ofertas') pintarOfertas(); else if (vista === 'guardadas' && $('q').value) cambiarVista('bancos'); });
+$('q').addEventListener('input', () => { if (vista === 'ofertas') pintarOfertas(); else if (vista === 'guardadas' && $('q').value) cambiarVista('bancos', true); });
 for (const el of document.querySelectorAll('[data-ico]')) el.innerHTML = icono(el.dataset.ico);
 
 iniciar().catch(() => { $('portada').innerHTML = `<ul class="grilla">${vacio('No se pudieron cargar las promos', 'Revisá tu conexión y volvé a abrir la app.', 'aviso')}</ul>`; });

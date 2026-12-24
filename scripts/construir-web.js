@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { ENTIDADES, RUBROS } from '../src/modelo.js';
 import { FUENTES } from '../src/fuentes/index.js';
 import { candidatasPortada } from '../src/portada-datos.js';
+import { ofertasValidas } from '../src/ofertas.js';
 import { marcaDe } from '../public/marcas.js';
 import { sinCss } from '../src/texto.js';
 import { asignador, cargarIndice, CARPETA } from '../src/logos.js';
@@ -52,24 +53,31 @@ for (const f of usados) await cp(join(CARPETA, f), join(SITIO, 'logos', f));
 // Portada: pocas promos y sin letra chica (el detalle la toma de la lista completa).
 const portada = candidatasPortada(promos).map(({ condiciones, ...p }) => p);
 await writeFile(join(SITIO, 'datos', 'portada.json'), JSON.stringify({ promos: portada }));
+const conPromos = new Set(promos.map((p) => p.entidad)); // Mercado Pago no tiene página propia, pero sí promos de los súper
 await writeFile(join(SITIO, 'datos', 'catalogos.json'), JSON.stringify({
-  entidades: ENTIDADES.map((e) => ({ ...e, fuente: e.id in FUENTES })),
+  entidades: ENTIDADES.map((e) => ({ ...e, fuente: e.id in FUENTES || conPromos.has(e.id) })),
   rubros: RUBROS.map(({ claves, ...r }) => r),
   fuentes: datos.fuentes ?? {},
   actualizadoEl: datos.actualizadoEl ?? null,
   total: promos.length,
 }));
 // Ofertas de Telegram (si se leyeron).
-const ofertas = JSON.parse(await readFile(join(dirname(archivo), 'ofertas.json'), 'utf8').catch(() => '{"ofertas":[]}'));
+const leidas = await readFile(join(dirname(archivo), 'ofertas.json'), 'utf8').then(JSON.parse).catch(() => null);
+const ofertas = { ...leidas, ofertas: ofertasValidas(leidas) };
 await mkdir(join(SITIO, 'fotos'), { recursive: true });
 for (const o of ofertas.ofertas) {
   const { foto } = o;
   // Sin foto pero con tienda conocida: el logo de la tienda.
   const logo = !foto && marcaDe(o.tienda) && logoDe({ comercio: o.tienda });
   if (logo) { o.logo = logo; await cp(join(CARPETA, logo), join(SITIO, 'logos', logo)).catch(() => {}); }
-  if (/^o-[0-9a-f]{10}\.(png|jpg|webp)$/.test(foto ?? '')) await cp(join(dirname(archivo), 'fotos', foto), join(SITIO, 'fotos', foto)).catch(() => {});
+  if (/^o-[0-9a-f]{10}\.(png|jpg|webp)$/.test(foto ?? '')) await cp(join(dirname(archivo), 'fotos', foto), join(SITIO, 'fotos', foto)).catch(() => { delete o.foto; });
 }
 await writeFile(join(SITIO, 'datos', 'ofertas.json'), JSON.stringify(ofertas));
+// Para que abra sin conexión desde la primera visita: el buscador y la portada también se guardan al instalar.
+const sw = await readFile(join(SITIO, 'sw.js'), 'utf8');
+const conDatos = sw.replace("'manifest.json']", "'manifest.json', 'js/texto.js', 'js/modelo.js', 'js/consulta.js', 'js/portada.js', 'datos/catalogos.json', 'datos/portada.json']");
+if (conDatos === sw) throw new Error('sw.js: no se encontró la lista de archivos');
+await writeFile(join(SITIO, 'sw.js'), conDatos);
 // GitHub Pages no debe procesar el sitio con Jekyll.
 await writeFile(join(SITIO, '.nojekyll'), '');
 

@@ -3,7 +3,7 @@
 // No son promos bancarias: van a data/ofertas.json y a la pestaña "Ofertas" de la web.
 //   node src/ofertas.js [--dias 3] [--archivo data/ofertas.json]
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, readdir, rename, unlink, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { esperar } from './fuentes/http.js';
@@ -26,7 +26,7 @@ export const CANALES = [
 
 const ENTIDADES_HTML = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&#33;': '!', '&#036;': '$', '&nbsp;': ' ' };
 const desescapar = (s) => s.replace(/&(amp|lt|gt|quot|#39|#33|#036|nbsp);/g, (m) => ENTIDADES_HTML[m] ?? m)
-  .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)));
+  .replace(/&#(\d+);/g, (_, n) => (Number(n) <= 0x10ffff ? String.fromCodePoint(Number(n)) : ''));
 
 /** HTML del mensaje -> texto plano (emojis de <i class="emoji"><b>X</b></i> incluidos). */
 export function textoPlano(html = '') {
@@ -41,9 +41,9 @@ export function textoPlano(html = '') {
 
 /** "$ 13.949", "ARS 1.234,50", "U$D 1.123" -> { monto, moneda } (el primero que aparezca). */
 export function leerPrecio(texto = '') {
-  const m = /(U\$[DS]|USD|US\$|\$|ARS)\s?(\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{1,2})?(?!\s*%)/i.exec(texto);
+  const m = /(U\$[DS]|USD|US\$|\$|\bARS)\s?(\d{1,3}(?:[.,]\d{3})+|\d+)(?:[.,]\d{1,2})?(?!\d|[.,]\d|\s*(?:%|mil\b|mill))/i.exec(texto);
   if (!m) return null;
-  return { monto: Number(m[2].replace(/\./g, '')), moneda: /u/i.test(m[1]) ? 'USD' : 'ARS' };
+  return { monto: Number(m[2].replace(/[.,]/g, '')), moneda: /u/i.test(m[1]) ? 'USD' : 'ARS' };
 }
 
 /**
@@ -64,10 +64,12 @@ export function precioFinal(texto = '') {
 
 /** Texto sin datos de contacto de personas: mails, teléfonos y usuarios de Telegram. */
 export const sinContactos = (s = '') => s
+  .replace(/(?:https?:\/\/)?(?:www\.)?(?:wa\.me|api\.whatsapp\.com|t\.me)\/\S+/gi, '')
   .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[mail]')
   .replace(/(?<![\w@/.])@[A-Za-z]\w{4,31}\b/g, '')
   .replace(/(?<![\d$.,/-])(?:\+\d{1,3}[\s-]?)(?:\d[\s-]?){8,12}\d\b/g, '[teléfono]')
-  .replace(/(wsp|whats?app|tel[eé]fono|celular|llam[aá](?:r|me)?(?: al)?)\s*:?\s*(?:\d[\s-]?){7,12}\d\b/gi, '$1 [teléfono]');
+  .replace(/\(0\d{2,4}\)\s?\d{3,4}[\s-]?\d{4}\b/g, '[teléfono]')
+  .replace(/(wsp|whats?app|tel[eé]fono|tel\.|celular|consultas?|llam[aá](?:r|me)?)(?: al?)?\s*:?\s*(?:\+?54[\s-]?)?(?:9[\s-]?)?(?:\(?\d{2,4}\)?[\s-]?)?\d{3,4}[\s-]?\d{4}\b(?!\s*[gt]b)/gi, '$1 [teléfono]');
 
 /** "CUPÓN: MELI20", "cupon MELI20", "código: XYZ" -> 'MELI20' */
 export function leerCupon(texto = '') {
@@ -94,13 +96,24 @@ const TIENDAS = [
 export const tiendaDe = (url = '') => TIENDAS.find(([re]) => re.test(url))?.[1] ?? null;
 
 /** "Soja 400g: $505 (60% off) en Coto" -> 'COTO' (solo marcas conocidas). */
+/** Hasta `max` letras sin partir una palabra ni un emoji. */
+export function cortar(t, max = 140) {
+  const letras = [...t];
+  if (letras.length <= max) return t;
+  const corto = letras.slice(0, max + 1).join('');
+  const fin = corto.search(/\s\S*$/);
+  return (fin > max / 2 ? corto.slice(0, fin) : letras.slice(0, max).join('')).trimEnd();
+}
+
 export const tiendaDelTitulo = (titulo = '') => marcaDe(/(?:\ben|\) en) ([\p{L} ]{3,25})(?:[.!]?$|, )/u.exec(titulo.trim())?.[1])?.texto ?? null;
 
 /** Posts con una lista numerada de productos ("1. Soja 400g: $505 (60% off) en Coto") -> uno por producto. */
 export function separarLista(m) {
-  const items = m.texto.split('\n').map((l) => /^\d+\.\s+(.+)$/.exec(l.trim())?.[1]).filter((l) => l && leerPrecio(l));
-  if (items.length < 3) return [m];
-  return items.map((texto, i) => ({ ...m, id: `${m.id}-${i + 1}`, texto, imagen: null, links: m.links[i] && m.links.length >= items.length ? [m.links[i]] : [] }));
+  const renglones = m.texto.split('\n').map((l) => /^\d+\.\s+(.+)$/.exec(l.trim())?.[1]).filter(Boolean);
+  // Cada link va con su renglón solo si hay uno por producto; si no, se podría poner el de otro.
+  const parejos = m.links.length === renglones.length;
+  const items = renglones.map((texto, i) => ({ ...m, id: `${m.id}-${i + 1}`, texto, imagen: null, links: parejos ? [m.links[i]] : [] })).filter((x) => leerPrecio(x.texto));
+  return items.length < 3 ? [m] : items;
 }
 
 /** Página t.me/s/<canal> -> mensajes [{ id, fecha, texto, links, imagen }] */
@@ -110,14 +123,14 @@ export function mensajesDesdeHtml(html, canal) {
   for (const p of partes) {
     const post = /data-post="([^"/]+)\/(\d+)"/.exec(p);
     if (!post) continue;
-    const cuerpo = /<div class="tgme_widget_message_text[^"]*"[^>]*>([\s\S]*?)<\/div>/.exec(p);
+    const cuerpo = /<div class="tgme_widget_message_text(?![^"]*reply)[^"]*"[^>]*>([\s\S]*?)<\/div>/.exec(p);
     const fecha = /<time[^>]*datetime="([^"]+)"/.exec(p)?.[1] ?? null;
     const texto = cuerpo ? textoPlano(cuerpo[1]) : '';
     const botones = [...p.matchAll(/<a\b[^>]*tgme_widget_message_inline_button[^>]*>/g)].map((m) => /href="(https?:\/\/[^"]+)"/.exec(m[0])?.[1]).filter(Boolean);
     const links = [...new Set([...[...(cuerpo?.[1] ?? '').matchAll(/href="(https?:\/\/[^"]+)"/g)].map((m) => m[1]), ...botones].map(desescapar))]
-      .filter((u) => !/^https?:\/\/(t\.me|telegram\.(me|org))\//.test(u));
+      .filter((u) => !/^https?:\/\/(t\.me|telegram\.(me|org)|wa\.me|api\.whatsapp\.com)\//.test(u));
     // La foto del post o, si no tiene, la de la vista previa del link.
-    const foto = /tgme_widget_message_photo_wrap[^>]*background-image:url\('([^']+)'\)/.exec(p) ?? /link_preview_(?:right_)?image"[^>]*background-image:url\('([^']+)'\)/.exec(p);
+    const foto = /tgme_widget_message_photo_wrap[^>]*background-image:url\('([^']+)'\)/.exec(p) ?? /tgme_widget_message_video_thumb[^>]*background-image:url\('([^']+)'\)/.exec(p) ?? /link_preview_(?:right_)?image"[^>]*background-image:url\('([^']+)'\)/.exec(p);
     const imagen = foto ? foto[1].replace(/^\/\//, 'https://') : null;
     out.push({ canal, id: Number(post[2]), fecha, texto, links, imagen });
   }
@@ -137,7 +150,7 @@ export function convertir(m, canalInfo) {
   const texto = sinContactos(m.texto).replace(/\n*La entrada [\s\S]*? se publicó primero en [^\n]*$/, '').trim();
   const nombreCanal = (canalInfo?.nombre ?? '').toLowerCase();
   const lineas = texto.split('\n').map((l) => l.trim()).filter(Boolean);
-  const titulo = (lineas.find((l) => !/^https?:\/\//.test(l) && l.length > 3 && l.toLowerCase() !== nombreCanal && !TITULO_GENERICO.test(l)) ?? lineas[0] ?? '').slice(0, 140);
+  const titulo = cortar(lineas.find((l) => !/^https?:\/\//.test(l) && l.length > 3 && l.toLowerCase() !== nombreCanal && !TITULO_GENERICO.test(l)) ?? lineas[0] ?? '');
   const post = `https://t.me/${m.canal}/${String(m.id).split('-')[0]}`;
   const url = m.links[0] ?? post;
   const precio = canalInfo?.cupones ? null : precioFinal(m.texto);
@@ -148,7 +161,7 @@ export function convertir(m, canalInfo) {
     tema: canalInfo?.tema ?? 'otros',
     fecha: m.fecha,
     titulo,
-    texto: texto.slice(0, 600),
+    texto: [...texto].slice(0, 600).join(''),
     precio: precio?.monto ?? null,
     moneda: precio?.moneda ?? null,
     unPeso: precio?.moneda === 'ARS' && precio.monto <= 10,
@@ -170,7 +183,9 @@ const MAX_FOTO = 200_000;
  */
 export async function bajarFotos(ofertas, carpeta, { log = () => {} } = {}) {
   await mkdir(carpeta, { recursive: true });
-  const hay = new Map((await readdir(carpeta)).map((f) => [f.split('.')[0], f]));
+  const archivos = (await readdir(carpeta)).filter((f) => /^o-[0-9a-f]{10}\.(png|jpg|webp)$/.test(f));
+  const hay = new Map();
+  for (const f of archivos) if ((await stat(join(carpeta, f))).size > 0) hay.set(f.split('.')[0], f);
   const usadas = new Set(); let nuevas = 0; let fallas = 0;
   const pendientes = [...ofertas];
   const fin = Date.now() + 5 * 60_000;
@@ -186,7 +201,8 @@ export async function bajarFotos(ofertas, carpeta, { log = () => {} } = {}) {
           const b = Buffer.from(await r.arrayBuffer()); const tipo = tipoImagen(b);
           if (!tipo || b.length > MAX_FOTO) throw new Error('no sirve');
           archivo = `${base}.${tipo}`;
-          await writeFile(join(carpeta, archivo), b); nuevas++;
+          await writeFile(join(carpeta, `${archivo}.tmp`), b);
+          await rename(join(carpeta, `${archivo}.tmp`), join(carpeta, archivo)); nuevas++;
         } catch { archivo = undefined; fallas++; }
         await esperar(150);
       }
@@ -194,7 +210,7 @@ export async function bajarFotos(ofertas, carpeta, { log = () => {} } = {}) {
     }
   };
   await Promise.all([obrero(), obrero(), obrero()]);
-  for (const f of hay.values()) if (/^o-[0-9a-f]{10}\./.test(f) && !usadas.has(f)) await unlink(join(carpeta, f)).catch(() => {});
+  for (const f of archivos) if (!usadas.has(f)) await unlink(join(carpeta, f)).catch(() => {});
   log(`  fotos: ${usadas.size} (${nuevas} nuevas, ${fallas} que no se pudieron bajar)`);
 }
 
@@ -218,7 +234,9 @@ export async function leerCanal(c, { desde, maxPaginas = 15, log = () => {} } = 
   for (let pag = 0; pag < maxPaginas; pag++) {
     const html = await getHTML(`https://t.me/s/${c.id}${antes ? `?before=${antes}` : ''}`);
     const msgs = mensajesDesdeHtml(html, c.id);
-    if (!msgs.length) break;
+    // Sin mensajes o sin textos en la primera página: Telegram cambió algo. Es un error, no "0 ofertas".
+    if (!pag && !msgs.some((m) => m.texto)) throw new Error('la página no trae mensajes que se puedan leer');
+    if (!msgs.length) { ofertas.parcial = true; break; }
     for (const m of msgs) if (!desde || (m.fecha && m.fecha >= desde)) {
       for (const parte of separarLista(m)) { const o = convertir(parte, c); if (o) ofertas.push(o); }
     }
@@ -231,17 +249,23 @@ export async function leerCanal(c, { desde, maxPaginas = 15, log = () => {} } = 
   return ofertas;
 }
 
+/** Las ofertas bien formadas de un ofertas.json, aunque el archivo esté roto. */
+export const ofertasValidas = (d) => (Array.isArray(d?.ofertas) ? d.ofertas.filter((o) => o && typeof o.id === 'string' && typeof o.titulo === 'string') : []);
+
 export async function actualizarOfertas({ archivo = 'data/ofertas.json', dias = 3, canales = CANALES, log = console.log } = {}) {
   const desde = new Date(Date.now() - dias * 86_400_000).toISOString();
   let previas = { ofertas: [], canales: {} };
-  try { previas = JSON.parse(await readFile(archivo, 'utf8')); } catch { /* primera vez */ }
+  try {
+    const d = JSON.parse(await readFile(archivo, 'utf8'));
+    previas = { ofertas: ofertasValidas(d), canales: d?.canales ?? {} };
+  } catch { /* primera vez o archivo cortado */ }
   const porId = new Map(previas.ofertas.filter((o) => o.fecha >= desde).map((o) => [o.id, o]));
   const estado = { ...previas.canales };
   for (const c of canales) {
     try {
       const nuevas = await leerCanal(c, { desde, log });
       // La lectura cubre toda la ventana: reemplaza lo que había del canal (incluye posts borrados o editados).
-      for (const [id, o] of porId) if (o.canal === c.id) porId.delete(id);
+      if (!nuevas.parcial) for (const [id, o] of porId) if (o.canal === c.id) porId.delete(id);
       for (const o of nuevas) porId.set(o.id, o);
       estado[c.id] = { nombre: c.nombre, ok: true, cantidad: nuevas.length, ultimaLectura: new Date().toISOString() };
     } catch (e) {

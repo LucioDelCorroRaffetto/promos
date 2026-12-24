@@ -84,36 +84,57 @@
   <dialog id="detalle" class="dialogo detalle" aria-labelledby="detalleTitulo"><div id="detalleCuerpo"></div></dialog>
   <div id="aviso" class="tostada" role="status"></div>
 
-  <dialog id="dialogoBancos" class="dialogo" aria-labelledby="tituloBancos">
+  <dialog id="dialogoBancos" class="dialogo perfil" aria-labelledby="tituloBancos">
     <form method="dialog">
       <header class="dialogo-cabecera">
-        <h2 id="tituloBancos">Mi perfil</h2>
+        <div><h2 id="tituloBancos">Mi perfil</h2><p id="perfilResumen" class="perfil-resumen"></p></div>
         <button class="cerrar" value="cerrar" aria-label="Cerrar" data-ico="cerrar"></button>
       </header>
+      <div class="solapas" role="tablist" aria-label="Partes del perfil">
+        <button type="button" role="tab" id="solapaBancos" aria-controls="panelBancos">Bancos</button>
+        <button type="button" role="tab" id="solapaDias" aria-controls="panelDias">Mis días</button>
+        <button type="button" role="tab" id="solapaCuenta" aria-controls="panelCuenta">Cuenta</button>
+      </div>
       <div class="dialogo-cuerpo">
-        <section class="cuenta" aria-label="Cuenta">
-          <p id="cuentaTexto"></p>
-          <div class="cuenta-botones">
-            <button type="button" id="cuentaEntrar" class="boton-secundario">Entrar con Google</button>
-            <button type="button" id="cuentaSalir" class="boton-secundario" hidden>Cerrar sesión</button>
-            <button type="button" id="cuentaBorrar" class="boton-secundario" hidden>Borrar mi cuenta</button>
+        <section id="panelBancos" role="tabpanel" aria-labelledby="solapaBancos">
+          <div id="elegidos" class="elegidos" aria-live="polite"></div>
+          <div class="buscador buscador-bancos">
+            <label for="buscarBanco" class="oculto">Buscar un banco o billetera</label>
+            <span class="lupa" data-ico="buscar"></span>
+            <input id="buscarBanco" type="search" placeholder="Buscá tu banco o billetera" autocomplete="off">
+          </div>
+          <div id="misBancos"></div>
+        </section>
+        <section id="panelDias" role="tabpanel" aria-labelledby="solapaDias" hidden>
+          <p class="perfil-ayuda">Te dejamos esas fechas a un toque en la pantalla de inicio.</p>
+          <fieldset class="grupo">
+            <legend>Salgo a comprar los</legend>
+            <div id="diasCompra" class="dias-chips"></div>
+          </fieldset>
+          <fieldset class="grupo">
+            <legend>Cobro el día</legend>
+            <div class="cobros">
+              <select id="cobro1" aria-label="Día del mes en que cobrás"></select>
+              <span id="cobroExtra" hidden>y el <select id="cobro2" aria-label="Segundo día del mes en que cobrás"></select></span>
+              <button type="button" id="otroCobro" class="enlace">+ Cobro dos veces por mes</button>
+            </div>
+          </fieldset>
+          <p id="proximas" class="proximas" aria-live="polite"></p>
+        </section>
+        <section id="panelCuenta" role="tabpanel" aria-labelledby="solapaCuenta" hidden>
+          <div class="cuenta">
+            <span id="cuentaAvatar" class="cuenta-avatar"></span>
+            <div><h3 id="cuentaTitulo"></h3><p id="cuentaTexto"></p></div>
           </div>
           <p id="cuentaMensaje" class="cuenta-mensaje" role="status"></p>
-          <p class="cuenta-nota"><span data-ico="candado"></span> Nunca te pedimos números de tarjeta, claves ni cuánto cobrás.</p>
-        </section>
-        <fieldset class="grupo">
-          <legend>¿Qué días salís a comprar?</legend>
-          <div id="diasCompra" class="dias-chips"></div>
-        </fieldset>
-        <fieldset class="grupo">
-          <legend>¿Qué día del mes cobrás?</legend>
-          <div class="cobros">
-            <label>Día <select id="cobro1"></select></label>
-            <label>y también <select id="cobro2"></select></label>
+          <button type="button" id="cuentaEntrar" class="boton-secundario boton-google"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#4285F4" d="M22.500 12.200c0-.7-.1-1.400-.2-2.100H12v4h5.900a5 5 0 0 1-2.200 3.300v2.700h3.500c2.100-1.900 3.300-4.700 3.300-7.900z"/><path fill="#34A853" d="M12 23c3 0 5.400-1 7.200-2.700l-3.500-2.700c-1 .7-2.200 1-3.700 1-2.900 0-5.300-1.900-6.200-4.500H2.200v2.800A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.800 14.100a6.600 6.600 0 0 1 0-4.200V7.100H2.200a11 11 0 0 0 0 9.800z"/><path fill="#EA4335" d="M12 5.400c1.600 0 3.100.6 4.200 1.600l3.100-3.100A11 11 0 0 0 2.200 7.100l3.600 2.800C6.700 7.300 9.100 5.400 12 5.400z"/></svg>Entrar con Google</button>
+          <button type="button" id="cuentaSalir" class="boton-secundario" hidden>Cerrar sesión</button>
+          <p class="cuenta-nota"><span data-ico="candado"></span><span>Nunca te pedimos números de tarjeta, claves ni cuánto cobrás.<span id="cuentaQue"> Si entrás, se guardan tu nombre, mail y foto de Google, tus bancos y tus días.</span></span></p>
+          <div class="cuenta-riesgo">
+            <button type="button" id="borrarPerfil" class="enlace peligro">Vaciar mi perfil</button>
+            <button type="button" id="cuentaBorrar" class="enlace peligro" hidden>Borrar mi cuenta</button>
           </div>
-        </fieldset>
-        <div id="misBancos"></div>
-        <button type="button" id="borrarPerfil" class="boton-secundario borrar">Vaciar mi perfil</button>
+        </section>
       </div>
       <footer class="dialogo-pie">
         <button class="boton-principal" value="listo">Listo</button>

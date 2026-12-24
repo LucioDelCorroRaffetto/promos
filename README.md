@@ -128,6 +128,9 @@ comprimidos en la rama `datos` y vuelve a publicar la web. La versión publicada
 La pestaña **Ofertas** junta las de canales **públicos** de Telegram (vista web `t.me/s/<canal>`, sin login):
 `src/ofertas.js` lee los últimos 3 días y los guarda en `data/ofertas.json`. En la nube corre cada 3 horas.
 Las fotos de cada post se bajan a `data/fotos/`, se sirven desde nuestra web y se borran cuando la oferta sale de la lista.
+
+Los viajes sin foto propia muestran una foto ilustrativa del destino (`public/destinos/`), elegida por `public/destinos.js` según el título; si no se reconoce el lugar, queda el dibujo.
+Son de Wikimedia Commons, de uso libre citando al autor: el autor, la licencia y el link están en `public/destinos-creditos.js` y se ven al abrir la oferta.
 Para sumar un canal: agregarlo a `CANALES` en `src/ofertas.js`. Los grupos privados no se pueden leer así.
 
 ## Privacidad y seguridad
@@ -136,7 +139,7 @@ Para sumar un canal: agregarlo a `CANALES` en `src/ofertas.js`. Los grupos priva
 - **Cuenta opcional con Google** (Firebase, plan gratis): si entrás, el perfil se guarda también en Firestore para tenerlo en otros dispositivos. Firebase guarda además el nombre, mail y foto de la cuenta de Google. Con "Borrar mi cuenta" se elimina todo.
 - **`firestore.rules`:** cada persona accede solo a su perfil, y solo entran códigos de banco y números de día. Si se cambia el archivo hay que publicarlo en la consola de Firebase.
 - **Nunca se piden** números de tarjeta, claves ni montos.
-- **CSP:** solo se ejecuta el código del sitio y el SDK de Firebase, que se carga recién al abrir el perfil. No hay analytics.
+- **CSP:** solo se ejecuta el código del sitio y el SDK de Firebase, que se carga recién al abrir "Cuenta" en el perfil (o si ya habías entrado). No hay analytics.
 - **Links externos:** solo `http(s)`, sin avisarle al destino de dónde venís.
 - **Ofertas de Telegram:** antes de guardar se sacan mails, teléfonos y usuarios que aparezcan en el texto.
 - **API local:** solo lectura y sin CORS, así otra web abierta en el navegador no puede leerla.

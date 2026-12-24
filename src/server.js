@@ -34,7 +34,7 @@ async function datos() {
 
 function opciones(u) {
   const p = u.searchParams;
-  const fecha = /^\d{4}-\d{2}-\d{2}$/.test(p.get('fecha') ?? '') ? p.get('fecha') : undefined;
+  const fecha = /^\d{4}-\d{2}-\d{2}$/.test(p.get('fecha') ?? '') && !Number.isNaN(Date.parse(p.get('fecha'))) ? p.get('fecha') : undefined;
   return {
     q: (p.get('q') ?? '').slice(0, 100),
     fecha,
@@ -42,7 +42,7 @@ function opciones(u) {
     rubro: p.get('rubro') || undefined,
     soloHoy: p.get('hoy') === '1',
     soloMios: p.get('mios') === '1',
-    limite: Math.min(Number(p.get('limite')) || 200, 1000),
+    limite: Math.max(1, Math.min(Number(p.get('limite')) || 200, 1000)),
   };
 }
 
@@ -77,7 +77,8 @@ const servidor = createServer(async (req, res) => {
     }
     if (u.pathname === '/api/catalogos') {
       const d = await datos();
-      return json(res, { entidades: ENTIDADES.map((e) => ({ ...e, fuente: e.id in FUENTES })), rubros: RUBROS.map(({ claves, ...r }) => r), fuentes: d.fuentes, actualizadoEl: d.actualizadoEl ?? null, total: d.promos.length });
+      const conPromos = new Set(d.promos.map((p) => p.entidad));
+      return json(res, { entidades: ENTIDADES.map((e) => ({ ...e, fuente: e.id in FUENTES || conPromos.has(e.id) })), rubros: RUBROS.map(({ claves, ...r }) => r), fuentes: d.fuentes, actualizadoEl: d.actualizadoEl ?? null, total: d.promos.length });
     }
     if (u.pathname === '/api/ofertas') {
       const texto = await readFile(join(dirname(ARCHIVO), 'ofertas.json'), 'utf8').catch(() => '{"ofertas":[]}');

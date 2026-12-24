@@ -1,7 +1,7 @@
 // Service worker: la app abre aunque no haya red (muestra la última búsqueda guardada).
-const CACHE = 'promos-v11';
+const CACHE = 'promos-v13';
 const LOGOS = 'promos-logos'; // no cambian nunca: sobreviven a las versiones de la app
-const ARCHIVOS = ['./', 'index.html', 'app.js', 'cuenta.js', 'marcas.js', 'estilos.css', 'icono.svg', 'manifest.json'];
+const ARCHIVOS = ['./', 'index.html', 'app.js', 'cuenta.js', 'marcas.js', 'destinos.js', 'destinos-creditos.js', 'estilos.css', 'icono.svg', 'manifest.json'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
@@ -17,35 +17,42 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   // Las búsquedas (con tus bancos en la dirección) no se guardan en el caché.
   if (new URL(req.url).pathname.includes('/api/')) return;
-  if (/\/(logos|fotos)\//.test(new URL(req.url).pathname)) {
+  if (/\/(logos|fotos|destinos)\//.test(new URL(req.url).pathname)) {
     e.respondWith(caches.open(LOGOS).then(async (c) => {
       const guardado = await c.match(req);
       if (guardado) return guardado;
       const res = await fetch(req);
       if (res.ok) {
-        await c.put(req, res.clone());
-        const ks = await c.keys();
-        if (ks.length > 500) await Promise.all(ks.slice(0, 100).map((k) => c.delete(k)));
+        try {
+          await c.put(req, res.clone());
+          const ks = await c.keys();
+          if (ks.length > 500) await Promise.all(ks.slice(0, 100).map((k) => c.delete(k)));
+        } catch { /* sin espacio: se muestra igual */ }
       }
       return res;
     }));
     return;
   }
-  // Los datos pesan: se muestran los guardados al instante y se renuevan por detrás.
+  // Datos: los nuevos si llegan en 3 segundos; si no, los guardados (y los nuevos quedan para la próxima).
   if (new URL(req.url).pathname.includes('/datos/')) {
-    e.respondWith(caches.open(CACHE).then(async (c) => {
-      const guardada = await c.match(req);
-      const nueva = fetch(req).then((res) => { if (res.ok) c.put(req, res.clone()); return res; });
-      return guardada ?? nueva;
-    }));
+    const nueva = fetch(req).then(async (res) => {
+      if (res.ok) { const copia = res.clone(); await caches.open(CACHE).then((c) => c.put(req, copia)).catch(() => {}); }
+      return res;
+    });
+    e.waitUntil(nueva.catch(() => {}));
+    e.respondWith((async () => {
+      const guardada = await caches.match(req);
+      if (!guardada) return nueva;
+      return Promise.race([nueva.then((r) => (r.ok ? r : guardada)).catch(() => guardada), new Promise((ok) => setTimeout(ok, 3000, guardada))]);
+    })());
     return;
   }
   e.respondWith(
     fetch(req)
       .then((res) => {
-        if (res.ok) { const copia = res.clone(); caches.open(CACHE).then((c) => c.put(req, copia)); }
+        if (res.ok) { const copia = res.clone(); caches.open(CACHE).then((c) => c.put(req, copia)).catch(() => {}); }
         return res;
       })
-      .catch(() => caches.match(req).then((r) => r ?? caches.match('./'))),
+      .catch(() => caches.match(req).then((r) => r ?? (req.mode === 'navigate' ? caches.match('./') : Response.error()))),
   );
 });
