@@ -2,3 +2,5 @@ node_modules/
 data/*.json
 !data/ejemplo.json
 *.log
+data/*.lock
+data/*.tmp
