@@ -65,6 +65,7 @@ function fechaLocal(desfaseDias = 0) {
 async function iniciar() {
   $('fecha').value = fechaLocal();
   $('estado').textContent = 'Cargando promos…';
+  $('resultados').innerHTML = ESQUELETO;
   const cat = await catalogos();
   entidades = cat.entidades;
   rubrosLista = cat.rubros;
@@ -169,6 +170,22 @@ function guardarDias() {
   pintarMisDias();
 }
 
+// ---------- Animaciones ----------
+const ESQUELETO = '<li class="promo esqueleto" aria-hidden="true"><div class="beneficio"></div><div class="cuerpo"><i></i><i></i><i></i></div></li>'.repeat(4);
+
+/** Entrada en cascada, solo de las tarjetas que no estaban antes en la lista. */
+const vistas = new WeakMap();
+function animarLista(ul) {
+  const antes = vistas.get(ul) ?? new Set();
+  const ahora = new Set();
+  let i = 0;
+  for (const li of ul.querySelectorAll('.promo[data-id]')) {
+    ahora.add(li.dataset.id);
+    if (!antes.has(li.dataset.id) && i < 10) { li.style.setProperty('--i', i++); li.classList.add('entra'); }
+  }
+  vistas.set(ul, ahora);
+}
+
 function pintarRubros() {
   const boton = (id, nombre, icono) =>
     `<button type="button" class="rubro ${id === rubroElegido ? 'activo' : ''}" data-rubro="${id}" aria-pressed="${id === rubroElegido}">
@@ -271,6 +288,7 @@ async function buscar() {
   $('resultados').innerHTML =
     (buenas.length ? buenas.map(tarjeta).join('') : '') +
     (otras.length ? `<li class="separador">${buenas.length ? 'Otros días o bancos que no tenés' : `Ninguna te sirve ${cuando.toLowerCase()}; estas son para otros días o bancos`}</li>${otras.map(tarjeta).join('')}` : '');
+  animarLista($('resultados'));
   $('verMas').hidden = r.total <= r.resultados.length;
 }
 
@@ -292,7 +310,7 @@ function tarjeta(x) {
       ? `<span class="estado-promo si">✓ Te sirve</span>`
       : `<span class="estado-promo otro-dia">${esc(x.estado.cuando.replace(/^otro día: /, 'Solo '))}</span>`;
   const color = COLORES[x.entidad] ?? '#64748b';
-  return `<li class="promo ${sirve ? '' : 'apagada'}">
+  return `<li class="promo ${sirve ? '' : 'apagada'}" data-id="${esc(x.id)}">
     <div class="beneficio" style="--c:${color}">${valor}</div>
     <div class="cuerpo">
       <div class="arriba">
@@ -342,6 +360,7 @@ function cambiarVista(v) {
 async function cargarOfertas() {
   if (!ofertas) {
     $('estadoOfertas').textContent = 'Cargando ofertas…';
+    $('listaOfertas').innerHTML = ESQUELETO;
     try {
       const r = await fetch(estatico ? 'datos/ofertas.json' : 'api/ofertas');
       ofertas = r.ok ? (await r.json()).ofertas ?? [] : [];
@@ -365,6 +384,7 @@ function pintarOfertas() {
   $('listaOfertas').innerHTML = lista.length
     ? lista.slice(0, limiteOfertas).map(tarjetaOferta).join('')
     : '<li class="vacio"><span aria-hidden="true">🔎</span><p><b>No hay ofertas que coincidan.</b></p><p>Probá con otra palabra o sacá el filtro.</p></li>';
+  animarLista($('listaOfertas'));
   $('verMasOfertas').hidden = lista.length <= limiteOfertas;
 }
 
@@ -382,7 +402,7 @@ function tarjetaOferta(o) {
     : '<span class="valor chico">Oferta</span>';
   const color = o.tienda === 'Mercado Libre' ? '#3483fa' : o.tema === 'viajes' || o.tienda === 'Viajes' ? '#0ea5e9' : '#f97316';
   const resto = o.texto.replace(o.titulo, '').trim();
-  return `<li class="promo oferta">
+  return `<li class="promo oferta" data-id="${esc(o.id)}">
     <div class="beneficio" style="--c:${color}">${precio}</div>
     <div class="cuerpo">
       <div class="arriba"><h3>${esc(o.titulo)}</h3>${o.cupon ? `<span class="estado-promo cupon">🎟️ ${esc(o.cupon)}</span>` : ''}</div>

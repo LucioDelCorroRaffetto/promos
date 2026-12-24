@@ -241,7 +241,6 @@ body > footer { padding: 8px 16px calc(28px + env(safe-area-inset-bottom)); colo
   .beneficio .valor { font-size: 1.6rem; }
   .filtros { gap: 4px 16px; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 .rubro-mini { font-weight: 400; color: var(--suave); }
 [hidden] { display: none !important; }
 
@@ -259,4 +258,60 @@ body > footer { padding: 8px 16px calc(28px + env(safe-area-inset-bottom)); colo
   .chip-banco .logo { width: 30px; height: 30px; font-size: .72rem; }
   .chip-banco .tilde { width: 20px; height: 20px; font-size: .75rem; }
   .chip-banco .nombre { font-size: .86rem; overflow-wrap: break-word; }
+}
+
+/* ---------- Animaciones: cortas y solo con transform/opacity ---------- */
+:root { --suave-salida: cubic-bezier(.2, .8, .2, 1); }
+
+/* Tarjetas: entran en cascada */
+@keyframes entrar { from { opacity: 0; transform: translateY(14px); } }
+.promo.entra { animation: entrar .38s var(--suave-salida) backwards; animation-delay: calc(var(--i, 0) * 35ms); }
+.vacio { animation: entrar .35s var(--suave-salida); }
+.promo { transition: transform .2s var(--suave-salida), box-shadow .2s; }
+@media (hover: hover) { .promo:not(.esqueleto):hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgb(0 0 0 / 14%); } }
+
+/* Resultado: el número entra suave cuando cambia */
+.estado .numero { display: inline-block; animation: entrar .3s var(--suave-salida); }
+
+/* Carga: siluetas con brillo */
+@keyframes latir { 50% { opacity: .45; } }
+.esqueleto { animation: latir 1.3s ease-in-out infinite; pointer-events: none; }
+.esqueleto .beneficio { --c: var(--borde); min-height: 110px; }
+.esqueleto i { display: block; height: 14px; margin: 10px 0; border-radius: 7px; background: var(--borde); }
+.esqueleto i:nth-child(1) { width: 60%; height: 18px; }
+.esqueleto i:nth-child(2) { width: 40%; }
+.esqueleto i:nth-child(3) { width: 80%; }
+
+/* Botones: responden al toque */
+button, .boton-principal, .boton-secundario, .chip-banco, .dias-chips label { transition: transform .15s var(--suave-salida), background-color .2s, border-color .2s, color .2s; }
+button:active, .boton-principal:active, .boton-secundario:active, .chip-banco:active, .dias-chips label:active { transform: scale(.96); }
+
+/* Pestañas: el fondo se desliza de una a otra */
+.pestanas { position: relative; }
+.pestanas::before { content: ''; position: absolute; inset: 0 auto 0 0; width: calc(50% - 3px); border-radius: 12px; background: #fff; transition: transform .3s var(--suave-salida); }
+.pestanas:has(#tabOfertas.activo)::before { transform: translateX(calc(100% + 6px)); }
+.pestanas button { position: relative; }
+.pestanas button.activo { background: transparent; }
+@keyframes aparecer { from { opacity: 0; } }
+main:not([hidden]) { animation: aparecer .25s ease-out; }
+
+/* Perfil: sube desde abajo y el fondo se oscurece de a poco */
+.dialogo, .dialogo::backdrop { transition: opacity .25s, transform .32s var(--suave-salida), overlay .32s allow-discrete, display .32s allow-discrete; }
+.dialogo, .dialogo::backdrop { opacity: 0; }
+.dialogo { transform: translateY(40px); }
+.dialogo[open], .dialogo[open]::backdrop { opacity: 1; }
+.dialogo[open] { transform: none; }
+@starting-style {
+  .dialogo[open], .dialogo[open]::backdrop { opacity: 0; }
+  .dialogo[open] { transform: translateY(40px); }
+}
+
+/* Tilde de "lo tengo" y detalle que se despliega */
+@keyframes saltar { 0% { transform: scale(.4); } 60% { transform: scale(1.2); } }
+.chip-banco:has(input:checked) .tilde { animation: saltar .3s var(--suave-salida); }
+details[open] > :not(summary) { animation: entrar .25s var(--suave-salida); }
+
+/* Quien pidió menos movimiento en su celu o PC no ve ninguna animación */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, ::backdrop { animation: none !important; transition: none !important; }
 }
