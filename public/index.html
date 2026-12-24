@@ -2,43 +2,84 @@
 <html lang="es-AR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Promos — ¿qué descuento tengo hoy?</title>
-  <meta name="theme-color" content="#16a34a">
+  <meta name="theme-color" content="#15803d">
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" href="/icono.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icono.svg">
   <link rel="stylesheet" href="/estilos.css">
 </head>
 <body>
-  <header>
-    <h1>Promos</h1>
-    <p class="bajada">Descuentos de bancos y billeteras, al día. Buscá un comercio y fijate si tenés promo hoy.</p>
+  <header class="barra">
+    <div class="barra-inner">
+      <div class="marca">
+        <img src="/icono.svg" alt="" width="36" height="36">
+        <div>
+          <h1>Promos</h1>
+          <p id="hoyTexto" class="hoy-texto">Descuentos de bancos y billeteras</p>
+        </div>
+      </div>
+      <button id="abrirBancos" class="boton-bancos" type="button" aria-haspopup="dialog">
+        <span aria-hidden="true">💳</span> <span id="bancosBoton">Mis bancos</span>
+      </button>
+    </div>
+
+    <div class="buscador">
+      <label for="q" class="oculto">Buscar un comercio o rubro</label>
+      <span class="lupa" aria-hidden="true">🔍</span>
+      <input id="q" type="search" placeholder="¿Dónde vas a comprar? Ej: Coto, McDonald's, YPF" autocomplete="off" enterkeyhint="search">
+      <button id="limpiar" class="limpiar" type="button" aria-label="Borrar búsqueda" hidden>✕</button>
+    </div>
   </header>
 
   <main>
-    <section class="buscador">
-      <input id="q" type="search" placeholder="Buscá un comercio o rubro: mcdonalds, coto, farmacia…" autocomplete="off" autofocus>
-      <div class="filtros">
-        <label>Fecha <input id="fecha" type="date"></label>
-        <select id="rubro"><option value="">Todos los rubros</option></select>
-        <label class="toggle"><input id="soloHoy" type="checkbox"> Solo las de ese día</label>
-        <label class="toggle"><input id="soloMios" type="checkbox"> Solo mis bancos</label>
+    <nav class="rubros" id="rubros" aria-label="Rubros"></nav>
+
+    <section class="filtros" aria-label="Filtros">
+      <div class="segmento" role="group" aria-label="Día">
+        <button type="button" id="diaHoy" class="activo">Hoy</button>
+        <button type="button" id="diaManana">Mañana</button>
+        <label class="fecha-otra"><span class="oculto">Otro día</span><input id="fecha" type="date"></label>
       </div>
+      <label class="interruptor"><input id="soloHoy" type="checkbox"><span class="pista" aria-hidden="true"></span> Solo las que sirven ese día</label>
+      <label class="interruptor"><input id="soloMios" type="checkbox"><span class="pista" aria-hidden="true"></span> Solo mis bancos</label>
     </section>
 
-    <details id="misBancosPanel" class="mis-bancos">
-      <summary>Mis bancos y billeteras <span id="misBancosResumen"></span></summary>
-      <p class="ayuda">Marcá los que tenés. Se guarda solo en este navegador.</p>
-      <div id="misBancos" class="chips"></div>
-    </details>
+    <section id="bienvenida" class="bienvenida" hidden>
+      <h2>Primero, contanos qué bancos y billeteras tenés</h2>
+      <p>Así te marcamos cuáles promos podés usar. Se guarda solo en este dispositivo.</p>
+      <button type="button" class="boton-principal" id="bienvenidaBoton">Elegir mis bancos</button>
+    </section>
 
     <div id="avisos"></div>
-    <p id="estado" class="estado"></p>
+    <h2 id="estado" class="estado" aria-live="polite"></h2>
     <ul id="resultados" class="resultados"></ul>
+    <button id="verMas" class="boton-secundario ver-mas" type="button" hidden>Ver más promos</button>
   </main>
 
-  <footer id="fuentes"></footer>
+  <footer>
+    <p class="aclaracion">Los datos salen de las páginas oficiales de cada banco y billetera, y se actualizan todos los días. Confirmá siempre en la fuente antes de pagar.</p>
+    <details class="fuentes">
+      <summary>Ver fuentes y última actualización</summary>
+      <div id="fuentes"></div>
+    </details>
+  </footer>
+
+  <dialog id="dialogoBancos" class="dialogo" aria-labelledby="tituloBancos">
+    <form method="dialog">
+      <header class="dialogo-cabecera">
+        <h2 id="tituloBancos">Mis bancos y billeteras</h2>
+        <button class="cerrar" value="cerrar" aria-label="Cerrar">✕</button>
+      </header>
+      <p class="ayuda">Tocá los que tenés. Se guarda solo en este dispositivo.</p>
+      <div id="misBancos"></div>
+      <footer class="dialogo-pie">
+        <button class="boton-principal" value="listo">Listo</button>
+      </footer>
+    </form>
+  </dialog>
+
   <script type="module" src="/app.js"></script>
 </body>
 </html>

@@ -2,107 +2,223 @@
 const $ = (id) => document.getElementById(id);
 const CLAVE = 'promos.misBancos';
 const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+const DIAS_CORTOS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+const TANDA = 40;
+
+const ICONOS = {
+  supermercados: '🛒', gastronomia: '🍔', combustible: '⛽', farmacia: '💊', indumentaria: '👕', hogar: '🛋️',
+  viajes: '✈️', transporte: '🚌', servicios: '🧾', entretenimiento: '🎬', educacion: '📚', mascotas: '🐾',
+  belleza: '💄', shopping: '🎁', otros: '🏷️',
+};
+const COLORES = {
+  galicia: '#e8710a', bbva: '#004481', santander: '#ec0000', nacion: '#0f6fb7', provincia: '#00804a', macro: '#1f4fa3',
+  icbc: '#c4161c', supervielle: '#d71920', ciudad: '#0d5fa6', credicoop: '#0a7a3e', patagonia: '#00629b', hipotecario: '#f28c00',
+  comafi: '#00538a', mercadopago: '#00a6e3', modo: '#5b2bd6', uala: '#3c5bf0', naranjax: '#fe5000', personalpay: '#00b3a4',
+  prex: '#7a29e0', binance: '#c99400',
+};
+const TIPOS = { banco: 'Bancos', billetera: 'Billeteras virtuales', exchange: 'Otras' };
 
 const misBancos = new Set(JSON.parse(localStorage.getItem(CLAVE) ?? '[]'));
 let entidades = [];
+let rubrosLista = [];
+let rubroElegido = '';
+let limite = TANDA;
 
 const pesos = (n) => `$${Number(n).toLocaleString('es-AR')}`;
 const fechaCorta = (iso) => (iso ? iso.split('-').reverse().slice(0, 2).join('/') : '');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const iniciales = (n) => n.replace(/^Banco\s+/i, '').split(/\s+/).map((p) => p[0]).join('').slice(0, 2).toUpperCase();
 
-function hoyLocal() {
-  const d = new Date();
+function fechaLocal(desfaseDias = 0) {
+  const d = new Date(Date.now() + desfaseDias * 86_400_000);
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
 
 async function iniciar() {
-  $('fecha').value = hoyLocal();
+  $('fecha').value = fechaLocal();
   const cat = await fetch('/api/catalogos').then((r) => r.json());
   entidades = cat.entidades;
+  rubrosLista = cat.rubros;
 
-  for (const r of cat.rubros) $('rubro').insertAdjacentHTML('beforeend', `<option value="${r.id}">${esc(r.nombre)}</option>`);
+  pintarRubros();
+  pintarDialogoBancos();
+  pintarBotonBancos();
+  pintarFuentes(cat);
 
-  $('misBancos').innerHTML = entidades.map((e) => `
-    <label class="chip"><input type="checkbox" value="${e.id}" ${misBancos.has(e.id) ? 'checked' : ''}>
-      ${esc(e.nombre)} ${e.fuente ? '' : '<small>(pronto)</small>'}</label>`).join('');
-  $('misBancos').addEventListener('change', (ev) => {
+  // Búsqueda
+  let t;
+  $('q').addEventListener('input', () => { $('limpiar').hidden = !$('q').value; clearTimeout(t); t = setTimeout(nuevaBusqueda, 200); });
+  $('limpiar').addEventListener('click', () => { $('q').value = ''; $('limpiar').hidden = true; $('q').focus(); nuevaBusqueda(); });
+
+  // Día
+  const elegirDia = (boton) => {
+    for (const b of document.querySelectorAll('.segmento button')) b.classList.toggle('activo', b === boton);
+    $('fecha').parentElement.classList.toggle('activo', !boton);
+    nuevaBusqueda();
+  };
+  $('diaHoy').addEventListener('click', () => { $('fecha').value = fechaLocal(); elegirDia($('diaHoy')); });
+  $('diaManana').addEventListener('click', () => { $('fecha').value = fechaLocal(1); elegirDia($('diaManana')); });
+  $('fecha').addEventListener('change', () => {
+    const v = $('fecha').value;
+    elegirDia(v === fechaLocal() ? $('diaHoy') : v === fechaLocal(1) ? $('diaManana') : null);
+  });
+  for (const id of ['soloHoy', 'soloMios']) $(id).addEventListener('change', nuevaBusqueda);
+
+  // Mis bancos
+  const abrir = () => $('dialogoBancos').showModal();
+  $('abrirBancos').addEventListener('click', abrir);
+  $('bienvenidaBoton').addEventListener('click', abrir);
+  $('dialogoBancos').addEventListener('close', () => nuevaBusqueda());
+  $('dialogoBancos').addEventListener('click', (ev) => { if (ev.target === $('dialogoBancos')) $('dialogoBancos').close(); });
+
+  $('verMas').addEventListener('click', () => { limite += TANDA; buscar(); });
+
+  const q = new URLSearchParams(location.search).get('q');
+  if (q) { $('q').value = q; $('limpiar').hidden = false; }
+  nuevaBusqueda();
+}
+
+function pintarRubros() {
+  const boton = (id, nombre, icono) =>
+    `<button type="button" class="rubro ${id === rubroElegido ? 'activo' : ''}" data-rubro="${id}" aria-pressed="${id === rubroElegido}">
+      <span aria-hidden="true">${icono}</span>${esc(nombre)}</button>`;
+  $('rubros').innerHTML = boton('', 'Todo', '✨') + rubrosLista.map((r) => boton(r.id, r.nombre.split(' y ')[0], ICONOS[r.id] ?? '🏷️')).join('');
+  $('rubros').onclick = (ev) => {
+    const b = ev.target.closest('.rubro');
+    if (!b) return;
+    rubroElegido = b.dataset.rubro;
+    pintarRubros();
+    nuevaBusqueda();
+  };
+}
+
+function pintarDialogoBancos() {
+  const grupos = Object.entries(TIPOS).map(([tipo, titulo]) => {
+    const lista = entidades.filter((e) => (e.tipo ?? 'banco') === tipo);
+    if (!lista.length) return '';
+    return `<fieldset class="grupo"><legend>${titulo}</legend><div class="chips">${lista.map((e) => `
+      <label class="chip-banco"><input type="checkbox" value="${e.id}" ${misBancos.has(e.id) ? 'checked' : ''}>
+        <span class="logo" style="--c:${COLORES[e.id] ?? '#64748b'}">${esc(iniciales(e.nombre))}</span>
+        <span class="nombre">${esc(e.nombre)}${e.fuente ? '' : '<small>sin datos todavía</small>'}</span>
+        <span class="tilde" aria-hidden="true">✓</span></label>`).join('')}</div></fieldset>`;
+  });
+  $('misBancos').innerHTML = grupos.join('');
+  $('misBancos').onchange = (ev) => {
     const v = ev.target.value;
     ev.target.checked ? misBancos.add(v) : misBancos.delete(v);
     localStorage.setItem(CLAVE, JSON.stringify([...misBancos]));
-    pintarResumenBancos();
-    buscar();
-  });
-  if (!misBancos.size) $('misBancosPanel').open = true;
-  pintarResumenBancos();
+    pintarBotonBancos();
+  };
+}
 
+function pintarBotonBancos() {
+  const n = misBancos.size;
+  $('bancosBoton').textContent = n ? `Mis bancos (${n})` : 'Mis bancos';
+  $('bienvenida').hidden = n > 0;
+  $('soloMios').disabled = !n;
+  $('soloMios').closest('label').classList.toggle('deshabilitado', !n);
+}
+
+function pintarFuentes(cat) {
   const fuentes = Object.entries(cat.fuentes ?? {});
   const nombre = (id) => esc(entidades.find((e) => e.id === id)?.nombre ?? id);
   const dias = (iso) => (iso ? (Date.now() - Date.parse(iso)) / 86_400_000 : Infinity);
   const problema = (f) => {
     const sinActualizar = dias(f.ultimaLecturaOk ?? (f.ok ? f.ultimaLectura : null));
     if (sinActualizar > 2) return `hace ${Number.isFinite(sinActualizar) ? Math.floor(sinActualizar) : 'muchos'} días que no se actualiza`;
-    if (f.sospechosa) return 'la última lectura trajo muchas menos promos que antes (no se borró nada)';
+    if (f.sospechosa) return 'la última lectura trajo muchas menos promos que antes';
     if (!f.ok) return 'falló la última lectura';
     return null;
   };
   const avisos = fuentes.filter(([, f]) => problema(f));
-  $('avisos').innerHTML = avisos.map(([id, f]) => `<p class="aviso">⚠ ${nombre(id)}: ${esc(problema(f))}. Las promos de ese banco pueden estar desactualizadas.</p>`).join('');
+  $('avisos').innerHTML = avisos.map(([id, f]) => `<p class="aviso" role="status">⚠️ <b>${nombre(id)}</b>: ${esc(problema(f))}. Sus promos pueden estar desactualizadas.</p>`).join('');
   $('fuentes').innerHTML = fuentes.length
-    ? `Datos de las páginas oficiales de cada banco. Siempre confirmá en la fuente antes de pagar.<ul>${fuentes.map(([id, f]) =>
-      `<li>${nombre(id)}: ${f.cantidad} promos, leído el ${new Date(f.ultimaLectura).toLocaleString('es-AR', { hour12: false })}${problema(f) ? ` — <b>${esc(problema(f))}</b>` : ''}</li>`).join('')}</ul>`
-    : 'Todavía no hay datos: corré <code>npm run actualizar</code>.';
-
-  let t;
-  $('q').addEventListener('input', () => { clearTimeout(t); t = setTimeout(buscar, 180); });
-  for (const id of ['fecha', 'rubro', 'soloHoy', 'soloMios']) $(id).addEventListener('change', buscar);
-
-  const q = new URLSearchParams(location.search).get('q');
-  if (q) $('q').value = q;
-  buscar();
+    ? `<p>${Number(cat.total ?? 0).toLocaleString('es-AR')} promos de ${fuentes.length} fuentes.</p><ul>${fuentes.map(([id, f]) =>
+      `<li><span>${nombre(id)}</span><span>${Number(f.cantidad).toLocaleString('es-AR')} · ${new Date(f.ultimaLectura).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })}${problema(f) ? ` · <b>${esc(problema(f))}</b>` : ''}</span></li>`).join('')}</ul>`
+    : '<p>Todavía no hay datos: corré <code>npm run actualizar</code>.</p>';
 }
 
-function pintarResumenBancos() {
-  const nombres = entidades.filter((e) => misBancos.has(e.id)).map((e) => e.nombre);
-  $('misBancosResumen').textContent = nombres.length ? `— ${nombres.join(', ')}` : '— ninguno marcado';
-}
+function nuevaBusqueda() { limite = TANDA; buscar(); }
 
 let pedido = 0;
 async function buscar() {
   const n = ++pedido;
-  const p = new URLSearchParams({
-    q: $('q').value.trim(),
-    fecha: $('fecha').value,
-    bancos: [...misBancos].join(','),
-    limite: '150',
-  });
-  if ($('rubro').value) p.set('rubro', $('rubro').value);
+  const p = new URLSearchParams({ q: $('q').value.trim(), fecha: $('fecha').value, bancos: [...misBancos].join(','), limite: String(limite) });
+  if (rubroElegido) p.set('rubro', rubroElegido);
   if ($('soloHoy').checked) p.set('hoy', '1');
-  if ($('soloMios').checked) p.set('mios', '1');
-  const r = await fetch(`/api/promos?${p}`).then((x) => x.json());
+  if ($('soloMios').checked && misBancos.size) p.set('mios', '1');
+  $('resultados').setAttribute('aria-busy', 'true');
+  let r;
+  try { r = await fetch(`/api/promos?${p}`).then((x) => x.json()); }
+  catch { if (n === pedido) $('estado').textContent = 'No se pudo conectar. Probá de nuevo en un rato.'; return; }
   if (n !== pedido) return; // llegó una respuesta vieja
-  const hoyN = r.resultados.filter((x) => x.estado.hoy && x.loTengo !== false).length;
-  $('estado').textContent = r.total
-    ? `${r.total} promo${r.total > 1 ? 's' : ''} · el ${r.dia} ${fechaCorta(r.fecha)} te sirven ${hoyN}${r.total > r.resultados.length ? ` · mostrando ${r.resultados.length}` : ''}`
-    : 'No hay promos que coincidan.';
-  $('resultados').innerHTML = r.resultados.map(tarjeta).join('');
+  $('resultados').removeAttribute('aria-busy');
+
+  const fecha = r.fecha;
+  const esHoy = fecha === fechaLocal();
+  const cuando = esHoy ? `Hoy ${r.dia}` : fecha === fechaLocal(1) ? `Mañana ${r.dia}` : `El ${r.dia} ${fechaCorta(fecha)}`;
+  $('hoyTexto').textContent = `${cuando[0].toUpperCase()}${cuando.slice(1)} ${esHoy ? fechaCorta(fecha) : ''}`.trim();
+
+  const sirven = r.hoyTuyas ?? r.resultados.filter((x) => x.estado.hoy && x.loTengo !== false).length;
+  const q = $('q').value.trim();
+  if (!r.total) {
+    $('estado').innerHTML = '';
+    $('resultados').innerHTML = `<li class="vacio"><span aria-hidden="true">🔎</span><p><b>No encontramos promos${q ? ` para “${esc(q)}”` : ''}.</b></p><p>Probá con otro nombre, otro rubro o sacá algún filtro.</p></li>`;
+    $('verMas').hidden = true;
+    return;
+  }
+  const quien = misBancos.size ? 'te sirven' : 'sirven';
+  $('estado').innerHTML = `<span class="numero">${sirven.toLocaleString('es-AR')}</span> ${quien} ${cuando.toLowerCase()} <span class="de">de ${r.total.toLocaleString('es-AR')} promos${q ? ` para “${esc(q)}”` : ''}</span>`;
+
+  // Agrupamos: primero las que sirven, después el resto.
+  const buenas = r.resultados.filter((x) => x.estado.hoy && x.loTengo !== false);
+  const otras = r.resultados.filter((x) => !(x.estado.hoy && x.loTengo !== false));
+  $('resultados').innerHTML =
+    (buenas.length ? buenas.map(tarjeta).join('') : '') +
+    (otras.length ? `<li class="separador">${buenas.length ? 'Otros días o bancos que no tenés' : `Ninguna te sirve ${cuando.toLowerCase()}; estas son para otros días o bancos`}</li>${otras.map(tarjeta).join('')}` : '');
+  $('verMas').hidden = r.total <= r.resultados.length;
 }
 
 function tarjeta(x) {
-  const beneficio = [x.descuentoPct ? `${x.descuentoPct}%` : null, x.cuotas ? `${x.cuotas} cuotas` : null].filter(Boolean).join(' + ') || '—';
-  const dias = x.dias?.length ? x.dias.map((d) => DIAS[d - 1]).join(', ') : 'todos los días';
-  const tope = x.tope?.monto ? `Tope ${pesos(x.tope.monto)}${x.tope.frecuencia ? ` (${esc(x.tope.frecuencia.toLowerCase())})` : ''}` : null;
-  const vigencia = `${x.desde ? `del ${fechaCorta(x.desde)} ` : ''}hasta el ${fechaCorta(x.hasta)}`;
-  const tengo = x.loTengo === null ? '' : x.loTengo
-    ? `<span class="badge si">Lo tenés</span>`
-    : `<span class="badge off">No tenés ${esc(x.entidadNombre)}</span>`;
-  const cuando = x.estado.hoy ? `<span class="badge si">Hoy sí</span>` : `<span class="badge no">${esc(x.estado.cuando)}</span>`;
-  const apagada = !x.estado.hoy || x.loTengo === false;
-  return `<li class="promo ${apagada ? 'apagada' : ''}">
-    <div class="fila"><h3>${esc(x.comercio)}</h3><span class="beneficio">${esc(beneficio)}</span></div>
-    <p class="detalle">${esc(x.entidadNombre)} · ${esc(x.rubroNombre)} · ${esc(dias)} · ${esc(vigencia)}${tope ? ` · ${esc(tope)}` : ''}</p>
-    ${x.condiciones ? `<p class="detalle">${esc(x.condiciones.slice(0, 220))}</p>` : ''}
-    <div class="badges">${cuando}${tengo}${(x.medios ?? []).map((m) => `<span class="badge neutro">${esc(m)}</span>`).join('')}</div>
-    <a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Ver en la página del banco</a>
+  const pct = x.descuentoPct ? `${x.descuentoPct}%` : null;
+  const cuotas = x.cuotas ? `${x.cuotas}` : null;
+  const valor = pct
+    ? `<span class="valor">${pct}</span><span class="unidad">${x.cuotas ? `+ ${x.cuotas} cuotas` : 'de descuento'}</span>`
+    : cuotas
+      ? `<span class="valor">${cuotas}</span><span class="unidad">cuotas sin interés</span>`
+      : `<span class="valor chico">Promo</span>`;
+  const dias = x.dias?.length ? (x.dias.length === 5 && !x.dias.includes(6) && !x.dias.includes(7) ? 'Lun a Vie' : x.dias.map((d) => DIAS_CORTOS[d - 1]).join(' · ')) : 'Todos los días';
+  const tope = x.tope?.monto ? `Tope ${pesos(x.tope.monto)}${x.tope.frecuencia ? ` ${esc(x.tope.frecuencia.toLowerCase())}` : ''}` : 'Sin tope informado';
+  const vigencia = x.hasta ? `${x.desde ? `Del ${fechaCorta(x.desde)} al` : 'Hasta el'} ${fechaCorta(x.hasta)}` : 'Sin fecha de fin';
+  const sirve = x.estado.hoy && x.loTengo !== false;
+  const estado = x.loTengo === false
+    ? `<span class="estado-promo no-tenes">No tenés ${esc(x.entidadNombre)}</span>`
+    : x.estado.hoy
+      ? `<span class="estado-promo si">✓ Te sirve</span>`
+      : `<span class="estado-promo otro-dia">${esc(x.estado.cuando.replace(/^otro día: /, 'Solo '))}</span>`;
+  const color = COLORES[x.entidad] ?? '#64748b';
+  return `<li class="promo ${sirve ? '' : 'apagada'}">
+    <div class="beneficio" style="--c:${color}">${valor}</div>
+    <div class="cuerpo">
+      <div class="arriba">
+        <h3>${esc(x.comercio)}</h3>
+        ${estado}
+      </div>
+      <p class="entidad"><span class="punto" style="--c:${color}"></span>${esc(x.entidadNombre)}</p>
+      <ul class="datos">
+        <li>${ICONOS[x.rubro] ?? '🏷️'} ${esc(x.rubroNombre)}</li>
+        <li>📅 ${esc(dias)}</li>
+        <li>💰 ${esc(tope)}</li>
+      </ul>
+      <details class="mas">
+        <summary>Ver detalle</summary>
+        <p class="titulo-promo">${esc(x.titulo)}</p>
+        <p>⏳ ${esc(vigencia)}</p>
+        ${x.medios?.length ? `<p>Pagando con: ${x.medios.map((m) => `<span class="medio">${esc(m.replace(/-/g, ' '))}</span>`).join(' ')}</p>` : ''}
+        ${x.condiciones ? `<p class="condiciones">${esc(x.condiciones.slice(0, 400))}${x.condiciones.length > 400 ? '…' : ''}</p>` : ''}
+        ${x.url ? `<a class="boton-secundario" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Ver en la página oficial ↗</a>` : ''}
+      </details>
+    </div>
   </li>`;
 }
 
