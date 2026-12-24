@@ -42,6 +42,9 @@ await writeFile(join(SITIO, 'datos', 'catalogos.json'), JSON.stringify({
   actualizadoEl: datos.actualizadoEl ?? null,
   total: promos.length,
 }));
+// Ofertas de Telegram (si se leyeron).
+const ofertas = await readFile(join(dirname(archivo), 'ofertas.json'), 'utf8').catch(() => '{"ofertas":[]}');
+await writeFile(join(SITIO, 'datos', 'ofertas.json'), ofertas);
 // GitHub Pages no debe procesar el sitio con Jekyll.
 await writeFile(join(SITIO, '.nojekyll'), '');
 

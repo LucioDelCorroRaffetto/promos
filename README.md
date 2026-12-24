@@ -112,6 +112,12 @@ comprimidos en la rama `datos` y vuelve a publicar la web. La versión publicada
 `node scripts/construir-web.js` y la búsqueda corre en el navegador. Para correrla a mano: pestaña Actions →
 "Actualizar promos y publicar" → Run workflow.
 
+## Ofertas de Telegram
+
+La pestaña **Ofertas** junta las de canales **públicos** de Telegram (vista web `t.me/s/<canal>`, sin login):
+`src/ofertas.js` lee los últimos 3 días y los guarda en `data/ofertas.json`. En la nube corre cada 3 horas.
+Para sumar un canal: agregarlo a `CANALES` en `src/ofertas.js`. Los grupos privados no se pueden leer así.
+
 ## Usarla como app (PC y celu)
 
 - **En la PC:** abrí http://localhost:4321 en Chrome o Edge y tocá "Instalar app" en la barra de direcciones.

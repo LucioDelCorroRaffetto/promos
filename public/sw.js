@@ -1,5 +1,5 @@
 // Service worker: la app abre aunque no haya red (muestra la última búsqueda guardada).
-const CACHE = 'promos-v3';
+const CACHE = 'promos-v4';
 const ARCHIVOS = ['./', 'index.html', 'app.js', 'estilos.css', 'icono.svg', 'manifest.json'];
 
 self.addEventListener('install', (e) => {

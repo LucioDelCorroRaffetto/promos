@@ -31,9 +31,13 @@
       <input id="q" type="search" placeholder="¿Dónde vas a comprar? Ej: Coto, McDonald's, YPF" autocomplete="off" enterkeyhint="search">
       <button id="limpiar" class="limpiar" type="button" aria-label="Borrar búsqueda" hidden>✕</button>
     </div>
+    <nav class="pestanas" role="tablist" aria-label="Secciones">
+      <button type="button" role="tab" id="tabBancos" aria-selected="true" class="activo">💳 Promos bancarias</button>
+      <button type="button" role="tab" id="tabOfertas" aria-selected="false">🔥 Ofertas</button>
+    </nav>
   </header>
 
-  <main>
+  <main id="vistaBancos">
     <nav class="rubros" id="rubros" aria-label="Rubros"></nav>
 
     <section class="filtros" aria-label="Filtros">
@@ -56,6 +60,14 @@
     <h2 id="estado" class="estado" aria-live="polite"></h2>
     <ul id="resultados" class="resultados"></ul>
     <button id="verMas" class="boton-secundario ver-mas" type="button" hidden>Ver más promos</button>
+  </main>
+
+  <main id="vistaOfertas" hidden>
+    <nav class="rubros" id="filtrosOfertas" aria-label="Filtros de ofertas"></nav>
+    <p class="ayuda-ofertas">Ofertas de canales públicos de Telegram de los últimos días. Vuelan rápido: confirmá precio y stock antes de comprar.</p>
+    <h2 id="estadoOfertas" class="estado" aria-live="polite"></h2>
+    <ul id="listaOfertas" class="resultados"></ul>
+    <button id="verMasOfertas" class="boton-secundario ver-mas" type="button" hidden>Ver más ofertas</button>
   </main>
 
   <footer>

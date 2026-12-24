@@ -61,6 +61,11 @@ const servidor = createServer(async (req, res) => {
       const d = await datos();
       return json(res, { entidades: ENTIDADES.map((e) => ({ ...e, fuente: e.id in FUENTES })), rubros: RUBROS.map(({ claves, ...r }) => r), fuentes: d.fuentes, actualizadoEl: d.actualizadoEl ?? null, total: d.promos.length });
     }
+    if (u.pathname === '/api/ofertas') {
+      const texto = await readFile(join(dirname(ARCHIVO), 'ofertas.json'), 'utf8').catch(() => '{"ofertas":[]}');
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
+      return res.end(texto);
+    }
     if (u.pathname.startsWith('/api/')) return json(res, { error: 'no existe' }, 404);
 
     // Archivos estáticos

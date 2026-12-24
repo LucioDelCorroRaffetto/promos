@@ -157,7 +157,7 @@ function pintarFuentes(cat) {
     : '<p>Todavía no hay datos: corré <code>npm run actualizar</code>.</p>';
 }
 
-function nuevaBusqueda() { limite = TANDA; buscar(); }
+function nuevaBusqueda() { if (typeof vista !== 'undefined' && vista === 'ofertas') return; limite = TANDA; buscar(); }
 
 let pedido = 0;
 async function buscar() {
@@ -246,6 +246,100 @@ function tarjeta(x) {
 }
 
 iniciar();
+
+// ---------- Pestaña Ofertas (Telegram) ----------
+const FILTROS_OFERTAS = [
+  ['', '✨ Todo'], ['meli', '🛒 Mercado Libre'], ['cupon', '🎟️ Con cupón'], ['unpeso', '🪙 A $1'], ['viajes', '✈️ Viajes'],
+];
+let ofertas = null;
+let filtroOferta = '';
+let limiteOfertas = TANDA;
+let vista = 'bancos';
+
+function cambiarVista(v) {
+  vista = v;
+  $('vistaBancos').hidden = v !== 'bancos';
+  $('vistaOfertas').hidden = v !== 'ofertas';
+  for (const [id, nombre] of [['tabBancos', 'bancos'], ['tabOfertas', 'ofertas']]) {
+    $(id).classList.toggle('activo', v === nombre);
+    $(id).setAttribute('aria-selected', String(v === nombre));
+  }
+  $('q').placeholder = v === 'ofertas' ? 'Buscá una oferta: zapatillas, notebook, Brasil…' : '¿Dónde vas a comprar? Ej: Coto, McDonald\'s, YPF';
+  $('abrirBancos').hidden = v === 'ofertas';
+  if (v === 'ofertas') cargarOfertas(); else nuevaBusqueda();
+}
+
+async function cargarOfertas() {
+  if (!ofertas) {
+    $('estadoOfertas').textContent = 'Cargando ofertas…';
+    try {
+      const r = await fetch(estatico ? 'datos/ofertas.json' : 'api/ofertas');
+      ofertas = r.ok ? (await r.json()).ofertas ?? [] : [];
+    } catch { ofertas = []; }
+  }
+  pintarOfertas();
+}
+
+function pintarOfertas() {
+  const q = $('q').value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const lista = ofertas.filter((o) => {
+    if (filtroOferta === 'meli' && o.tienda !== 'Mercado Libre') return false;
+    if (filtroOferta === 'cupon' && !o.cupon) return false;
+    if (filtroOferta === 'unpeso' && !o.unPeso) return false;
+    if (filtroOferta === 'viajes' && o.tema !== 'viajes' && o.tienda !== 'Viajes') return false;
+    return !q || `${o.titulo} ${o.texto}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(q);
+  });
+  $('estadoOfertas').innerHTML = lista.length
+    ? `<span class="numero">${lista.length.toLocaleString('es-AR')}</span> ofertas`
+    : '';
+  $('listaOfertas').innerHTML = lista.length
+    ? lista.slice(0, limiteOfertas).map(tarjetaOferta).join('')
+    : '<li class="vacio"><span aria-hidden="true">🔎</span><p><b>No hay ofertas que coincidan.</b></p><p>Probá con otra palabra o sacá el filtro.</p></li>';
+  $('verMasOfertas').hidden = lista.length <= limiteOfertas;
+}
+
+function hace(iso) {
+  const min = Math.round((Date.now() - Date.parse(iso)) / 60000);
+  if (min < 60) return `hace ${Math.max(min, 1)} min`;
+  if (min < 1440) return `hace ${Math.round(min / 60)} h`;
+  const d = Math.round(min / 1440);
+  return d === 1 ? 'ayer' : `hace ${d} días`;
+}
+
+function tarjetaOferta(o) {
+  const precio = o.precio !== null && o.precio !== undefined
+    ? `<span class="valor">${o.moneda === 'USD' ? 'U$D ' : '$'}${Number(o.precio).toLocaleString('es-AR')}</span><span class="unidad">${o.unPeso ? '¡a $1!' : 'precio'}</span>`
+    : '<span class="valor chico">Oferta</span>';
+  const color = o.tienda === 'Mercado Libre' ? '#ffe600' : o.tema === 'viajes' || o.tienda === 'Viajes' ? '#0ea5e9' : '#f97316';
+  const resto = o.texto.replace(o.titulo, '').trim();
+  return `<li class="promo oferta">
+    <div class="beneficio" style="--c:${color}">${precio}</div>
+    <div class="cuerpo">
+      <div class="arriba"><h3>${esc(o.titulo)}</h3>${o.cupon ? `<span class="estado-promo cupon">🎟️ ${esc(o.cupon)}</span>` : ''}</div>
+      <p class="entidad">${o.tienda ? `${esc(o.tienda)} · ` : ''}<span class="rubro-mini">${esc(o.canalNombre)} · ${hace(o.fecha)}</span></p>
+      ${resto ? `<details class="mas"><summary>Ver detalle</summary><p class="condiciones">${esc(resto.slice(0, 500))}</p></details>` : ''}
+      <div class="acciones">
+        <a class="boton-principal chico" href="${esc(o.url)}" target="_blank" rel="noopener noreferrer">Ir a la oferta ↗</a>
+        <a class="boton-secundario chico" href="${esc(o.post)}" target="_blank" rel="noopener noreferrer">Ver en Telegram</a>
+      </div>
+    </div>
+  </li>`;
+}
+
+$('filtrosOfertas').innerHTML = FILTROS_OFERTAS.map(([id, n]) => `<button type="button" class="rubro ${id === '' ? 'activo' : ''}" data-filtro="${id}">${n}</button>`).join('');
+$('filtrosOfertas').onclick = (ev) => {
+  const b = ev.target.closest('.rubro');
+  if (!b) return;
+  filtroOferta = b.dataset.filtro;
+  for (const x of $('filtrosOfertas').children) x.classList.toggle('activo', x === b);
+  limiteOfertas = TANDA;
+  pintarOfertas();
+};
+$('verMasOfertas').addEventListener('click', () => { limiteOfertas += TANDA; pintarOfertas(); });
+$('tabBancos').addEventListener('click', () => cambiarVista('bancos'));
+$('tabOfertas').addEventListener('click', () => cambiarVista('ofertas'));
+$('q').addEventListener('input', () => { if (vista === 'ofertas' && ofertas) { limiteOfertas = TANDA; pintarOfertas(); } });
+if (location.hash === '#ofertas') cambiarVista('ofertas');
 
 // App instalable: el service worker solo funciona en localhost o https.
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
