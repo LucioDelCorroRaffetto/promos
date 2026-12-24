@@ -117,7 +117,7 @@ export function convertirPara(b, x) {
     ].filter(Boolean).join(' '),
     url: x.slug ? `${WEB}/${encodeURIComponent(x.slug)}` : WEB,
     fuente: b.id,
-    meta: { general, plataforma: 'playdigital', promoId: x.promo_id },
+    meta: { general, plataforma: 'playdigital', promoId: x.promo_id, ...(x.content?.image?.primary_image ? { logo: x.content?.image?.primary_image } : {}) },
   };
 }
 

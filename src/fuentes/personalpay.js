@@ -71,7 +71,7 @@ export function convertir(b) {
     condiciones: [b.subtitle, b.legal].map((t) => String(t ?? '').trim()).filter(Boolean).join(' ') || null,
     url: WEB,
     fuente: 'personalpay',
-    meta: { tipo: b.typeCode ?? null, canal: b.channelName ?? null },
+    meta: { tipo: b.typeCode ?? null, canal: b.channelName ?? null, ...(b.partnerImage ? { logo: b.partnerImage } : {}) },
   };
 }
 

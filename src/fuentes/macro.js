@@ -107,6 +107,7 @@ export function convertir(x) {
     ].filter(Boolean).join(' '),
     url: `${WEB}?id=${encodeURIComponent(x.promo_id)}`,
     fuente: 'macro',
+    ...(x.content?.image?.primary_image ? { meta: { logo: x.content.image.primary_image } } : {}),
   };
 }
 

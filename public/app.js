@@ -414,12 +414,16 @@ async function buscar() {
 }
 
 // ---------- Tarjetas ----------
-function tapa(comercio, rubro, extra = '') {
+// El logo real tapa el dibujo; si falta o no carga, queda el dibujo de abajo.
+const logoTapa = (f) => (/^[cl]-[0-9a-f]{10}\.(png|jpg|webp)$/.test(f ?? '') ? `<img class="logo-tapa ${f[0] === 'c' ? 'entera' : ''}" src="logos/${f}" alt="" loading="lazy" decoding="async">` : '');
+document.addEventListener('error', (e) => { if (e.target.classList?.contains('logo-tapa')) e.target.remove(); }, true);
+
+function tapa(comercio, rubro, extra = '', logo = '') {
   const t = tapaDe(comercio, rubro);
   const largo = t.texto.length;
   const palabra = Math.max(...t.texto.split(/\s+/).map((w) => w.length));
   const tam = palabra > 12 || largo > 30 ? 'xs' : palabra > 9 || largo > 18 ? 's' : palabra > 7 || largo > 11 ? 'm' : 'l';
-  return `<div class="tapa ${t.icono ? 'con-dibujo' : ''}" style="--fondo-tapa:${t.fondo};--letra:${t.letra}">${t.icono ? icono(t.icono, 'dibujo') : ''}<span class="nombre-tapa ${t.clase} ${tam}">${esc(t.texto)}</span>${extra}</div>`;
+  return `<div class="tapa ${t.icono ? 'con-dibujo' : ''}" style="--fondo-tapa:${t.fondo};--letra:${t.letra}">${t.icono ? icono(t.icono, 'dibujo') : ''}<span class="nombre-tapa ${t.clase} ${tam}">${esc(t.texto)}</span>${logoTapa(logo)}${extra}</div>`;
 }
 const beneficio = (x) => (x.descuentoPct === 100 ? 'Gratis' : x.descuentoPct ? `${x.descuentoPct}% off` : x.cuotas ? `${x.cuotas} cuotas` : 'Promo');
 const detalleBeneficio = (x) => (x.descuentoPct ? (x.cuotas ? `+ ${x.cuotas} cuotas` : '') : x.cuotas ? 'sin interés' : '');
@@ -437,7 +441,7 @@ function tarjeta(x) {
   const e = estadoPromo(x);
   return `<li class="tarjeta ${e && e[0] !== 'si' ? 'apagada' : ''}" data-id="${esc(x.id)}">
     <button type="button" class="abrir" aria-label="${esc(`${beneficio(x)} en ${x.comercio} con ${x.entidadNombre}`)}">
-      ${tapa(x.comercio, x.rubro, e ? `<span class="marca-estado ${e[0]}">${e[0] === 'si' ? icono('tilde') : ''}${esc(e[1])}</span>` : '')}
+      ${tapa(x.comercio, x.rubro, e ? `<span class="marca-estado ${e[0]}">${e[0] === 'si' ? icono('tilde') : ''}${esc(e[1])}</span>` : '', x.logo)}
       <span class="precio">${beneficio(x)} <small>${detalleBeneficio(x)}</small></span>
       <span class="donde">${esc(x.comercio)}</span>
       ${sello(x.entidad, x.entidadNombre)}
@@ -509,7 +513,7 @@ async function abrirDetalle(id) {
        <ul class="datos">${dato('calendario', textoDias(x))}${dato('billete', textoTope(x) || 'Sin tope informado')}${dato('reloj', vigencia)}${dato('tarjeta', medios && `Pagando con ${medios}`)}</ul>
        <p class="condiciones" id="letraChica">${esc(x.condiciones ?? '')}</p>`;
   $('detalle').dataset.id = id;
-  $('detalleCuerpo').innerHTML = `${oferta ? '' : tapa(x.comercio, x.rubro)}<button type="button" class="cerrar" data-cerrar aria-label="Cerrar">${icono('cerrar')}</button>
+  $('detalleCuerpo').innerHTML = `${oferta ? '' : tapa(x.comercio, x.rubro, '', x.logo)}<button type="button" class="cerrar" data-cerrar aria-label="Cerrar">${icono('cerrar')}</button>
     <div class="detalle-texto">${cuerpo}</div>
     <div class="acciones">${link ? `<a class="boton-principal" href="${link}" target="_blank" rel="noopener noreferrer">${oferta ? 'Ir a la oferta' : 'Ver en la página oficial'}${icono('afuera')}</a>` : ''}
       ${oferta ? (urlSegura(x.post) ? `<a class="boton-secundario" href="${urlSegura(x.post)}" target="_blank" rel="noopener noreferrer">Ver en Telegram</a>` : '') : '<button type="button" class="boton-secundario" data-comercio>Más promos de este lugar</button>'}

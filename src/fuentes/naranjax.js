@@ -130,6 +130,7 @@ export function convertir(x, plan = x.plans?.[0] ?? {}) {
       .join(' '),
     url: x.fullUrl || `https://www.naranjax.com/promociones/${cat.key ?? ''}/${x.url ?? ''}`,
     fuente: 'naranjax',
+    ...(x.logo ? { meta: { logo: x.logo } } : {}),
   };
 }
 

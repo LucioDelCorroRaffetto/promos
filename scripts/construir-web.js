@@ -9,6 +9,7 @@ import { ENTIDADES, RUBROS } from '../src/modelo.js';
 import { FUENTES } from '../src/fuentes/index.js';
 import { candidatasPortada } from '../src/portada-datos.js';
 import { sinCss } from '../src/texto.js';
+import { asignador, cargarIndice, CARPETA } from '../src/logos.js';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SITIO = join(RAIZ, 'sitio');
@@ -32,9 +33,11 @@ await writeFile(join(SITIO, 'js', 'modelo.js'),
 
 // Promos livianas: sin campos internos; de meta solo lo que usa la búsqueda (bancos de MODO).
 const hoy = new Date().toISOString().slice(0, 10);
+// Logos ya bajados por src/logos.js: cada promo lleva solo el nombre del archivo.
+const logoDe = asignador(datos.promos, await cargarIndice());
 const promos = datos.promos
   .filter((p) => !p.hasta || p.hasta >= hoy)
-  .map((p) => ({ ...p, condiciones: sinCss(p.condiciones) }))
+  .map((p) => { const logo = logoDe(p); return { ...p, condiciones: sinCss(p.condiciones), ...(logo ? { logo } : {}) }; })
   .map(({ meta, huella, creadaEl, verificadaEl, fuente, condiciones, ...p }) => ({
     ...p,
     titulo: sinCss(p.titulo),
@@ -42,6 +45,9 @@ const promos = datos.promos
     ...(meta?.bancos?.length ? { meta: { bancos: meta.bancos } } : {}),
   }));
 await writeFile(join(SITIO, 'datos', 'promos.json'), JSON.stringify({ promos }));
+await mkdir(join(SITIO, 'logos'), { recursive: true });
+const usados = new Set(promos.map((p) => p.logo).filter(Boolean));
+for (const f of usados) await cp(join(CARPETA, f), join(SITIO, 'logos', f));
 // Portada: pocas promos y sin letra chica (el detalle la toma de la lista completa).
 const portada = candidatasPortada(promos).map(({ condiciones, ...p }) => p);
 await writeFile(join(SITIO, 'datos', 'portada.json'), JSON.stringify({ promos: portada }));
@@ -58,4 +64,4 @@ await writeFile(join(SITIO, 'datos', 'ofertas.json'), ofertas);
 // GitHub Pages no debe procesar el sitio con Jekyll.
 await writeFile(join(SITIO, '.nojekyll'), '');
 
-console.log(`Sitio listo en ${SITIO}: ${promos.length} promos, ${portada.length} en la portada.`);
+console.log(`Sitio listo en ${SITIO}: ${promos.length} promos, ${portada.length} en la portada, ${usados.size} logos.`);

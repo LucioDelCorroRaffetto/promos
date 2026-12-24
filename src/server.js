@@ -9,6 +9,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { join, dirname, extname, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cargar, ARCHIVO } from './almacen.js';
+import { asignador, cargarIndice, CARPETA } from './logos.js';
 import { buscar, resumen } from './consulta.js';
 import { portada } from './portada.js';
 import { candidatasPortada } from './portada-datos.js';
@@ -19,14 +20,14 @@ import { FUENTES } from './fuentes/index.js';
 const PUERTO = Number(process.env.PORT ?? 4321);
 const HOST = process.env.HOST ?? '127.0.0.1';
 const PUBLICO = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
-const TIPOS = { '.webmanifest': 'application/manifest+json', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json' };
+const TIPOS = { '.webmanifest': 'application/manifest+json', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
 
 // Relee el JSON solo si cambió (la actualización lo reescribe mientras el server corre).
 let cache = { mtime: 0, datos: { promos: [], fuentes: {} } };
 async function datos() {
   try {
     const { mtimeMs } = await stat(ARCHIVO);
-    if (mtimeMs !== cache.mtime) { const d = await cargar(); cache = { mtime: mtimeMs, datos: d, portada: candidatasPortada(d.promos) }; }
+    if (mtimeMs !== cache.mtime) { const d = await cargar(); const logoDe = asignador(d.promos, await cargarIndice()); for (const p of d.promos) p.logo = logoDe(p); cache = { mtime: mtimeMs, datos: d, portada: candidatasPortada(d.promos) }; }
   } catch { /* todavía no hay datos */ }
   return cache.datos;
 }
@@ -84,6 +85,13 @@ const servidor = createServer(async (req, res) => {
       return res.end(texto);
     }
     if (u.pathname.startsWith('/api/')) return json(res, { error: 'no existe' }, 404);
+
+    const logo = /^\/logos\/([cl]-[0-9a-f]{10}\.(?:png|jpg|webp))$/.exec(u.pathname)?.[1];
+    if (logo) {
+      const imagen = await readFile(join(CARPETA, logo)).catch(() => null);
+      res.writeHead(imagen ? 200 : 404, { 'Content-Type': TIPOS[extname(logo)] });
+      return res.end(imagen ?? undefined);
+    }
 
     // Archivos estáticos
     const ruta = normalize(join(PUBLICO, u.pathname === '/' ? 'index.html' : decodeURIComponent(u.pathname)));

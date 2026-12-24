@@ -94,6 +94,7 @@ export function convertir(x, marca = x.brands?.[0] ?? {}) {
       .join(' '),
     url: `${WEB}#/publication?brandId=0${marcaId}&programId=${x.id}`,
     fuente: 'santander',
+    ...(marca.desktopMinImage ? { meta: { logo: marca.desktopMinImage } } : {}),
   };
 }
 

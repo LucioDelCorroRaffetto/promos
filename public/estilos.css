@@ -244,6 +244,11 @@ body { padding-bottom: calc(62px + env(safe-area-inset-bottom)); }
 .dibujo { position: absolute; right: -9%; bottom: -14%; width: 62%; height: auto; aspect-ratio: 1; opacity: .24; stroke-width: 1.3; transform: rotate(-8deg); transition: transform .35s var(--suave-salida); }
 .dibujo.centro { position: static; width: 46%; opacity: .95; stroke-width: 1.4; transform: none; }
 .nombre-tapa { position: relative; max-width: 100%; padding: 0 .1em .18em; text-align: center; font-weight: 700; line-height: 1.08; letter-spacing: -.02em; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.logo-tapa { position: absolute; inset: 0; width: 100%; height: 100%; padding: 12% 16%; box-sizing: border-box; object-fit: contain; background: #fff; }
+.logo-tapa.entera { padding: 0; object-fit: cover; }
+.detalle .logo-tapa:not(.entera) { padding: 14px 24px; }
+.tapa:has(.logo-tapa)::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(127 127 127 / 18%); pointer-events: none; }
+.detalle .tapa:has(.logo-tapa.entera) { aspect-ratio: 2 / 1; }
 .tapa:not(.con-dibujo) .nombre-tapa { margin-top: 10px; }
 .detalle .nombre-tapa { margin-top: 0 !important; }
 .con-dibujo .nombre-tapa { justify-self: start; align-self: start; text-align: left; margin-top: 22px; }

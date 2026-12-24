@@ -209,7 +209,7 @@ export function convertir(x) {
     condiciones,
     url: `${WEB}/${pr.slug}`,
     fuente: 'modo',
-    meta: { slug: pr.slug, uuid: pr.id ?? null, bancos, revisadaEl: hoyAR() },
+    meta: { slug: pr.slug, uuid: pr.id ?? null, bancos, revisadaEl: hoyAR(), ...(x.card?.content?.image?.primary_image ? { logo: x.card?.content?.image?.primary_image } : {}) },
   };
 }
 

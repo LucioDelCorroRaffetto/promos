@@ -116,8 +116,11 @@ comprimidos en la rama `datos` y vuelve a publicar la web. La versión publicada
 
 - **Portada:** `src/portada-datos.js` elige unas 2700 promos (las mejores de cada rubro y banco para cada día) y `src/portada.js` arma las filas.
   Van en `datos/portada.json` (~110 KB comprimido), así la página muestra ofertas sin esperar la lista completa.
-- **Tapas e íconos:** `public/marcas.js`. Son dibujos propios: las marcas conocidas se escriben con sus colores y el resto lleva el ícono
-  de su rubro. No hay logos ni imágenes de otros sitios. Para sumar una marca: una línea en `MARCAS`.
+- **Logos:** los publican los bancos y billeteras junto con cada promo (`meta.logo`: MODO y los bancos de su plataforma, Naranja X,
+  Personal Pay y Santander). `src/logos.js` baja hasta 900 por prioridad, los guarda en la rama `datos` y los sirve nuestra web, así no se
+  mandan datos de quien entra a otros sitios. Son marcas de sus dueños: si alguno pide sacar el suyo, se quita de ahí.
+- **Tapas e íconos:** `public/marcas.js`. Si un comercio no tiene logo, las marcas conocidas se escriben con sus colores y el resto lleva
+  el ícono de su rubro (dibujos propios). Para sumar una marca: una línea en `MARCAS`.
 - **Guardadas:** quedan solo en el dispositivo (`localStorage`).
 
 ## Ofertas de Telegram
