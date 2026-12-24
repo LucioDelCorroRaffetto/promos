@@ -41,7 +41,7 @@ export function requisitos(p) {
 
   const min = /(?:(?<!sin (?:monto |compra |importe )?)minim[oa]s?|(?:compras?|ventas?|consumos?|montos?|importes?) (?:iguales o |igual o )?(?:superior|mayor)(?:es)?)(?:(?!tope|reintegro|descuento)[^$.!]){0,45}\$\s?(\d[\d.]*)/.exec(t);
   const monto = min ? Number(min[1].replace(/\./g, '')) : 0;
-  if (monto >= 100) sumar('minimo', `Compra mínima $${monto.toLocaleString('es-AR')}`);
+  if (monto >= 1000) sumar('minimo', `Compra mínima $${monto.toLocaleString('es-AR')}`);
 
   if (/exclusiv\w* (?:online|web|e-?commerce|(?:en |por )?(?:la )?tienda online)|exclusiv\w* para compras online|solo (?:online|compras online)/.test(t)) sumar('online', 'Solo comprando online');
   else if (/exclusiv\w* (?:presencial|en (?:sucursal|local))|no (?:aplica|valid[ao])[^.!]{0,30} (?:online|web)/.test(t)) sumar('local', 'Solo comprando en el local');

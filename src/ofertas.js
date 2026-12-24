@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { esperar } from './fuentes/http.js';
 import { tipoImagen } from './logos.js';
-import { hoyAR } from './texto.js';
+import { diaSemana, hoyAR } from './texto.js';
 import { requisitos } from './requisitos.js';
 import { marcaDe } from '../public/marcas.js';
 
@@ -258,7 +258,7 @@ export function venceOferta({ texto = '', fecha, tema } = {}) {
   if (tema === 'viajes' || Number.isNaN(Date.parse(fecha))) return null;
   const dia = hoyAR(new Date(fecha));
   const t = String(texto).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  const m = /hasta el (?:(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo) )?(\d{1,2})(?:\/(\d{1,2})(?:\/(\d{2,4}))?| de ([a-z]+))(?! ?(?:cuotas|%))/.exec(t);
+  const m = /hasta (?:el |hoy |manana )(?:(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo) )?(\d{1,2})(?:\/(\d{1,2})(?:\/(\d{2,4}))?| de ([a-z]+))(?! ?(?:cuotas|%))/.exec(t);
   if (m) {
     const mes = m[2] ? Number(m[2]) : MESES.indexOf(m[4]?.replace('setiembre', 'septiembre')) + 1;
     const d = Number(m[1]);
@@ -269,7 +269,11 @@ export function venceOferta({ texto = '', fecha, tema } = {}) {
     const f = new Date(`${iso()}T12:00:00Z`);
     if (mes >= 1 && mes <= 12 && !Number.isNaN(+f) && f.getUTCDate() === d) return iso();
   }
-  return /(?:solo|valid[oa]|vigen\w+|vence)[^.\n]{0,12} (?:por )?hoy\b|hasta hoy\b/.test(t) ? dia : null;
+  const horas = Number(/(?:vigente|valid[oa]|dura)[^.\n]{0,12} (\d{1,2}) ?(?:horas|hs)\b/.exec(t)?.[1]);
+  if (horas) return hoyAR(new Date(Date.parse(fecha) + horas * 3_600_000));
+  if (/hasta manana\b/.test(t)) return hoyAR(new Date(Date.parse(fecha) + 86_400_000));
+  const semana = ['lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'][diaSemana(dia) - 1];
+  return new RegExp(`(?:solo|valid[oa]|vigen\\w+|vence)[^.\\n]{0,12} (?:por )?hoy\\b|(?:hasta|para) hoy\\b|para (?:esta (?:tarde|noche)|este ${semana})\\b`).test(t) ? dia : null;
 }
 
 /** Suma a cada oferta su vencimiento y lo que pide, y saca las que ya vencieron. */

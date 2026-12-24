@@ -66,6 +66,13 @@ test('ofertas de Telegram: hasta cuándo valen', () => {
   assert.equal(v('Hasta el domingo 27 de diciembre'), '2026-12-27');
   assert.equal(v('⏰ Válido solo por hoy'), '2026-12-24');
   assert.equal(v('Válido solo por hoy', '2026-12-25T01:30:00+00:00'), '2026-12-24'); // 22:30 en Argentina
+  assert.equal(v('⏰ Hasta mañana 25/12 a las 10', undefined), '2026-12-25');
+  assert.equal(v('hasta mañana'), '2026-12-25');
+  assert.equal(v('⏰ Vigente por 6 horas', '2026-12-24T23:00:00Z'), '2026-12-25'); // 20:00 + 6 h
+  assert.equal(v('⏰ Vigente por 6 horas'), '2026-12-24');
+  assert.equal(v('¡Nuevo cupón de Mercado Libre para hoy!'), '2026-12-24');
+  assert.equal(v('Cupón para este jueves'), '2026-12-24');
+  assert.equal(v('Cupón para este sábado'), null);
   assert.equal(v('hasta 3/6 cuotas sin interés'), null);
   assert.equal(v('hasta el 31/2'), null);
   assert.equal(v('hasta el 40/15'), null);
