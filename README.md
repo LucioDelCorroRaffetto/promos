@@ -88,6 +88,8 @@ cada banco, sin login, identificándose con un User-Agent propio y con pausas:
 | Ualá | `__NEXT_DATA__` de `uala.com.ar/promociones` | — | ~10 promos. |
 | Prex | `__NEXT_DATA__` de `prexcard.com.ar/promociones` + página de cada promo | 1 s | ~13 promos. |
 | Personal Pay | `__NEXT_DATA__` de `personal.com.ar/pay/beneficios` (personalpay.com.ar redirige ahí) | — | ~200 promos en 1 pedido. Sin url por promo. |
+| ICBC, Credicoop, Hipotecario, Santa Fe, Entre Ríos, San Juan, Santa Cruz, Bancor, Corrientes, Columbia, BPN, Chubut, Santiago del Estero, Bica, Piano, Dino, YOY, Buepp, Montemar | plataforma de MODO (`rewards-handler.playdigital.com.ar/slots`, un lector por banco en `playdigital.js`) | — | Solo las promos que se pagan con MODO; las generales de MODO llevan `meta.general`. Sumar un banco = una línea en `BANCOS`. |
+| Brubank | página `brubank.com/beneficios` (HTML) | — | ~100 promos; sin fechas. |
 
 Se respeta `robots.txt`: por ejemplo MODO prohíbe `/api/`, así que no se usa. La excepción
 consciente es el catálogo de Nación (ver la tabla).

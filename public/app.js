@@ -16,7 +16,8 @@ const COLORES = {
   comafi: '#00538a', mercadopago: '#00a6e3', modo: '#5b2bd6', uala: '#3c5bf0', naranjax: '#fe5000', personalpay: '#00b3a4',
   prex: '#7a29e0', binance: '#c99400',
 };
-const TIPOS = { banco: 'Bancos', billetera: 'Billeteras virtuales', exchange: 'Otras' };
+const TIPOS = { banco: 'Bancos', billetera: 'Billeteras virtuales', otras: 'Otras' };
+const grupoDe = (e) => (e.tipo === 'banco' || e.tipo === 'billetera' ? e.tipo : 'otras');
 
 const misBancos = new Set(JSON.parse(localStorage.getItem(CLAVE) ?? '[]'));
 let entidades = [];
@@ -94,7 +95,7 @@ function pintarRubros() {
 
 function pintarDialogoBancos() {
   const grupos = Object.entries(TIPOS).map(([tipo, titulo]) => {
-    const lista = entidades.filter((e) => (e.tipo ?? 'banco') === tipo);
+    const lista = entidades.filter((e) => grupoDe(e) === tipo);
     if (!lista.length) return '';
     return `<fieldset class="grupo"><legend>${titulo}</legend><div class="chips">${lista.map((e) => `
       <label class="chip-banco"><input type="checkbox" value="${e.id}" ${misBancos.has(e.id) ? 'checked' : ''}>

@@ -14,5 +14,7 @@ import * as naranjax from './naranjax.js';
 import * as uala from './uala.js';
 import * as prex from './prex.js';
 import * as personalpay from './personalpay.js';
+import * as brubank from './brubank.js';
+import { LECTORES as PLAYDIGITAL } from './playdigital.js';
 
-export const FUENTES = { bbva, galicia, santander, provincia, nacion, macro, supervielle, ciudad, comafi, patagonia, modo, naranjax, uala, prex, personalpay };
+export const FUENTES = { bbva, galicia, santander, provincia, nacion, macro, supervielle, ciudad, comafi, patagonia, modo, naranjax, uala, prex, personalpay, brubank, ...PLAYDIGITAL };

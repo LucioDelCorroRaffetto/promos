@@ -24,8 +24,8 @@ oficial, fuente, `verificadaEl`, `creadaEl` y una huella para detectar cambios.
 
 ## Hecho (MVP)
 
-- [x] Lectores con datos reales de 15 fuentes (~52 mil promos): BBVA, Galicia, Santander, Nación,
-      Provincia, Macro, Supervielle, Ciudad, Comafi, Patagonia, MODO, Naranja X, Ualá, Prex y Personal Pay.
+- [x] Lectores con datos reales de 35 fuentes (~54 mil promos): los bancos grandes, 19 bancos y billeteras
+      vía la plataforma de MODO, Brubank, Naranja X, Ualá, Prex y Personal Pay.
 - [x] Sincronización: agrega nuevas, corrige cambiadas, borra vencidas y desaparecidas; si
       una fuente falla no borra nada.
 - [x] Buscador tolerante a errores ("macdonalds" → McDonald's), filtro por rubro y fecha.
