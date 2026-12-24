@@ -1,0 +1,19 @@
+// Web Worker: baja la lista completa (~26 MB abierta) y busca sin trabar la página.
+// En el sitio publicado es js/buscador.js (lo copia scripts/construir-web.js).
+import { buscar } from './consulta.js';
+
+let lista = null;
+const cargar = () => (lista ??= fetch('../datos/promos.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((d) => d.promos).catch((e) => { lista = null; throw e; }));
+
+const TAREAS = {
+  buscar: async (op) => buscar(await cargar(), op),
+  letraChica: async (id) => (await cargar()).find((p) => p.id === id)?.condiciones ?? null,
+  // Deja los textos ya normalizados: la primera búsqueda sale igual de rápido que las demás.
+  preparar: async () => { buscar(await cargar(), { q: 'preparar', limite: 1 }); },
+  soltar: async () => { lista = null; }, // la próxima vez se bajan los datos nuevos
+};
+
+self.onmessage = async ({ data: { n, tarea, dato } }) => {
+  try { self.postMessage({ n, r: await TAREAS[tarea](dato) }); }
+  catch { self.postMessage({ n, error: true }); }
+};

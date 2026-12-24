@@ -371,3 +371,8 @@ body { padding-bottom: calc(62px + env(safe-area-inset-bottom)); }
 @media (prefers-color-scheme: dark) { .enlace.peligro { color: #ff8a80; } }
 .opcion, .dias-chips label { position: relative; } /* la casilla oculta queda adentro y no ensancha la página */
 .condiciones, .titulo-promo { overflow-wrap: anywhere; }
+/* Las filas fuera de pantalla no se acomodan ni se dibujan hasta acercarse. */
+.fila + .fila .carril, #filaOfertas .carril, .fila ~ .fila .carril { content-visibility: auto; contain-intrinsic-size: auto none auto 250px; }
+/* Lugar reservado antes de que lleguen los datos: nada salta al cargar. */
+.rubros { min-height: 91px; box-sizing: border-box; }
+#portada { min-height: 100vh; }

@@ -59,19 +59,41 @@ let rubroElegido = '';
 
 // Dos modos: con servidor (npm start, /api/...) o estático (GitHub Pages: datos/*.json y búsqueda acá).
 const ESTATICO = 'estatico' in document.documentElement.dataset; // lo marca scripts/construir-web.js
-let estatico = null; // { portada, armar, buscar } cuando no hay servidor
-let todas = null; // promesa con la lista completa (pesa ~2 MB: se baja después de mostrar la portada)
+let estatico = null; // { portada, armar } cuando no hay servidor
+
+// La lista completa (~2 MB) se baja y se busca en segundo plano (js/buscador.js), así la página no se traba.
+let trabajador; // undefined: sin arrancar; null: este navegador no puede
+let ultimoEnvio = 0;
+const enEspera = new Map();
+let todas = null; // solo para navegadores viejos, sin segundo plano
 const cargarTodo = () => (todas ??= fetch('datos/promos.json').then((r) => r.json()).then((d) => d.promos).catch((e) => { todas = null; throw e; }));
+async function sinTrabajador(tarea, dato) {
+  if (tarea === 'soltar') { todas = null; return null; }
+  if (tarea === 'preparar') return null;
+  const promos = await cargarTodo();
+  if (tarea === 'letraChica') return promos.find((p) => p.id === dato)?.condiciones ?? null;
+  return (await import('./js/consulta.js')).buscar(promos, dato);
+}
+function enFondo(tarea, dato) {
+  if (trabajador === undefined) {
+    try {
+      trabajador = new Worker('js/buscador.js', { type: 'module' });
+      trabajador.onmessage = ({ data }) => { const e = enEspera.get(data.n); enEspera.delete(data.n); if (data.error) e?.falla(new Error('buscador')); else e?.listo(data.r); };
+      trabajador.onerror = () => { trabajador = null; for (const e of enEspera.values()) sinTrabajador(e.tarea, e.dato).then(e.listo, e.falla); enEspera.clear(); };
+    } catch { trabajador = null; }
+  }
+  if (!trabajador) return sinTrabajador(tarea, dato);
+  return new Promise((listo, falla) => { const n = ++ultimoEnvio; enEspera.set(n, { listo, falla, tarea, dato }); trabajador.postMessage({ n, tarea, dato }); });
+}
 
 async function catalogos() {
   if (!ESTATICO) return fetch('api/catalogos').then((r) => r.json());
-  const [cat, datos, consulta, port] = await Promise.all([
+  const [cat, datos, port] = await Promise.all([
     fetch('datos/catalogos.json').then((r) => r.json()),
     fetch('datos/portada.json').then((r) => r.json()),
-    import('./js/consulta.js'),
     import('./js/portada.js'),
   ]);
-  estatico = { portada: datos.promos, armar: port.portada, buscar: consulta.buscar };
+  estatico = { portada: datos.promos, armar: port.portada };
   return cat;
 }
 
@@ -155,7 +177,7 @@ async function iniciar() {
     if (!viejo && !otroDia) return;
     const enHoy = $('fecha').value <= dia || $('fecha').value < fechaLocal();
     dia = fechaLocal(); leido = Date.now(); $('fecha').min = dia;
-    pedidoOfertas = null; todas = null;
+    pedidoOfertas = null; if (estatico) enFondo('soltar').catch(() => {});
     try { pintarFuentes(await catalogos()); } catch { /* sin red: quedan los que estaban */ }
     await traerOfertas();
     if (enHoy) $('fecha').value = dia;
@@ -163,7 +185,8 @@ async function iniciar() {
     elegirDia($('fecha').value === dia ? $('diaHoy') : $('fecha').value === fechaLocal(1) ? $('diaManana') : null);
     if (vista === 'ofertas') pintarOfertas();
   });
-  if (estatico) setTimeout(() => cargarTodo().catch(() => {}), 800);
+  // Con "ahorro de datos" prendido, la lista completa se baja recién al buscar.
+  if (estatico && !navigator.connection?.saveData) setTimeout(() => enFondo('preparar').catch(() => {}), 800);
 }
 
 // ---------- Mis días: próximas compras y cobro ----------
@@ -459,7 +482,7 @@ async function buscar() {
   if (!$('resultados').children.length) $('resultados').innerHTML = ESQUELETO;
   let r;
   try {
-    if (estatico) { const promos = await cargarTodo(); if (n !== pedido) return; r = estatico.buscar(promos, op); }
+    if (estatico) r = await enFondo('buscar', op);
     else {
       const p = new URLSearchParams({ q, fecha: op.fecha, bancos: op.bancos.join(','), limite: '600' });
       if (op.rubro) p.set('rubro', op.rubro);
@@ -618,8 +641,8 @@ async function abrirDetalle(id) {
   $('detalle').showModal();
   // La portada viene sin letra chica: se completa con la lista entera.
   if (!oferta && estatico && !x.condiciones) {
-    const p = await cargarTodo().then((l) => l.find((y) => y.id === id)).catch(() => null);
-    if (p?.condiciones && $('detalle').dataset.id === id && $('letraChica')) { x.condiciones = p.condiciones; $('letraChica').textContent = p.condiciones; }
+    const letra = await enFondo('letraChica', id).catch(() => null);
+    if (letra && $('detalle').dataset.id === id && $('letraChica')) { x.condiciones = letra; $('letraChica').textContent = letra; }
   }
 }
 async function compartir(x) {

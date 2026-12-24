@@ -115,6 +115,7 @@ comprimidos en la rama `datos` y vuelve a publicar la web. La versión publicada
 ## Portada, tapas e íconos
 
 - **Portada:** `src/portada-datos.js` elige unas 2700 promos (las mejores de cada rubro y banco para cada día) y `src/portada.js` arma las filas.
+- **Búsqueda:** la lista completa se baja y se busca en un Web Worker (`src/buscador-web.js`), para no trabar la página.
   Van en `datos/portada.json` (~110 KB comprimido), así la página muestra ofertas sin esperar la lista completa.
 - **Logos:** los publican los bancos y billeteras junto con cada promo (`meta.logo`: MODO y los bancos de su plataforma, Naranja X,
   Personal Pay y Santander). `src/logos.js` baja hasta 900 por prioridad, los guarda en la rama `datos` y los sirve nuestra web, así no se
