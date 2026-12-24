@@ -1,6 +1,7 @@
 // Arma la portada: filas por rubro y una lista larga para seguir mirando, sin repetir comercios.
 // Corre igual en el servidor y en el navegador.
 import { estado, loTengo, presentar } from './consulta.js';
+import { ultimoDia } from './texto.js';
 
 const ORDEN = ['supermercados', 'gastronomia', 'indumentaria', 'combustible', 'farmacia', 'hogar', 'viajes', 'transporte', 'entretenimiento', 'belleza', 'mascotas', 'educacion', 'shopping'];
 const clave = (p) => (p.marca ?? p.comercio ?? '').normalize('NFD').replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
@@ -36,6 +37,10 @@ export function portada(promos, { fecha, bancos = [], porFila = 12, largo = 400 
   const tomar = (lista) => lista.map((x) => { usadas.add(x.p.id); return presentar(x); });
   const libres = (rubro) => sirven.filter((x) => !usadas.has(x.p.id) && (!rubro || x.p.rubro === rubro));
   const mejores = tomar(variar(sirven, porFila, { porRubro: 2 }));
+  // Las que terminan ese día o el siguiente, contando solo los días en que sirven.
+  const manana = new Date(Date.parse(`${fecha}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  const porVencer = variar(libres().filter((x) => x.p.hasta && ultimoDia(x.p) <= manana), porFila, { porRubro: 3 });
+  const terminan = porVencer.length >= 3 ? tomar(porVencer) : [];
   const filas = [];
   for (const rubro of ORDEN) {
     const items = variar(libres(rubro), porFila);
@@ -43,5 +48,5 @@ export function portada(promos, { fecha, bancos = [], porFila = 12, largo = 400 
   }
   const resto = variar(libres(), largo);
   if (mios.size && resto.length < largo) resto.push(...variar(ajenas, largo - resto.length));
-  return { mejores, filas, mas: resto.map(presentar) };
+  return { mejores, terminan, filas, mas: resto.map(presentar) };
 }

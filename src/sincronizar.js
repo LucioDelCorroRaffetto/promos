@@ -63,7 +63,8 @@ export function sincronizar(actuales, fuente, leidas, { hoy, ahora, completa = t
   for (const [id, vieja] of previas) {
     if (vistas.has(id)) continue;
     if (vencida(vieja)) cambios.vencidas.push(id);
-    else if (completa) cambios.borradas.push(id);
+    // Con la guardia activa se guardan, pero no para siempre: a la semana sin aparecer, se van.
+    else if (completa || (cambios.sospechosa && vieja.verificadaEl && Date.parse(ahora) - Date.parse(vieja.verificadaEl) > 7 * 86_400_000)) cambios.borradas.push(id);
     else resultado.push(vieja); // lectura parcial: no sabemos si sigue, la dejamos
   }
 

@@ -23,6 +23,23 @@ export function hoyAR(ahora = new Date()) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: ZONA, year: 'numeric', month: '2-digit', day: '2-digit' }).format(ahora);
 }
 
+/**
+ * Último día en que la promo se puede usar: "miércoles" con fin el domingo termina el miércoles anterior.
+ * null si no tiene fecha de fin. Si ningún día cae dentro de la vigencia, vale la fecha de fin tal cual.
+ */
+export function ultimoDia({ desde, hasta, dias }) {
+  if (!hasta || !dias?.length || dias.length >= 7) return hasta ?? null;
+  const fin = Date.parse(`${hasta}T12:00:00Z`);
+  if (Number.isNaN(fin)) return hasta;
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(fin - i * 86_400_000);
+    if (!dias.includes(d.getUTCDay() || 7)) continue;
+    const u = d.toISOString().slice(0, 10);
+    return desde && u < desde ? hasta : u;
+  }
+  return hasta;
+}
+
 /** Día de la semana de una fecha 'YYYY-MM-DD': 1 = lunes ... 7 = domingo. */
 export function diaSemana(fechaISO) {
   const d = new Date(`${fechaISO}T12:00:00Z`).getUTCDay(); // 0 = domingo

@@ -8,9 +8,10 @@ import { fileURLToPath } from 'node:url';
 import { ENTIDADES, RUBROS } from '../src/modelo.js';
 import { FUENTES } from '../src/fuentes/index.js';
 import { candidatasPortada } from '../src/portada-datos.js';
-import { ofertasValidas } from '../src/ofertas.js';
+import { ofertasValidas, prepararOfertas } from '../src/ofertas.js';
+import { requisitos } from '../src/requisitos.js';
 import { marcaDe } from '../public/marcas.js';
-import { sinCss } from '../src/texto.js';
+import { hoyAR, sinCss, ultimoDia } from '../src/texto.js';
 import { asignador, cargarIndice, CARPETA } from '../src/logos.js';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -37,12 +38,12 @@ await writeFile(join(SITIO, 'js', 'modelo.js'),
   `// Generado por scripts/construir-web.js\nexport const ENTIDADES = ${JSON.stringify(ENTIDADES)};\nexport const RUBROS = ${JSON.stringify(RUBROS)};\n`);
 
 // Promos livianas: sin campos internos; de meta solo lo que usa la búsqueda (bancos de MODO).
-const hoy = new Date().toISOString().slice(0, 10);
+const hoy = hoyAR(); // en hora argentina: de noche, en UTC ya es mañana
 // Logos ya bajados por src/logos.js: cada promo lleva solo el nombre del archivo.
 const logoDe = asignador(datos.promos, await cargarIndice());
 const promos = datos.promos
-  .filter((p) => !p.hasta || p.hasta >= hoy)
-  .map((p) => { const logo = logoDe(p); return { ...p, condiciones: sinCss(p.condiciones), ...(logo ? { logo } : {}) }; })
+  .filter((p) => !p.hasta || ultimoDia(p) >= hoy)
+  .map((p) => { const logo = logoDe(p); const pide = requisitos(p); return { ...p, condiciones: sinCss(p.condiciones), ...(pide.length ? { requisitos: pide } : {}), ...(logo ? { logo } : {}) }; })
   .map(({ meta, huella, creadaEl, verificadaEl, fuente, condiciones, ...p }) => ({
     ...p,
     titulo: sinCss(p.titulo),
@@ -66,7 +67,7 @@ await writeFile(join(SITIO, 'datos', 'catalogos.json'), JSON.stringify({
 }));
 // Ofertas de Telegram (si se leyeron).
 const leidas = await readFile(join(dirname(archivo), 'ofertas.json'), 'utf8').then(JSON.parse).catch(() => null);
-const ofertas = { ...leidas, ofertas: ofertasValidas(leidas) };
+const ofertas = { ...leidas, ofertas: prepararOfertas(ofertasValidas(leidas), hoy) };
 await mkdir(join(SITIO, 'fotos'), { recursive: true });
 for (const o of ofertas.ofertas) {
   const { foto } = o;

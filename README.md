@@ -107,6 +107,10 @@ publica sus promos y bloquea lectores automáticos).
 ## En internet
 
 Publicada en **https://luciodelcorroraffetto.github.io/promos/** (GitHub Pages, gratis).
+La nube se cuida sola: si GitHub se saltea la lectura de la mañana, la hace la corrida siguiente; los horarios se
+renuevan para que no se apaguen, y si un banco falla 3 días seguidos la corrida queda en rojo (GitHub avisa por mail).
+Las condiciones (`src/requisitos.js`) y los vencimientos se calculan al armar la web, contando los días útiles.
+
 GitHub Actions (`.github/workflows/actualizar.yml`) lee los bancos todos los días a las 7:00, guarda los datos
 comprimidos en la rama `datos` y vuelve a publicar la web. La versión publicada es estática: la arma
 `node scripts/construir-web.js` y la búsqueda corre en el navegador. Para correrla a mano: pestaña Actions →

@@ -458,7 +458,7 @@ async function pintarPortada() {
   const filas = r.filas.map((f) => fila(TITULO_FILA[f.rubro] ?? f.rubro, f.items, tarjeta, verTodo(`data-ir-rubro="${f.rubro}"`)));
   $('portada').innerHTML = r.mejores.length || r.mas.length
     ? (r.mejores.length ? fila(misBancos.size ? `Lo mejor para vos ${fecha === fechaLocal() ? 'hoy' : `el ${dia}`}` : `Lo mejor ${fecha === fechaLocal() ? 'de hoy' : `del ${dia}`}`, r.mejores, tarjeta) : '') +
-      bienvenida + filas.slice(0, 1).join('') + '<div id="filaOfertas"></div>' + filas.slice(1).join('') +
+      bienvenida + (r.terminan?.length ? fila('Últimos días para usarlas', r.terminan, tarjeta) : '') + filas.slice(0, 1).join('') + '<div id="filaOfertas"></div>' + filas.slice(1).join('') +
       '<section class="fila"><header><h2>Seguí mirando</h2></header><ul class="grilla" id="mas"></ul><button id="verMasPortada" class="boton-secundario ver-mas" type="button" hidden>Ver más promos</button></section>'
     : `<ul class="grilla">${vacio(`No hay promos ${cuando.toLowerCase()}`, 'Probá con otro día.')}</ul>`;
   for (const ul of $('portada').querySelectorAll('.carril')) { animarLista(ul); ul.onscroll = () => ajustarFlecha(ul); ajustarFlecha(ul); }
@@ -545,6 +545,33 @@ function estadoPromo(x) {
   return x.loTengo === true && misBancos.size ? ['si', 'Te sirve'] : null;
 }
 
+/** Cuántos días le quedan (contando solo los que sirven); null si falta mucho, no empezó o no tiene fin. */
+function diasQueQuedan(x) {
+  const fin = x.vence ?? x.ultimo ?? x.hasta; const hoy = fechaLocal();
+  if (!fin || (x.desde && x.desde > hoy)) return null;
+  const n = Math.round((Date.parse(fin) - Date.parse(hoy)) / 86_400_000);
+  return n >= 0 && n <= 2 ? n : null;
+}
+function textoVence(x) {
+  const n = diasQueQuedan(x);
+  if (n === null) return '';
+  if (n === 0) return x.desde && x.desde === x.hasta ? 'Solo por hoy' : 'Vence hoy';
+  return n === 1 ? 'Vence mañana' : `Vence el ${DIAS[diaSemana(x.vence ?? x.ultimo ?? x.hasta) - 1]}`;
+}
+const CORTO = { nuevos: 'Clientes nuevos', sueldo: 'Plan sueldo', jubilados: 'Jubilados', codigo: 'Con código', activar: 'Hay que activarla', online: 'Solo online', local: 'Solo en el local', stock: 'Hasta agotar stock' };
+const textoCorto = (r) => CORTO[r.tipo] ?? r.texto.replace('Solo clientes o tarjetas ', 'Solo ').replace('Compra mínima ', 'Mínimo ');
+/** Debajo de la tarjeta: si está por vencer y lo que más limita. El resto va en la ficha. */
+function avisosTarjeta(x) {
+  const v = textoVence(x); const r = x.requisitos?.[0];
+  return v || r ? `<span class="avisos">${v ? `<span class="vence">${icono('reloj')}${esc(v)}</span>` : ''}${r ? `<span class="pide">${esc(textoCorto(r))}</span>` : ''}</span>` : '';
+}
+/** En la ficha: todo lo que pide, en una lista. */
+function bloquePide(x) {
+  const v = textoVence(x);
+  return (v ? `<p class="ficha-vence">${icono('reloj')}${esc(v)}</p>` : '') +
+    (x.requisitos?.length ? `<section class="ficha-pide"><h3>Para usarla</h3><ul>${x.requisitos.map((r) => `<li>${icono('tilde')}<span>${esc(r.texto)}</span></li>`).join('')}</ul></section>` : '');
+}
+
 function tarjeta(x) {
   items.set(x.id, x);
   const e = estadoPromo(x);
@@ -555,6 +582,7 @@ function tarjeta(x) {
       <span class="donde">${esc(x.comercio)}</span>
       ${sello(x.entidad, x.entidadNombre)}
       <span class="pie">${esc(textoTope(x) || textoDias(x))}</span>
+      ${avisosTarjeta(x)}
     </button>${botonGuardar(x.id)}</li>`;
 }
 
@@ -580,13 +608,14 @@ function tarjetaOferta(o) {
       <span class="precio">${plata}</span>
       <span class="donde">${esc(sinEmojis(o.titulo))}</span>
       <span class="pie">${o.foto && o.tienda ? `${esc(o.tienda)} · ` : ''}${hace(o.fecha)}</span>
+      ${avisosTarjeta(o)}
     </button>${botonGuardar(o.id)}</li>`;
 }
 const sinEmojis = (s) => String(s ?? '').replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{1F3FB}-\u{1F3FF}\u200d\ufe0f]/gu, '').replace(/ {2,}/g, ' ').trim();
 
 // ---------- Guardadas (solo en este dispositivo) ----------
 const CLAVE_GUARDADAS = 'promos.guardadas';
-const vigente = (x) => (x.canal ? Date.now() - Date.parse(x.fecha) < 7 * 86_400_000 : !x.hasta || x.hasta >= fechaLocal());
+const vigente = (x) => (x.canal ? (!x.vence || x.vence >= fechaLocal()) && Date.now() - Date.parse(x.fecha) < 7 * 86_400_000 : !x.hasta || (x.ultimo ?? x.hasta) >= fechaLocal());
 let guardadas = (Array.isArray(leerGuardado(CLAVE_GUARDADAS)) ? leerGuardado(CLAVE_GUARDADAS) : []).filter((x) => x && typeof x.id === 'string' && (x.canal || x.comercio) && vigente(x)).slice(0, 100);
 const estaGuardada = (id) => guardadas.some((x) => x.id === id);
 const botonGuardar = (id) => `<button type="button" class="guardar ${estaGuardada(id) ? 'activo' : ''}" aria-pressed="${estaGuardada(id)}" aria-label="Guardar">${icono('corazon')}</button>`;
@@ -624,6 +653,7 @@ async function abrirDetalle(id) {
     ? `<h2 id="detalleTitulo">${esc(sinEmojis(x.titulo))}</h2>
        <p class="precio grande">${x.precio !== null && x.precio !== undefined ? `${x.moneda === 'USD' ? 'U$D ' : '$'}${Number(x.precio).toLocaleString('es-AR')}` : ''}</p>
        <ul class="datos">${dato('cupon', x.cupon ? `Cupón: ${x.cupon}` : '')}${dato('shopping', x.tienda)}${dato('reloj', `${x.canalNombre}, ${hace(x.fecha)}`)}</ul>
+       ${bloquePide(x)}
        <p class="condiciones">${esc(sinEmojis(String(x.texto ?? '').replace(x.titulo, '').replace(x.canalNombre ?? '', '')).slice(0, 500))}</p>
        ${destino ? `<p class="credito">Foto ilustrativa de ${esc(destino.nombre)}: <a href="${urlSegura(destino.pagina)}" target="_blank" rel="noopener noreferrer">${esc(destino.autor)}</a>, ${esc(destino.licencia)}, vía Wikimedia Commons (recortada).</p>` : ''}`
     : `<h2 id="detalleTitulo">${esc(x.comercio)}</h2>
@@ -631,6 +661,8 @@ async function abrirDetalle(id) {
        <p>${sello(x.entidad, x.entidadNombre)}</p>
        <p class="titulo-promo">${esc(x.titulo)}</p>
        <ul class="datos">${dato('calendario', textoDias(x))}${dato('billete', textoTope(x) || 'Sin tope informado')}${dato('reloj', vigencia)}${dato('tarjeta', medios && `Pagando con ${medios}`)}</ul>
+       ${bloquePide(x)}
+       <p class="nota-ficha">Antes de pagar, fijate que te aparezca en la app de tu banco: a veces la habilitan solo a algunos clientes.</p>
        <p class="condiciones" id="letraChica">${esc(x.condiciones ?? '')}</p>`;
   $('detalle').dataset.id = id;
   $('detalleCuerpo').innerHTML = `${oferta ? (x.foto || x.logo || destino ? tapaOferta(x) : '') : tapa(x.comercio, x.rubro, '', x.logo)}<button type="button" class="cerrar" data-cerrar aria-label="Cerrar">${icono('cerrar')}</button>
@@ -677,7 +709,7 @@ let pedidoOfertas = null;
 let filtroOferta = '';
 let vista = 'bancos';
 let fallaronOfertas = false;
-const traerOfertas = () => (pedidoOfertas ??= fetch(ESTATICO ? 'datos/ofertas.json' : 'api/ofertas').then((r) => r.json()).then((d) => { ofertas = d.ofertas ?? []; fallaronOfertas = false; }).catch(() => { pedidoOfertas = null; fallaronOfertas = true; }));
+const traerOfertas = () => (pedidoOfertas ??= fetch(ESTATICO ? 'datos/ofertas.json' : 'api/ofertas').then((r) => r.json()).then((d) => { ofertas = (d.ofertas ?? []).filter((o) => !o.vence || o.vence >= fechaLocal()); fallaronOfertas = false; }).catch(() => { pedidoOfertas = null; fallaronOfertas = true; }));
 
 const textos = { bancos: '', ofertas: '', guardadas: '' }; // lo buscado en cada sección, por separado
 function cambiarVista(v, conservar = false) {

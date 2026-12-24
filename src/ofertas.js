@@ -8,6 +8,8 @@ import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { esperar } from './fuentes/http.js';
 import { tipoImagen } from './logos.js';
+import { hoyAR } from './texto.js';
+import { requisitos } from './requisitos.js';
 import { marcaDe } from '../public/marcas.js';
 
 const UA = 'PromosAR/0.1 (lector personal de promociones publicas; uso no comercial)';
@@ -247,6 +249,36 @@ export async function leerCanal(c, { desde, maxPaginas = 15, log = () => {} } = 
   }
   log(`  telegram ${c.id}: ${ofertas.length} ofertas`);
   return ofertas;
+}
+
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+/** Hasta cuándo dice el mensaje que vale: "hasta el 27/12", "válido solo por hoy" -> 'YYYY-MM-DD' (o null). */
+export function venceOferta({ texto = '', fecha, tema } = {}) {
+  // En viajes las fechas suelen ser las del vuelo, no las de la oferta.
+  if (tema === 'viajes' || Number.isNaN(Date.parse(fecha))) return null;
+  const dia = hoyAR(new Date(fecha));
+  const t = String(texto).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const m = /hasta el (?:(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo) )?(\d{1,2})(?:\/(\d{1,2})(?:\/(\d{2,4}))?| de ([a-z]+))(?! ?(?:cuotas|%))/.exec(t);
+  if (m) {
+    const mes = m[2] ? Number(m[2]) : MESES.indexOf(m[4]?.replace('setiembre', 'septiembre')) + 1;
+    const d = Number(m[1]);
+    let anio = m[3] ? Number(m[3].padStart(4, '20')) : Number(dia.slice(0, 4));
+    const iso = () => `${anio}-${String(mes).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    // "hasta el 18/1" publicado en diciembre es del año que viene.
+    if (!m[3] && Date.parse(dia) - Date.parse(iso()) > 180 * 86_400_000) anio++;
+    const f = new Date(`${iso()}T12:00:00Z`);
+    if (mes >= 1 && mes <= 12 && !Number.isNaN(+f) && f.getUTCDate() === d) return iso();
+  }
+  return /(?:solo|valid[oa]|vigen\w+|vence)[^.\n]{0,12} (?:por )?hoy\b|hasta hoy\b/.test(t) ? dia : null;
+}
+
+/** Suma a cada oferta su vencimiento y lo que pide, y saca las que ya vencieron. */
+export function prepararOfertas(lista, hoy = hoyAR()) {
+  return lista.map((o) => {
+    const vence = venceOferta(o);
+    const pide = requisitos({ titulo: o.texto }).filter((r) => ['minimo', 'nuevos', 'online'].includes(r.tipo));
+    return { ...o, ...(vence ? { vence } : {}), ...(pide.length ? { requisitos: pide } : {}) };
+  }).filter((o) => !o.vence || o.vence >= hoy);
 }
 
 /** Las ofertas bien formadas de un ofertas.json, aunque el archivo esté roto. */

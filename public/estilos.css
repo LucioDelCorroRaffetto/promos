@@ -376,3 +376,16 @@ body { padding-bottom: calc(62px + env(safe-area-inset-bottom)); }
 /* Lugar reservado antes de que lleguen los datos: nada salta al cargar. */
 .rubros { min-height: 91px; box-sizing: border-box; }
 #portada { min-height: 100vh; }
+/* Por vencer y condiciones */
+.avisos { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 5px; font-size: .78rem; font-weight: 700; line-height: 1.3; }
+.avisos > span { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 2px 8px; border-radius: 7px; }
+.avisos .ico { width: 1.05em; height: 1.05em; flex: none; }
+.vence, .ficha-vence { background: var(--ambar-suave); color: var(--ambar); }
+.pide { border: 1px solid var(--borde); color: var(--suave); }
+.ficha-vence { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 10px; padding: 5px 12px; border-radius: 9px; font-weight: 700; }
+.ficha-pide { margin: 0 0 12px; padding: 12px 14px; border: 1px solid var(--borde); border-radius: 12px; }
+.ficha-pide h3 { margin: 0 0 6px; font-size: 1rem; }
+.ficha-pide ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ficha-pide li { display: flex; gap: 8px; align-items: flex-start; }
+.ficha-pide .ico { flex: none; margin-top: .15em; color: var(--marca-oscura); }
+.nota-ficha { margin: 0 0 10px; font-size: .88rem; color: var(--suave); }

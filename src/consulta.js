@@ -1,5 +1,5 @@
 // Buscador: "macdonalds" -> promos de McDonald's, marcando si sirven hoy y si tenés el banco.
-import { normalizar, compacto, distancia, hoyAR, diaSemana, textoDias, DIAS_LARGOS, sinCss } from './texto.js';
+import { normalizar, compacto, distancia, hoyAR, diaSemana, textoDias, DIAS_LARGOS, sinCss, ultimoDia } from './texto.js';
 import { ENTIDADES, RUBROS } from './modelo.js';
 
 const BANCOS = new Set(ENTIDADES.filter((e) => e.tipo === 'banco').map((e) => e.id));
@@ -75,12 +75,12 @@ export function estado(promo, fecha) {
 }
 
 /** Promo lista para mostrar, con nombres y estado. */
-export const presentar = ({ p, est, tengo }) => ({ ...p, titulo: sinCss(p.titulo), condiciones: sinCss(p.condiciones), meta: undefined, entidadNombre: nombreEntidad(p.entidad), rubroNombre: nombreRubro(p.rubro), estado: est, loTengo: tengo });
+export const presentar = ({ p, est, tengo }) => ({ ...p, titulo: sinCss(p.titulo), condiciones: sinCss(p.condiciones), meta: undefined, ultimo: ultimoDia(p), entidadNombre: nombreEntidad(p.entidad), rubroNombre: nombreRubro(p.rubro), estado: est, loTengo: tengo });
 
 function candidatos(promos, { q, fecha, mios, rubro, soloHoy, soloMios }, tipeo) {
   const res = [];
   for (const p of promos) {
-    if (p.hasta && p.hasta < fecha) continue;
+    if (p.hasta && (p.hasta < fecha || ultimoDia(p) < fecha)) continue; // vencida, o sin más días útiles
     if (rubro && p.rubro !== rubro) continue;
     const pts = puntaje(p, q, { tipeo });
     if (!pts) continue;
@@ -101,7 +101,7 @@ function candidatos(promos, { q, fecha, mios, rubro, soloHoy, soloMios }, tipeo)
 const claves = new WeakMap();
 function claveVisible(p) {
   let k = claves.get(p);
-  if (!k) claves.set(p, k = JSON.stringify([p.entidad, p.comercio?.toLowerCase(), p.descuentoPct, p.cuotas, p.tope, p.dias, p.medios, p.hasta, p.meta?.bancos]));
+  if (!k) claves.set(p, k = JSON.stringify([p.entidad, p.comercio?.toLowerCase(), p.descuentoPct, p.cuotas, p.tope, p.dias, p.medios, p.hasta, p.meta?.bancos, p.requisitos?.map((r) => r.texto)]));
   return k;
 }
 

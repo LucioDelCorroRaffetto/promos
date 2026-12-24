@@ -4,8 +4,9 @@ name: Actualizar promos y publicar
 
 on:
   schedule:
-    - cron: '0 10 * * *'   # 7:00 de Argentina: bancos + ofertas
-    - cron: '0 13,16,19,22,1 * * *'   # cada 3 h: solo ofertas de Telegram (vuelan rápido)
+    # Minutos "raros" a propósito: en punto, GitHub atrasa o saltea corridas.
+    - cron: '7 10 * * *'   # 7:07 de Argentina: bancos + ofertas
+    - cron: '37 13,16,19,22,1 * * *'   # cada 3 h: ofertas de Telegram (y los bancos, si se salteó la de la mañana)
   workflow_dispatch:
     inputs:
       solo_publicar:
@@ -21,6 +22,7 @@ on:
 
 permissions:
   contents: write
+  actions: write     # para mantener activos los horarios (ver el último paso)
   pages: write
   id-token: write
 
@@ -36,8 +38,8 @@ jobs:
       name: github-pages
       url: ${{ steps.publicar.outputs.page_url }}
     env:
-      LEER: ${{ (github.event_name == 'schedule' && github.event.schedule == '0 10 * * *') || (github.event_name == 'workflow_dispatch' && !inputs.solo_publicar) }}
-      SOLO_OFERTAS: ${{ github.event_name == 'push' || (github.event_name == 'schedule' && github.event.schedule != '0 10 * * *') }}
+      LEER: ${{ (github.event_name == 'schedule' && github.event.schedule == '7 10 * * *') || (github.event_name == 'workflow_dispatch' && !inputs.solo_publicar) }}
+      SOLO_OFERTAS: ${{ github.event_name == 'push' || (github.event_name == 'schedule' && github.event.schedule != '7 10 * * *') }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -60,6 +62,10 @@ jobs:
           else
             echo "Todavía no hay rama datos"; echo '{"promos":[],"fuentes":{}}' > data/promos.json
           fi
+
+      - name: Si se salteó la lectura de los bancos, hacerla ahora
+        if: github.event_name == 'schedule' && env.LEER != 'true'
+        run: node scripts/toca-leer.js data/promos.json && echo "LEER=true" >> "$GITHUB_ENV" || true
 
       - name: Leer las ofertas de Telegram
         if: env.LEER == 'true' || env.SOLO_OFERTAS == 'true'
@@ -102,3 +108,16 @@ jobs:
           path: sitio
       - id: publicar
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+
+      # GitHub apaga los horarios de un repo público tras 60 días sin actividad: esto los renueva.
+      - name: Mantener activos los horarios
+        if: github.event_name == 'schedule'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/actualizar.yml/enable"
+
+      # La web ya se publicó: esto solo hace que GitHub te mande un mail si algún banco dejó de leerse.
+      - name: Avisar si un banco lleva días fallando
+        if: env.LEER == 'true' && github.event_name == 'schedule'
+        run: node scripts/toca-leer.js data/promos.json --fallas

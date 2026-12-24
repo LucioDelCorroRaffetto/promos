@@ -2,6 +2,7 @@
 // así la página muestra ofertas con un archivo chico, sin esperar la lista completa.
 import { marcaDe } from '../public/marcas.js';
 import { compacto, diaSemana, hoyAR } from './texto.js';
+import { RESTRICTIVOS } from './requisitos.js';
 
 /** Puntos de interés: marca conocida, en cuántos bancos aparece, descuento, cuotas y tope. */
 export function puntuar(p, bancosDelComercio = 1) {
@@ -10,7 +11,8 @@ export function puntuar(p, bancosDelComercio = 1) {
     (marcaDe(p.comercio) ? 34 : 0) + Math.min(bancosDelComercio, 12) * 1.5 +
     (pct > 60 ? 15 : pct) + (pct ? 0 : Math.min(p.cuotas ?? 0, 18) * 0.8) +
     Math.min((p.tope?.monto ?? 0) / 2500, 10) - ((p.comercio ?? '').length > 30 ? 12 : 0) -
-    (/adherid|seleccionad|subsidiad/i.test(p.comercio ?? '') ? 20 : 0) - (!pct && !p.cuotas ? 25 : 0));
+    (/adherid|seleccionad|subsidiad/i.test(p.comercio ?? '') ? 20 : 0) - (!pct && !p.cuotas ? 25 : 0) -
+    (p.requisitos?.some((r) => RESTRICTIVOS.has(r.tipo)) ? 15 : 0));
 }
 
 /** Las mejores de cada rubro y banco para cada uno de los próximos 7 días, con sus `pts`. */

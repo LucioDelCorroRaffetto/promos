@@ -5,7 +5,7 @@
 import { esperar } from './http.js';
 import { leerPorcentaje, leerCuotas, montoONull } from './comun.js';
 import { inferirRubro } from '../modelo.js';
-import { diasDesdeTexto, fechaDMY, normalizar } from '../texto.js';
+import { diasDesdeTexto, fechaDMY, hoyAR, normalizar } from '../texto.js';
 
 const WEB = 'https://www.prexcard.com.ar/promociones';
 const UA = 'PromosAR/0.1 (lector personal de promociones publicas; uso no comercial)';
@@ -139,7 +139,7 @@ export async function leer({ maxPaginas = Infinity, anteriores = new Map(), log 
   void anteriores;
   const lista = datosDesdeHtml(await getHTML(WEB)).promotionsData;
   if (!Array.isArray(lista)) throw new Error('Prex: no encontré promotionsData');
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = hoyAR();
   const vigentes = lista.filter((x) => x.approved !== 0 && x.is_promotion !== 0 && (!x.publication_end || x.publication_end >= hoy) && esDescuento(x));
 
   const promos = [];
