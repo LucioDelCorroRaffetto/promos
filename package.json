@@ -11,6 +11,7 @@
     "start": "node src/server.js",
     "actualizar": "node src/actualizar.js",
     "actualizar:rapido": "node src/actualizar.js --rapido",
-    "test": "node --test test/"
+    "test": "node --test test/",
+    "start:red": "node -e \"process.env.HOST='0.0.0.0';import('./src/server.js')\""
   }
 }

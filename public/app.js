@@ -107,3 +107,6 @@ function tarjeta(x) {
 }
 
 iniciar();
+
+// App instalable: el service worker solo funciona en localhost o https.
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});

@@ -4,6 +4,7 @@
 //   GET /api/consulta?q=mcdonalds&bancos=galicia   -> { texto: "Hoy miércoles tenés..." }
 //   GET /api/catalogos                              -> bancos, rubros y estado de las fuentes
 import { createServer } from 'node:http';
+import { networkInterfaces } from 'node:os';
 import { readFile, stat } from 'node:fs/promises';
 import { join, dirname, extname, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +16,7 @@ import { FUENTES } from './fuentes/index.js';
 const PUERTO = Number(process.env.PORT ?? 4321);
 const HOST = process.env.HOST ?? '127.0.0.1';
 const PUBLICO = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
-const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json' };
+const TIPOS = { '.webmanifest': 'application/manifest+json', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json' };
 
 // Relee el JSON solo si cambió (la actualización lo reescribe mientras el server corre).
 let cache = { mtime: 0, datos: { promos: [], fuentes: {} } };
@@ -75,4 +76,12 @@ const servidor = createServer(async (req, res) => {
   }
 });
 
-servidor.listen(PUERTO, HOST, () => console.log(`Promos en http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PUERTO}`));
+servidor.listen(PUERTO, HOST, () => {
+  console.log(`Promos en http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PUERTO}`);
+  // Con HOST=0.0.0.0 (npm run start:red) se puede abrir desde el celu en la misma wifi.
+  if (HOST === '0.0.0.0') {
+    for (const ips of Object.values(networkInterfaces())) for (const i of ips ?? []) {
+      if (i.family === 'IPv4' && !i.internal) console.log(`  desde el celu (misma wifi): http://${i.address}:${PUERTO}`);
+    }
+  }
+});

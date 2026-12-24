@@ -98,6 +98,15 @@ ICBC (su sitio de beneficios no responde), Credicoop (pide token de sesión), Hi
 estructurados) y Binance (no
 publica sus promos y bloquea lectores automáticos).
 
+## Usarla como app (PC y celu)
+
+- **En la PC:** abrí http://localhost:4321 en Chrome o Edge y tocá "Instalar app" en la barra de direcciones.
+  Queda con ícono propio, en su ventana, y abre aunque no haya internet (muestra lo último visto).
+- **En el celu (misma wifi):** corré `npm run start:red` en vez de `npm start`. Muestra la dirección
+  (http://192.168.x.x:4321); abrila en el celu y usá "Agregar a pantalla de inicio".
+  Windows puede preguntar si permite el acceso en la red privada: aceptá solo "Redes privadas".
+- Para usarla fuera de casa hay que publicarla en un hosting gratis (ver PLAN.md).
+
 ## API (para Mandarin u otros)
 
 ```
