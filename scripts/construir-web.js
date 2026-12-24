@@ -7,6 +7,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ENTIDADES, RUBROS } from '../src/modelo.js';
 import { FUENTES } from '../src/fuentes/index.js';
+import { sinCss } from '../src/texto.js';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SITIO = join(RAIZ, 'sitio');
@@ -29,8 +30,10 @@ await writeFile(join(SITIO, 'js', 'modelo.js'),
 const hoy = new Date().toISOString().slice(0, 10);
 const promos = datos.promos
   .filter((p) => !p.hasta || p.hasta >= hoy)
+  .map((p) => ({ ...p, condiciones: sinCss(p.condiciones) }))
   .map(({ meta, huella, creadaEl, verificadaEl, fuente, condiciones, ...p }) => ({
     ...p,
+    titulo: sinCss(p.titulo),
     ...(condiciones ? { condiciones: condiciones.length > 400 ? `${condiciones.slice(0, 400)}…` : condiciones } : {}),
     ...(meta?.bancos?.length ? { meta: { bancos: meta.bancos } } : {}),
   }));

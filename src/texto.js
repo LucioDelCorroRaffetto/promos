@@ -74,3 +74,10 @@ export function textoDias(dias) {
   if (!dias?.length || dias.length === 7) return 'todos los días';
   return dias.map((d) => DIAS_LARGOS[d - 1]).join(', ');
 }
+
+/** Saca reglas CSS que algunos bancos dejan mezcladas en sus textos ("100% de ahorro y #x > div { … }"). */
+export function sinCss(s) {
+  if (!s || !s.includes('{')) return s;
+  const limpio = s.replace(/(?:[#.][A-Za-z][\w-]*|\[[a-z-]+[*^$~|]?=)[^{}]*\{[^{}]*(?:\}|$)/g, ' ').replace(/\s+/g, ' ').trim();
+  return limpio === s ? s : limpio.replace(/\s+(?:y|e|,)$/i, '');
+}

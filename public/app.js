@@ -307,7 +307,7 @@ function tarjeta(x) {
   const estado = x.loTengo === false
     ? `<span class="estado-promo no-tenes">No tenés ${esc(x.entidadNombre)}</span>`
     : x.estado.hoy
-      ? `<span class="estado-promo si">✓ Te sirve</span>`
+      ? `<span class="estado-promo si">✓ ${x.loTengo === true && misBancos.size ? 'Te sirve' : $('fecha').value === fechaLocal() ? 'Vale hoy' : 'Vale ese día'}</span>`
       : `<span class="estado-promo otro-dia">${esc(x.estado.cuando.replace(/^otro día: /, 'Solo '))}</span>`;
   const color = COLORES[x.entidad] ?? '#64748b';
   return `<li class="promo ${sirve ? '' : 'apagada'}" data-id="${esc(x.id)}">
@@ -365,17 +365,24 @@ async function cargarOfertas() {
       const r = await fetch(estatico ? 'datos/ofertas.json' : 'api/ofertas');
       ofertas = r.ok ? (await r.json()).ofertas ?? [] : [];
     } catch { ofertas = []; }
+    // Un filtro sin ninguna oferta no se muestra.
+    for (const b of $('filtrosOfertas').children) b.hidden = b.dataset.filtro !== '' && !ofertas.some((o) => pasaFiltro(o, b.dataset.filtro));
   }
   pintarOfertas();
+}
+
+function pasaFiltro(o, f) {
+  if (f === 'meli') return o.tienda === 'Mercado Libre';
+  if (f === 'cupon') return Boolean(o.conCupon ?? o.cupon);
+  if (f === 'unpeso') return Boolean(o.unPeso);
+  if (f === 'viajes') return o.tema === 'viajes' || o.tienda === 'Viajes';
+  return true;
 }
 
 function pintarOfertas() {
   const q = $('q').value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const lista = ofertas.filter((o) => {
-    if (filtroOferta === 'meli' && o.tienda !== 'Mercado Libre') return false;
-    if (filtroOferta === 'cupon' && !(o.conCupon ?? o.cupon)) return false;
-    if (filtroOferta === 'unpeso' && !o.unPeso) return false;
-    if (filtroOferta === 'viajes' && o.tema !== 'viajes' && o.tienda !== 'Viajes') return false;
+    if (!pasaFiltro(o, filtroOferta)) return false;
     return !q || `${o.titulo} ${o.texto}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(q);
   });
   $('estadoOfertas').innerHTML = lista.length

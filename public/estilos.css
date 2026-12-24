@@ -315,3 +315,15 @@ details[open] > :not(summary) { animation: entrar .25s var(--suave-salida); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after, ::backdrop { animation: none !important; transition: none !important; }
 }
+
+/* Al bajar, la marca se va y quedan fijos solo el buscador y las pestañas */
+.barra { top: -66px; }
+/* En PC: rubros alineados con el resto y con barrita para deslizar con el mouse */
+@media (min-width: 800px) {
+  #vistaBancos .rubros, #vistaOfertas .rubros { margin: 0; padding-inline: 0; }
+  .filtros { column-gap: 14px; }
+}
+@media (hover: hover) {
+  .rubros { scrollbar-width: thin; scrollbar-color: var(--borde) transparent; padding-bottom: 10px; }
+  .rubros::-webkit-scrollbar { display: initial; }
+}

@@ -1,5 +1,5 @@
 // Buscador: "macdonalds" -> promos de McDonald's, marcando si sirven hoy y si tenés el banco.
-import { normalizar, compacto, distancia, hoyAR, diaSemana, textoDias, DIAS_LARGOS } from './texto.js';
+import { normalizar, compacto, distancia, hoyAR, diaSemana, textoDias, DIAS_LARGOS, sinCss } from './texto.js';
 import { ENTIDADES, RUBROS } from './modelo.js';
 
 const BANCOS = new Set(ENTIDADES.filter((e) => e.tipo === 'banco').map((e) => e.id));
@@ -91,6 +91,14 @@ function candidatos(promos, { q, fecha, mios, rubro, soloHoy, soloMios }, tipeo)
  * @param {any[]} promos
  * @param {{q?: string, fecha?: string, bancos?: string[], rubro?: string, soloHoy?: boolean, soloMios?: boolean, limite?: number}} op
  */
+/** Los bancos publican la misma promo varias veces: esta clave junta las que se verían iguales. */
+const claves = new WeakMap();
+function claveVisible(p) {
+  let k = claves.get(p);
+  if (!k) claves.set(p, k = JSON.stringify([p.entidad, p.comercio?.toLowerCase(), p.descuentoPct, p.cuotas, p.tope, p.dias, p.medios, p.hasta, p.meta?.bancos]));
+  return k;
+}
+
 export function buscar(promos, { q = '', fecha = hoyAR(), bancos = [], rubro, soloHoy = false, soloMios = false, limite = 200 } = {}) {
   const op = { q, fecha, mios: new Set(bancos), rubro, soloHoy, soloMios };
   // Primero sin tolerancia a errores (rápido); si nada coincide con el nombre, probamos con tipeo.
@@ -103,7 +111,9 @@ export function buscar(promos, { q = '', fecha = hoyAR(), bancos = [], rubro, so
     Number(b.tengo === true) - Number(a.tengo === true) ||
     (b.p.descuentoPct ?? 0) - (a.p.descuentoPct ?? 0) ||
     (b.p.cuotas ?? 0) - (a.p.cuotas ?? 0));
-  const salida = ({ p, est, tengo }) => ({ ...p, meta: undefined, entidadNombre: nombreEntidad(p.entidad), rubroNombre: nombreRubro(p.rubro), estado: est, loTengo: tengo });
+  const vistas = new Set();
+  res = res.filter(({ p }) => { const k = claveVisible(p); return !vistas.has(k) && vistas.add(k); });
+  const salida = ({ p, est, tengo }) => ({ ...p, titulo: sinCss(p.titulo), condiciones: sinCss(p.condiciones), meta: undefined, entidadNombre: nombreEntidad(p.entidad), rubroNombre: nombreRubro(p.rubro), estado: est, loTengo: tengo });
   return {
     total: res.length,
     hoyTuyas: res.filter((r) => r.est.hoy && r.tengo !== false).length,
