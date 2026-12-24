@@ -13,6 +13,8 @@ const PROMOS = [
   p(6, 'galicia', 'Pizza Piola', { descuentoPct: 25, locales: { a: 'galicia-piola', n: 1 } }),
   p(7, 'personalpay', 'Día', { rubro: 'supermercados', descuentoPct: 15 }),
   p(8, 'naranjax', 'Mio Teens', { rubro: 'indumentaria', descuentoPct: 30 }),
+  p(10, 'galicia', 'Starbucks Coffee', { descuentoPct: 20 }),
+  p(11, 'galicia', 'Havanna', { descuentoPct: 25 }),
   p(9, 'bbva', 'Coto', { rubro: 'supermercados', descuentoPct: 80, hasta: '2026-12-23' }),
 ];
 const LOCALES = {
@@ -45,6 +47,14 @@ test('locales: por barrio, por ubicación y en un barrio desconocido', async () 
   const raro = await charla(['un mac', 'narnia'], { bancos: ['galicia'] });
   assert.match(raro.texto, /No reconozco “narnia”/);
   assert.match((await charla(['mcdonalds en narnia'], { bancos: ['galicia'] })).texto, /No reconozco “narnia”/);
+});
+
+test('locales: "Belgrano" es el barrio, no la avenida; y los nombres de siempre', async () => {
+  const traerLocales = async () => [['Av. Belgrano 1696', 'Monserrat', 'Capital Federal', 1, 1], ['Zabala 1837', 'Belgrano', 'Capital Federal', 1, 1], ['Florida 570', 'San Nicolas', 'Capital Federal', 1, 1], ['Calle 7', 'La Plata', 'Buenos Aires', 1, 1], ['Mitre 1, CABA', '', '', 1, 1]];
+  const en = async (z) => (await charla(['un mac', z], { bancos: ['galicia'], traerLocales })).locales.lista.map((l) => l.dir);
+  assert.deepEqual(await en('en belgrano'), ['Zabala 1837']);
+  assert.deepEqual(await en('microcentro'), ['Florida 570']);
+  for (const z of ['caba', 'en capital', 'y en capital federal?']) assert.equal((await en(z)).length, 4, z);
 });
 
 test('locales: si el banco de la mejor promo no los publica, muestra el que sí', async () => {
@@ -94,6 +104,8 @@ test('plata: calcula el ahorro con el tope', async () => {
 
 test('errores de tipeo, el súper Día y promos vencidas', async () => {
   assert.ok(ids(await charla(['mcdonlads'])).includes('personalpay:2'));
+  assert.deepEqual(ids(await charla(['un starbucks'])), ['galicia:10']);
+  assert.equal(ids(await charla(['un café'])).length, 2);
   assert.deepEqual(ids(await charla(['qué hay en día?'])), ['personalpay:7']);
   assert.deepEqual(ids(await charla(['día, qué promos tiene?'])), ['personalpay:7']);
   assert.ok(!ids(await charla(['coto'])).includes('bbva:9'));

@@ -66,7 +66,7 @@ await mkdir(join(SITIO, 'datos', 'locales'), { recursive: true });
 for (const [a, l] of locales) await writeFile(join(SITIO, 'datos', 'locales', `${a}.json`), JSON.stringify(l));
 // Barrios y localidades que el asistente reconoce.
 const zonas = [...new Set([...locales.values()].flat().flatMap((x) => [x[1], x[2]]).filter((z) => z && z.length > 2 && !/\d/.test(z)))].sort();
-await writeFile(join(SITIO, 'datos', 'zonas.json'), JSON.stringify([...new Set([...zonas, 'Capital', 'CABA'])]));
+await writeFile(join(SITIO, 'datos', 'zonas.json'), JSON.stringify(zonas));
 await mkdir(join(SITIO, 'logos'), { recursive: true });
 const usados = new Set(promos.map((p) => p.logo).filter(Boolean));
 for (const f of usados) await cp(join(CARPETA, f), join(SITIO, 'logos', f));

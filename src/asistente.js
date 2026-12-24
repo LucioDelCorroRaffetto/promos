@@ -148,9 +148,11 @@ export function crearAsistente(promos, zonas = []) {
     if (!c) comercios.set(k, c = { n, nombre: p.comercio, promos: [], bancos: new Set() });
     c.promos.push(p); c.bancos.add(p.entidad);
   }
+  // "Starbucks Coffee", "Sony Argentina": la gente dice solo la marca.
+  const marcas = new Map([...comercios.values()].flatMap((c) => { const m = /^([a-z0-9]{4,}) (?:coffee|argentina)$/.exec(c.n)?.[1]; return m && !comercios.has(m) && !VACIAS.has(m) ? [[m, c]] : []; }));
   const conocidos = [...comercios].filter(([, c]) => c.bancos.size >= 3);
   const fama = (p) => comercios.get(compacto(p.comercio))?.bancos.size ?? 1;
-  const setZonas = new Map(zonas.map((z) => [normalizar(z), z]));
+  const setZonas = new Map([...zonas, 'CABA', 'Capital', 'Capital Federal', 'Ciudad de Buenos Aires', 'Microcentro', 'Once', 'Congreso', 'Tribunales', 'Abasto', 'Barrio Norte', 'Las Cañitas'].map((z) => [normalizar(z), z]));
 
   const temaComercio = (n, nombre) => ({ tipo: 'comercio', n, nombre });
   const temaAntojo = (a) => ({ tipo: 'antojo', i: ANTOJOS.indexOf(a), nombre: a.nombre });
@@ -166,6 +168,7 @@ export function crearAsistente(promos, zonas = []) {
         const utiles = w.filter((x) => !VACIAS.has(x));
         if (w[0] !== utiles[0] && !['el', 'la', 'los', 'las', 'mi', 'todo'].includes(w[0])) continue;
         const c = comercios.get(w.join(''));
+        if (!c && marcas.has(w.join(' '))) { const m = marcas.get(w.join(' ')); return { ...temaComercio(m.n, m.nombre), i, largo, propia: true }; }
         if (!c) continue;
         const antojo = antojoDe(w.join(' '));
         if (antojo && antojoDe(utiles.join(' ')) && utiles.length === 1) continue;
@@ -215,7 +218,7 @@ export function crearAsistente(promos, zonas = []) {
     const antojo = antojoDe(t);
     // Un nombre de varias palabras le gana al antojo ("Farmacia del Pueblo"); si no, manda el antojo.
     // Una marca conocida también ("zapatillas nike", "una tele samsung").
-    const marca = c && antojo && !antojo.re.test(c.n) && comercios.get(c.n.replace(/ /g, ''))?.bancos.size >= 3;
+    const marca = c?.propia || c && antojo && !antojo.re.test(c.n) && comercios.get(c.n.replace(/ /g, ''))?.bancos.size >= 3;
     if (c && (c.largo > 1 || !antojo || marca)) return { ...temaComercio(c.n, c.nombre), usado: palabras.slice(c.i, c.i + c.largo).join(' ') };
     if (antojo) return { ...temaAntojo(antojo), usado: antojo.re.exec(t)[0] };
     const rubro = RUBROS.find((r) => r.id !== 'otros' && t.includes(normalizar(r.nombre)));
@@ -321,7 +324,13 @@ export function crearAsistente(promos, zonas = []) {
     if (ctx.zona) {
       const z = normalizar(ctx.zona);
       const caba = /^(?:caba|capital|capital federal|ciudad autonoma(?: de)? buenos aires|ciudad de buenos aires)$/.test(z);
-      const en = l.filter((x) => { const t = normalizar(x.slice(0, 3).join(' ')); return new RegExp(`\\b${z}\\b`).test(t) || (caba && /capital federal|ciudad autonoma|\bcaba\b/.test(t)); });
+      // Los bancos usan el nombre oficial del barrio; la gente, el de siempre.
+      const oficial = { microcentro: 'san nicolas', tribunales: 'san nicolas', once: 'balvanera', congreso: 'balvanera', abasto: 'balvanera', 'barrio norte': 'recoleta', 'las canitas': 'palermo' }[z] ?? z;
+      const re = new RegExp(`\\b${oficial}\\b`);
+      // Se mira la localidad, no la calle: "Belgrano" no es "Av. Belgrano 1696, Monserrat".
+      const lugar = (x) => normalizar([x[1], x[2], ...x[0].split(',').slice(1)].join(' '));
+      const en = l.filter((x) => (caba ? /capital federal|ciudad autonoma|\bcaba\b/.test(lugar(x)) : re.test(lugar(x))))
+        .sort((a, b) => Number(normalizar(b[1]) === oficial) - Number(normalizar(a[1]) === oficial));
       return { ...base, zona: ctx.zona, enZona: en.length, lista: en.slice(0, 40).map((x) => fila(x)) };
     }
     if (op.ubicacion) {
