@@ -1,0 +1,36 @@
+// Elige qué promos van a la portada. Corre al construir la web (o al leer los datos en el servidor):
+// así la página muestra ofertas con un archivo chico, sin esperar la lista completa.
+import { marcaDe } from '../public/marcas.js';
+import { compacto, diaSemana, hoyAR } from './texto.js';
+
+/** Puntos de interés: marca conocida, en cuántos bancos aparece, descuento, cuotas y tope. */
+export function puntuar(p, bancosDelComercio = 1) {
+  const pct = p.descuentoPct ?? 0;
+  return Math.round(
+    (marcaDe(p.comercio) ? 34 : 0) + Math.min(bancosDelComercio, 12) * 1.5 +
+    (pct > 60 ? 15 : pct) + (pct ? 0 : Math.min(p.cuotas ?? 0, 18) * 0.8) +
+    Math.min((p.tope?.monto ?? 0) / 2500, 10) - ((p.comercio ?? '').length > 30 ? 12 : 0) -
+    (/adherid|seleccionad|subsidiad/i.test(p.comercio ?? '') ? 20 : 0) - (!pct && !p.cuotas ? 25 : 0));
+}
+
+/** Las mejores de cada rubro y banco para cada uno de los próximos 7 días, con sus `pts`. */
+export function candidatasPortada(promos, { hoy = hoyAR(), porGrupo = 6 } = {}) {
+  const bancos = new Map();
+  for (const p of promos) { const c = compacto(p.comercio); (bancos.get(c) ?? bancos.set(c, new Set()).get(c)).add(p.entidad); }
+  const con = promos.map((p) => ({ p, c: compacto(p.comercio), pts: puntuar(p, bancos.get(compacto(p.comercio)).size) })).sort((a, b) => b.pts - a.pts);
+  const elegidas = new Map();
+  for (let d = 0; d < 7; d++) {
+    const fecha = new Date(Date.parse(`${hoy}T12:00:00Z`) + d * 86_400_000).toISOString().slice(0, 10);
+    const dia = diaSemana(fecha);
+    const grupos = new Map();
+    for (const x of con) {
+      const { p } = x;
+      if ((p.desde && p.desde > fecha) || (p.hasta && p.hasta < fecha) || (p.dias?.length && !p.dias.includes(dia))) continue;
+      const k = `${p.rubro}|${p.entidad}`;
+      const g = grupos.get(k) ?? grupos.set(k, new Set()).get(k);
+      if (g.size >= porGrupo || g.has(x.c)) continue;
+      g.add(x.c); elegidas.set(p.id, x);
+    }
+  }
+  return [...elegidas.values()].map(({ p, pts }) => ({ ...p, pts, ...(marcaDe(p.comercio) ? { marca: marcaDe(p.comercio).texto } : {}) }));
+}

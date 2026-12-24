@@ -71,6 +71,9 @@ export function estado(promo, fecha) {
   return { hoy: hoySirve, cuando };
 }
 
+/** Promo lista para mostrar, con nombres y estado. */
+export const presentar = ({ p, est, tengo }) => ({ ...p, titulo: sinCss(p.titulo), condiciones: sinCss(p.condiciones), meta: undefined, entidadNombre: nombreEntidad(p.entidad), rubroNombre: nombreRubro(p.rubro), estado: est, loTengo: tengo });
+
 function candidatos(promos, { q, fecha, mios, rubro, soloHoy, soloMios }, tipeo) {
   const res = [];
   for (const p of promos) {
@@ -113,13 +116,12 @@ export function buscar(promos, { q = '', fecha = hoyAR(), bancos = [], rubro, so
     (b.p.cuotas ?? 0) - (a.p.cuotas ?? 0));
   const vistas = new Set();
   res = res.filter(({ p }) => { const k = claveVisible(p); return !vistas.has(k) && vistas.add(k); });
-  const salida = ({ p, est, tengo }) => ({ ...p, titulo: sinCss(p.titulo), condiciones: sinCss(p.condiciones), meta: undefined, entidadNombre: nombreEntidad(p.entidad), rubroNombre: nombreRubro(p.rubro), estado: est, loTengo: tengo });
   return {
     total: res.length,
     hoyTuyas: res.filter((r) => r.est.hoy && r.tengo !== false).length,
     fecha,
     dia: DIAS_LARGOS[diaSemana(fecha) - 1],
-    resultados: res.slice(0, limite).map(salida),
+    resultados: res.slice(0, limite).map(presentar),
   };
 }
 

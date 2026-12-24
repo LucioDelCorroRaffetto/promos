@@ -10,7 +10,10 @@ import { join, dirname, extname, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cargar, ARCHIVO } from './almacen.js';
 import { buscar, resumen } from './consulta.js';
+import { portada } from './portada.js';
+import { candidatasPortada } from './portada-datos.js';
 import { ENTIDADES, RUBROS } from './modelo.js';
+import { hoyAR } from './texto.js';
 import { FUENTES } from './fuentes/index.js';
 
 const PUERTO = Number(process.env.PORT ?? 4321);
@@ -23,7 +26,7 @@ let cache = { mtime: 0, datos: { promos: [], fuentes: {} } };
 async function datos() {
   try {
     const { mtimeMs } = await stat(ARCHIVO);
-    if (mtimeMs !== cache.mtime) cache = { mtime: mtimeMs, datos: await cargar() };
+    if (mtimeMs !== cache.mtime) { const d = await cargar(); cache = { mtime: mtimeMs, datos: d, portada: candidatasPortada(d.promos) }; }
   } catch { /* todavía no hay datos */ }
   return cache.datos;
 }
@@ -60,6 +63,11 @@ const servidor = createServer(async (req, res) => {
   try {
     const u = new URL(req.url, `http://${req.headers.host ?? 'localhost'}`);
     if (u.pathname === '/api/promos') return json(res, buscar((await datos()).promos, opciones(u)));
+    if (u.pathname === '/api/portada') {
+      await datos();
+      const op = opciones(u);
+      return json(res, portada(cache.portada ?? [], { fecha: op.fecha ?? hoyAR(), bancos: op.bancos }));
+    }
     if (u.pathname === '/api/consulta') {
       const op = opciones(u);
       const { promos } = await datos();

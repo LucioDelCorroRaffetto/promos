@@ -7,6 +7,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ENTIDADES, RUBROS } from '../src/modelo.js';
 import { FUENTES } from '../src/fuentes/index.js';
+import { candidatasPortada } from '../src/portada-datos.js';
 import { sinCss } from '../src/texto.js';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -22,7 +23,10 @@ await mkdir(join(SITIO, 'datos'), { recursive: true });
 
 // Código del buscador para el navegador (modelo.js usa node:crypto, así que va solo el catálogo).
 await cp(join(RAIZ, 'src', 'texto.js'), join(SITIO, 'js', 'texto.js'));
-await cp(join(RAIZ, 'src', 'consulta.js'), join(SITIO, 'js', 'consulta.js'));
+for (const f of ['consulta.js', 'portada.js']) await cp(join(RAIZ, 'src', f), join(SITIO, 'js', f));
+// Marca la página como estática: no prueba la API y muestra la portada enseguida.
+const html = await readFile(join(SITIO, 'index.html'), 'utf8');
+await writeFile(join(SITIO, 'index.html'), html.replace('<html lang="es-AR"', '<html lang="es-AR" data-estatico'));
 await writeFile(join(SITIO, 'js', 'modelo.js'),
   `// Generado por scripts/construir-web.js\nexport const ENTIDADES = ${JSON.stringify(ENTIDADES)};\nexport const RUBROS = ${JSON.stringify(RUBROS)};\n`);
 
@@ -38,6 +42,9 @@ const promos = datos.promos
     ...(meta?.bancos?.length ? { meta: { bancos: meta.bancos } } : {}),
   }));
 await writeFile(join(SITIO, 'datos', 'promos.json'), JSON.stringify({ promos }));
+// Portada: pocas promos y sin letra chica (el detalle la toma de la lista completa).
+const portada = candidatasPortada(promos).map(({ condiciones, ...p }) => p);
+await writeFile(join(SITIO, 'datos', 'portada.json'), JSON.stringify({ promos: portada }));
 await writeFile(join(SITIO, 'datos', 'catalogos.json'), JSON.stringify({
   entidades: ENTIDADES.map((e) => ({ ...e, fuente: e.id in FUENTES })),
   rubros: RUBROS.map(({ claves, ...r }) => r),
@@ -51,4 +58,4 @@ await writeFile(join(SITIO, 'datos', 'ofertas.json'), ofertas);
 // GitHub Pages no debe procesar el sitio con Jekyll.
 await writeFile(join(SITIO, '.nojekyll'), '');
 
-console.log(`Sitio listo en ${SITIO}: ${promos.length} promos.`);
+console.log(`Sitio listo en ${SITIO}: ${promos.length} promos, ${portada.length} en la portada.`);

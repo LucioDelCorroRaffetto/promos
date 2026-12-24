@@ -112,6 +112,14 @@ comprimidos en la rama `datos` y vuelve a publicar la web. La versión publicada
 `node scripts/construir-web.js` y la búsqueda corre en el navegador. Para correrla a mano: pestaña Actions →
 "Actualizar promos y publicar" → Run workflow.
 
+## Portada, tapas e íconos
+
+- **Portada:** `src/portada-datos.js` elige unas 2700 promos (las mejores de cada rubro y banco para cada día) y `src/portada.js` arma las filas.
+  Van en `datos/portada.json` (~110 KB comprimido), así la página muestra ofertas sin esperar la lista completa.
+- **Tapas e íconos:** `public/marcas.js`. Son dibujos propios: las marcas conocidas se escriben con sus colores y el resto lleva el ícono
+  de su rubro. No hay logos ni imágenes de otros sitios. Para sumar una marca: una línea en `MARCAS`.
+- **Guardadas:** quedan solo en el dispositivo (`localStorage`).
+
 ## Ofertas de Telegram
 
 La pestaña **Ofertas** junta las de canales **públicos** de Telegram (vista web `t.me/s/<canal>`, sin login):

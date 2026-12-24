@@ -1,6 +1,6 @@
 // Service worker: la app abre aunque no haya red (muestra la última búsqueda guardada).
-const CACHE = 'promos-v8';
-const ARCHIVOS = ['./', 'index.html', 'app.js', 'cuenta.js', 'estilos.css', 'icono.svg', 'manifest.json'];
+const CACHE = 'promos-v9';
+const ARCHIVOS = ['./', 'index.html', 'app.js', 'cuenta.js', 'marcas.js', 'estilos.css', 'icono.svg', 'manifest.json'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));

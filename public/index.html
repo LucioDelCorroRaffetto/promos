@@ -7,7 +7,8 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; frame-src https://promos-a1038.firebaseapp.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <title>Promos — ¿qué descuento tengo hoy?</title>
-  <meta name="theme-color" content="#15803d">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e1311" media="(prefers-color-scheme: dark)">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icono.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icono.svg">
@@ -16,65 +17,63 @@
 <body>
   <header class="barra">
     <div class="barra-inner">
-      <div class="marca">
-        <img src="icono.svg" alt="" width="36" height="36">
-        <div>
-          <h1>Promos</h1>
-          <p id="hoyTexto" class="hoy-texto">Descuentos de bancos y billeteras</p>
-        </div>
+      <a class="marca" href="./" id="irInicio">
+        <img src="icono.svg" alt="" width="38" height="38">
+        <span><h1>Promos</h1><span id="hoyTexto" class="hoy-texto">Descuentos de hoy</span></span>
+      </a>
+      <div class="buscador">
+        <label for="q" class="oculto">Buscar un comercio o rubro</label>
+        <span class="lupa" data-ico="buscar"></span>
+        <input id="q" type="search" placeholder="Buscá un comercio" autocomplete="off" enterkeyhint="search">
+        <button id="limpiar" class="limpiar" type="button" aria-label="Borrar búsqueda" data-ico="cerrar" hidden></button>
       </div>
-      <button id="abrirBancos" class="boton-bancos" type="button" aria-haspopup="dialog">
-        <span aria-hidden="true">👤</span> <span id="bancosBoton">Mi perfil</span>
-      </button>
     </div>
-
-    <div class="buscador">
-      <label for="q" class="oculto">Buscar un comercio o rubro</label>
-      <span class="lupa" aria-hidden="true">🔍</span>
-      <input id="q" type="search" placeholder="¿Dónde vas a comprar? Ej: Coto, McDonald's, YPF" autocomplete="off" enterkeyhint="search">
-      <button id="limpiar" class="limpiar" type="button" aria-label="Borrar búsqueda" hidden>✕</button>
-    </div>
-    <nav class="pestanas" role="tablist" aria-label="Secciones">
-      <button type="button" role="tab" id="tabBancos" aria-selected="true" class="activo">💳 Promos bancarias</button>
-      <button type="button" role="tab" id="tabOfertas" aria-selected="false">🔥 Ofertas</button>
-    </nav>
   </header>
+
+  <nav class="menu" aria-label="Secciones">
+    <button type="button" id="tabBancos" class="activo" aria-current="page"><span data-ico="inicio"></span>Promos</button>
+    <button type="button" id="tabOfertas"><span data-ico="fuego"></span>Ofertas</button>
+    <button type="button" id="tabGuardadas"><span data-ico="corazon"></span>Guardadas</button>
+    <button type="button" id="abrirBancos" aria-haspopup="dialog"><span data-ico="perfil"></span><span id="bancosBoton">Mi perfil</span></button>
+  </nav>
 
   <main id="vistaBancos">
     <nav class="rubros" id="rubros" aria-label="Rubros"></nav>
-
     <section class="filtros" aria-label="Filtros">
       <div class="segmento" role="group" aria-label="Día">
-        <button type="button" id="diaHoy" class="activo">Hoy</button>
-        <button type="button" id="diaManana">Mañana</button>
-        <label class="fecha-otra"><span class="oculto">Otro día</span><input id="fecha" type="date"></label>
+        <button type="button" id="diaHoy" class="chip activo">Hoy</button>
+        <button type="button" id="diaManana" class="chip">Mañana</button>
+        <button type="button" id="otroDia" class="chip"><span data-ico="calendario"></span><span id="otroDiaTexto">Otro día</span></button>
+        <input id="fecha" type="date" tabindex="-1" aria-hidden="true">
       </div>
       <div id="misDias" class="mis-dias" role="group" aria-label="Mis días" hidden></div>
-      <label class="interruptor"><input id="soloHoy" type="checkbox"><span class="pista" aria-hidden="true"></span> Solo las que sirven ese día</label>
-      <label class="interruptor"><input id="soloMios" type="checkbox"><span class="pista" aria-hidden="true"></span> Solo mis bancos</label>
+      <label class="chip opcion" id="opcionMios"><input id="soloMios" type="checkbox"><span data-ico="tilde"></span>Solo mis bancos</label>
+      <label class="chip opcion" id="opcionHoy"><input id="soloHoy" type="checkbox"><span data-ico="tilde"></span>Solo las de ese día</label>
     </section>
 
-    <section id="bienvenida" class="bienvenida" hidden>
-      <h2>Primero, contanos qué bancos y billeteras tenés</h2>
-      <p>Así te marcamos cuáles promos podés usar. No hace falta crear una cuenta.</p>
-      <button type="button" class="boton-principal" id="bienvenidaBoton">Elegir mis bancos</button>
+    <div id="portada"></div>
+    <section id="busqueda" hidden>
+      <h2 id="estado" class="estado" aria-live="polite"></h2>
+      <ul id="resultados" class="grilla"></ul>
+      <button id="verMas" class="boton-secundario ver-mas" type="button" hidden>Ver más promos</button>
     </section>
-
-    <div id="avisos"></div>
-    <h2 id="estado" class="estado" aria-live="polite"></h2>
-    <ul id="resultados" class="resultados"></ul>
-    <button id="verMas" class="boton-secundario ver-mas" type="button" hidden>Ver más promos</button>
   </main>
 
   <main id="vistaOfertas" hidden>
-    <nav class="rubros" id="filtrosOfertas" aria-label="Filtros de ofertas"></nav>
-    <p class="ayuda-ofertas">Ofertas de canales públicos de Telegram de los últimos días. Vuelan rápido: confirmá precio y stock antes de comprar.</p>
+    <nav class="filtros" id="filtrosOfertas" aria-label="Filtros de ofertas"></nav>
     <h2 id="estadoOfertas" class="estado" aria-live="polite"></h2>
-    <ul id="listaOfertas" class="resultados"></ul>
+    <p class="ayuda-ofertas">De canales públicos de Telegram. Vuelan rápido: confirmá precio y stock antes de comprar.</p>
+    <ul id="listaOfertas" class="grilla"></ul>
     <button id="verMasOfertas" class="boton-secundario ver-mas" type="button" hidden>Ver más ofertas</button>
   </main>
 
+  <main id="vistaGuardadas" hidden>
+    <h2 class="estado">Guardadas</h2>
+    <ul id="listaGuardadas" class="grilla"></ul>
+  </main>
+
   <footer>
+    <div id="avisos"></div>
     <p class="aclaracion">Los datos salen de las páginas oficiales de cada banco y billetera, y se actualizan todos los días. Confirmá siempre en la fuente antes de pagar.</p>
     <details class="fuentes">
       <summary>Ver fuentes y última actualización</summary>
@@ -82,11 +81,14 @@
     </details>
   </footer>
 
+  <dialog id="detalle" class="dialogo detalle" aria-labelledby="detalleTitulo"><div id="detalleCuerpo"></div></dialog>
+  <div id="aviso" class="tostada" role="status"></div>
+
   <dialog id="dialogoBancos" class="dialogo" aria-labelledby="tituloBancos">
     <form method="dialog">
       <header class="dialogo-cabecera">
         <h2 id="tituloBancos">Mi perfil</h2>
-        <button class="cerrar" value="cerrar" aria-label="Cerrar">✕</button>
+        <button class="cerrar" value="cerrar" aria-label="Cerrar" data-ico="cerrar"></button>
       </header>
       <div class="dialogo-cuerpo">
         <section class="cuenta" aria-label="Cuenta">
@@ -97,7 +99,7 @@
             <button type="button" id="cuentaBorrar" class="boton-secundario" hidden>Borrar mi cuenta</button>
           </div>
           <p id="cuentaMensaje" class="cuenta-mensaje" role="status"></p>
-          <p class="cuenta-nota">🔒 Nunca te pedimos números de tarjeta, claves ni cuánto cobrás.</p>
+          <p class="cuenta-nota"><span data-ico="candado"></span> Nunca te pedimos números de tarjeta, claves ni cuánto cobrás.</p>
         </section>
         <fieldset class="grupo">
           <legend>¿Qué días salís a comprar?</legend>
