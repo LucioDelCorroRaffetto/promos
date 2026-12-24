@@ -1,5 +1,5 @@
 // Service worker: la app abre aunque no haya red (muestra la última búsqueda guardada).
-const CACHE = 'promos-v4';
+const CACHE = 'promos-v5';
 const ARCHIVOS = ['./', 'index.html', 'app.js', 'estilos.css', 'icono.svg', 'manifest.json'];
 
 self.addEventListener('install', (e) => {
@@ -14,6 +14,8 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  // Las búsquedas (con tus bancos en la dirección) no se guardan en el caché.
+  if (new URL(req.url).pathname.includes('/api/')) return;
   // Los datos pesan: se muestran los guardados al instante y se renuevan por detrás.
   if (new URL(req.url).pathname.includes('/datos/')) {
     e.respondWith(caches.open(CACHE).then(async (c) => {

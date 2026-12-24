@@ -118,6 +118,16 @@ La pestaña **Ofertas** junta las de canales **públicos** de Telegram (vista we
 `src/ofertas.js` lee los últimos 3 días y los guarda en `data/ofertas.json`. En la nube corre cada 3 horas.
 Para sumar un canal: agregarlo a `CANALES` en `src/ofertas.js`. Los grupos privados no se pueden leer así.
 
+## Privacidad y seguridad
+
+- **Lo que elegís en "Mi perfil"** (bancos, días de compra y de cobro) queda en `localStorage` de ese dispositivo. No se manda a ningún servidor y se borra con un botón.
+- **Nunca se piden** números de tarjeta, claves ni montos.
+- **CSP:** la página solo ejecuta su propio código y solo se conecta a su propio sitio. No hay analytics ni scripts de terceros.
+- **Links externos:** solo `http(s)`, sin avisarle al destino de dónde venís.
+- **Ofertas de Telegram:** antes de guardar se sacan mails, teléfonos y usuarios que aparezcan en el texto.
+- **API local:** solo lectura y sin CORS, así otra web abierta en el navegador no puede leerla.
+- **GitHub Actions:** acciones fijadas por SHA y sin el token en el checkout.
+
 ## Usarla como app (PC y celu)
 
 - **En la PC:** abrí http://localhost:4321 en Chrome o Edge y tocá "Instalar app" en la barra de direcciones.

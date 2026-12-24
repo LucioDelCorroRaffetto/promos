@@ -20,7 +20,15 @@ const COLORES = {
 const TIPOS = { banco: 'Bancos', billetera: 'Billeteras virtuales', tarjeta: 'Tarjetas', otras: 'Clubes, comercios y programas' };
 const grupoDe = (e) => (['banco', 'billetera', 'tarjeta'].includes(e.tipo) ? e.tipo : 'otras');
 
-const misBancos = new Set(JSON.parse(localStorage.getItem(CLAVE) ?? '[]'));
+// Lo guardado en el dispositivo se valida al leer: si está roto o tocado, se ignora.
+function leerGuardado(clave) { try { return JSON.parse(localStorage.getItem(clave)); } catch { return null; } }
+function guardar(clave, valor) { try { localStorage.setItem(clave, JSON.stringify(valor)); } catch { /* modo privado */ } }
+const enteros = (v, max) => (Array.isArray(v) ? [...new Set(v.filter((n) => Number.isInteger(n) && n >= 1 && n <= max))] : []);
+const CLAVE_DIAS = 'promos.misDias';
+const guardados = leerGuardado(CLAVE);
+const misBancos = new Set(Array.isArray(guardados) ? guardados.filter((x) => /^[a-z0-9]{2,30}$/.test(x)) : []);
+const diasGuardados = leerGuardado(CLAVE_DIAS);
+const misDias = { compras: enteros(diasGuardados?.compras, 7), cobro: enteros(diasGuardados?.cobro, 31).slice(0, 2) };
 let entidades = [];
 let rubrosLista = [];
 let rubroElegido = '';
@@ -45,6 +53,8 @@ async function catalogos() {
 const pesos = (n) => `$${Number(n).toLocaleString('es-AR')}`;
 const fechaCorta = (iso) => (iso ? iso.split('-').reverse().slice(0, 2).join('/') : '');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+// Los links vienen de afuera (bancos, Telegram): solo http(s), nunca "javascript:" u otros.
+const urlSegura = (u) => { try { const x = new URL(u); return x.protocol === 'https:' || x.protocol === 'http:' ? esc(x.href) : ''; } catch { return ''; } };
 const iniciales = (n) => n.replace(/^Banco\s+/i, '').split(/\s+/).map((p) => p[0]).join('').slice(0, 2).toUpperCase();
 
 function fechaLocal(desfaseDias = 0) {
@@ -62,6 +72,7 @@ async function iniciar() {
   pintarRubros();
   pintarDialogoBancos();
   pintarBotonBancos();
+  pintarFormDias();
   pintarFuentes(cat);
 
   // Búsqueda
@@ -70,9 +81,10 @@ async function iniciar() {
   $('limpiar').addEventListener('click', () => { $('q').value = ''; $('limpiar').hidden = true; $('q').focus(); nuevaBusqueda(); });
 
   // Día
-  const elegirDia = (boton) => {
+  elegirDia = (boton) => {
     for (const b of document.querySelectorAll('.segmento button')) b.classList.toggle('activo', b === boton);
     $('fecha').parentElement.classList.toggle('activo', !boton);
+    pintarMisDias();
     nuevaBusqueda();
   };
   $('diaHoy').addEventListener('click', () => { $('fecha').value = fechaLocal(); elegirDia($('diaHoy')); });
@@ -83,7 +95,9 @@ async function iniciar() {
   });
   for (const id of ['soloHoy', 'soloMios']) $(id).addEventListener('change', nuevaBusqueda);
 
-  // Mis bancos
+  pintarMisDias();
+
+  // Mi perfil
   const abrir = () => $('dialogoBancos').showModal();
   $('abrirBancos').addEventListener('click', abrir);
   $('bienvenidaBoton').addEventListener('click', abrir);
@@ -94,7 +108,65 @@ async function iniciar() {
 
   const q = new URLSearchParams(location.search).get('q');
   if (q) { $('q').value = q; $('limpiar').hidden = false; }
-  nuevaBusqueda();
+  if (location.hash === '#ofertas') cambiarVista('ofertas'); else nuevaBusqueda();
+}
+
+// ---------- Mis días: próximas compras y cobro ----------
+let elegirDia = () => {};
+const sumarDias = (iso, n) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const diaSemana = (iso) => new Date(`${iso}T12:00:00Z`).getUTCDay() || 7;
+
+/** Próxima fecha en que cae el día `n` del mes (si el mes es más corto, el último día). */
+function proximoCobro(n, hoy) {
+  const [a, m] = hoy.split('-').map(Number);
+  for (const mes of [m - 1, m]) {
+    const ultimo = new Date(Date.UTC(a, mes + 1, 0)).getUTCDate();
+    const f = new Date(Date.UTC(a, mes, Math.min(n, ultimo))).toISOString().slice(0, 10);
+    if (f >= hoy) return f;
+  }
+  return null;
+}
+
+function pintarMisDias() {
+  const hoy = fechaLocal();
+  const chips = [];
+  for (let i = 0; i < 7; i++) { const f = sumarDias(hoy, i); if (misDias.compras.includes(diaSemana(f))) chips.push([f, '🛒 Compras']); }
+  for (const n of misDias.cobro) chips.push([proximoCobro(n, hoy), '💵 Cobro']);
+  chips.sort((x, y) => x[0].localeCompare(y[0]));
+  $('misDias').hidden = !chips.length;
+  $('misDias').innerHTML = chips.map(([f, t]) => {
+    const cuando = f === hoy ? 'hoy' : f === fechaLocal(1) ? 'mañana' : `${DIAS_CORTOS[diaSemana(f) - 1].toLowerCase()} ${fechaCorta(f)}`;
+    return `<button type="button" data-fecha="${f}" class="${$('fecha').value === f ? 'activo' : ''}">${t} ${cuando}</button>`;
+  }).join('');
+}
+
+function pintarFormDias() {
+  $('diasCompra').innerHTML = DIAS_CORTOS.map((d, i) => `<label><input type="checkbox" value="${i + 1}" aria-label="${DIAS[i]}" ${misDias.compras.includes(i + 1) ? 'checked' : ''}>${d}</label>`).join('');
+  for (const [i, id] of ['cobro1', 'cobro2'].entries()) {
+    $(id).innerHTML = '<option value="">—</option>' + Array.from({ length: 31 }, (_, n) => `<option ${misDias.cobro[i] === n + 1 ? 'selected' : ''}>${n + 1}</option>`).join('');
+    $(id).onchange = guardarDias;
+  }
+  $('diasCompra').onchange = guardarDias;
+  $('misDias').onclick = (ev) => {
+    const f = ev.target.closest('button')?.dataset.fecha;
+    if (!f) return;
+    $('fecha').value = f;
+    elegirDia(f === fechaLocal() ? $('diaHoy') : f === fechaLocal(1) ? $('diaManana') : null);
+  };
+  $('borrarPerfil').onclick = () => {
+    if (!confirm('¿Borrar tus bancos y tus días de este dispositivo?')) return;
+    misBancos.clear(); misDias.compras = []; misDias.cobro = [];
+    try { localStorage.removeItem(CLAVE); localStorage.removeItem(CLAVE_DIAS); } catch { /* nada guardado */ }
+    $('soloMios').checked = false;
+    pintarDialogoBancos(); pintarBotonBancos(); pintarFormDias(); pintarMisDias();
+  };
+}
+
+function guardarDias() {
+  misDias.compras = [...$('diasCompra').querySelectorAll('input:checked')].map((x) => Number(x.value));
+  misDias.cobro = enteros([Number($('cobro1').value), Number($('cobro2').value)], 31);
+  guardar(CLAVE_DIAS, misDias);
+  pintarMisDias();
 }
 
 function pintarRubros() {
@@ -125,14 +197,14 @@ function pintarDialogoBancos() {
   $('misBancos').onchange = (ev) => {
     const v = ev.target.value;
     ev.target.checked ? misBancos.add(v) : misBancos.delete(v);
-    localStorage.setItem(CLAVE, JSON.stringify([...misBancos]));
+    guardar(CLAVE, [...misBancos]);
     pintarBotonBancos();
   };
 }
 
 function pintarBotonBancos() {
   const n = misBancos.size;
-  $('bancosBoton').textContent = n ? `Mis bancos (${n})` : 'Mis bancos';
+  $('bancosBoton').textContent = n ? `Mi perfil (${n})` : 'Mi perfil';
   $('bienvenida').hidden = n > 0;
   $('soloMios').disabled = !n;
   $('soloMios').closest('label').classList.toggle('deshabilitado', !n);
@@ -239,13 +311,11 @@ function tarjeta(x) {
         <p>⏳ ${esc(vigencia)}</p>
         ${x.medios?.length ? `<p>Pagando con: ${x.medios.map((m) => `<span class="medio">${esc(m.replace(/-/g, ' '))}</span>`).join(' ')}</p>` : ''}
         ${x.condiciones ? `<p class="condiciones">${esc(x.condiciones.slice(0, 400))}${x.condiciones.length > 400 ? '…' : ''}</p>` : ''}
-        ${x.url ? `<a class="boton-secundario" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Ver en la página oficial ↗</a>` : ''}
+        ${urlSegura(x.url) ? `<a class="boton-secundario" href="${urlSegura(x.url)}" target="_blank" rel="noopener noreferrer">Ver en la página oficial ↗</a>` : ''}
       </details>
     </div>
   </li>`;
 }
-
-iniciar();
 
 // ---------- Pestaña Ofertas (Telegram) ----------
 const FILTROS_OFERTAS = [
@@ -284,7 +354,7 @@ function pintarOfertas() {
   const q = $('q').value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const lista = ofertas.filter((o) => {
     if (filtroOferta === 'meli' && o.tienda !== 'Mercado Libre') return false;
-    if (filtroOferta === 'cupon' && !o.cupon) return false;
+    if (filtroOferta === 'cupon' && !(o.conCupon ?? o.cupon)) return false;
     if (filtroOferta === 'unpeso' && !o.unPeso) return false;
     if (filtroOferta === 'viajes' && o.tema !== 'viajes' && o.tienda !== 'Viajes') return false;
     return !q || `${o.titulo} ${o.texto}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(q);
@@ -310,7 +380,7 @@ function tarjetaOferta(o) {
   const precio = o.precio !== null && o.precio !== undefined
     ? `<span class="valor">${o.moneda === 'USD' ? 'U$D ' : '$'}${Number(o.precio).toLocaleString('es-AR')}</span><span class="unidad">${o.unPeso ? '¡a $1!' : 'precio'}</span>`
     : '<span class="valor chico">Oferta</span>';
-  const color = o.tienda === 'Mercado Libre' ? '#ffe600' : o.tema === 'viajes' || o.tienda === 'Viajes' ? '#0ea5e9' : '#f97316';
+  const color = o.tienda === 'Mercado Libre' ? '#3483fa' : o.tema === 'viajes' || o.tienda === 'Viajes' ? '#0ea5e9' : '#f97316';
   const resto = o.texto.replace(o.titulo, '').trim();
   return `<li class="promo oferta">
     <div class="beneficio" style="--c:${color}">${precio}</div>
@@ -319,8 +389,8 @@ function tarjetaOferta(o) {
       <p class="entidad">${o.tienda ? `${esc(o.tienda)} · ` : ''}<span class="rubro-mini">${esc(o.canalNombre)} · ${hace(o.fecha)}</span></p>
       ${resto ? `<details class="mas"><summary>Ver detalle</summary><p class="condiciones">${esc(resto.slice(0, 500))}</p></details>` : ''}
       <div class="acciones">
-        <a class="boton-principal chico" href="${esc(o.url)}" target="_blank" rel="noopener noreferrer">Ir a la oferta ↗</a>
-        <a class="boton-secundario chico" href="${esc(o.post)}" target="_blank" rel="noopener noreferrer">Ver en Telegram</a>
+        <a class="boton-principal chico" href="${urlSegura(o.url) || urlSegura(o.post)}" target="_blank" rel="noopener noreferrer">Ir a la oferta ↗</a>
+        <a class="boton-secundario chico" href="${urlSegura(o.post)}" target="_blank" rel="noopener noreferrer">Ver en Telegram</a>
       </div>
     </div>
   </li>`;
@@ -339,7 +409,8 @@ $('verMasOfertas').addEventListener('click', () => { limiteOfertas += TANDA; pin
 $('tabBancos').addEventListener('click', () => cambiarVista('bancos'));
 $('tabOfertas').addEventListener('click', () => cambiarVista('ofertas'));
 $('q').addEventListener('input', () => { if (vista === 'ofertas' && ofertas) { limiteOfertas = TANDA; pintarOfertas(); } });
-if (location.hash === '#ofertas') cambiarVista('ofertas');
+
+iniciar();
 
 // App instalable: el service worker solo funciona en localhost o https.
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

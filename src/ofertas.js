@@ -10,7 +10,14 @@ const UA = 'PromosAR/0.1 (lector personal de promociones publicas; uso no comerc
 
 /** Canales públicos que se leen. Para sumar uno: agregalo acá (usuario de t.me). */
 export const CANALES = [
+  { id: 'Ofertas_y_Promos', nombre: 'Max - Ofertas y Promos', tema: 'compras' },
+  { id: 'CuponesMLar', nombre: 'Cupones Mercado Libre Argentina', tema: 'compras', tienda: 'Mercado Libre', cupones: true },
+  { id: 'ofertasssml', nombre: 'Ofertasssml', tema: 'compras', tienda: 'Mercado Libre' },
+  { id: 'cazadordeofertasar', nombre: 'Cazador de Ofertas', tema: 'compras', tienda: 'Mercado Libre' },
+  { id: 'promoductos', nombre: 'Promoductos', tema: 'compras' },
   { id: 'promocionesaereas', nombre: 'Promociones Aéreas en Argentina', tema: 'viajes' },
+  { id: 'turismocityar', nombre: 'Turismocity Argentina', tema: 'viajes' },
+  { id: 'OpAinfo', nombre: 'InfoViajera', tema: 'viajes' },
 ];
 
 const ENTIDADES_HTML = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&#33;': '!', '&#036;': '$', '&nbsp;': ' ' };
@@ -35,10 +42,37 @@ export function leerPrecio(texto = '') {
   return { monto: Number(m[2].replace(/\./g, '')), moneda: /u/i.test(m[1]) ? 'USD' : 'ARS' };
 }
 
+/**
+ * Precio final de la oferta. Los canales suelen poner primero el precio viejo ("Antes $X / AHORA $Y",
+ * "$X ➔ $Y"), y en los cupones los montos son descuento o compra mínima, no un precio.
+ */
+export function precioFinal(texto = '') {
+  const ahora = /\bahora\b\s*:?\s*([^\n]*)/i.exec(texto);
+  const conAhora = ahora && leerPrecio(ahora[1]);
+  if (conAhora) return conAhora;
+  const flecha = /\$\s?[\d.,]+\s*(?:➔|→|➡️?|->)\s*(\$\s?[\d.,]+)/u.exec(texto);
+  if (flecha) return leerPrecio(flecha[1]);
+  const limpio = texto
+    .replace(/(?:U\$[DS]|USD|US\$|\$|ARS)\s?[\d.,]+\s*(?:off|de descuento|de reintegro|menos)/gi, '')
+    .split('\n').filter((l) => !/antes|ahorr[aá]s|compra m[ií]nima|tope|m[ií]nim[oa]/i.test(l)).join('\n');
+  return leerPrecio(limpio);
+}
+
+/** Texto sin datos de contacto de personas: mails, teléfonos y usuarios de Telegram. */
+export const sinContactos = (s = '') => s
+  .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[mail]')
+  .replace(/(?<![\w@/.])@[A-Za-z]\w{4,31}\b/g, '')
+  .replace(/(?<![\d$.,/-])(?:\+\d{1,3}[\s-]?)(?:\d[\s-]?){8,12}\d\b/g, '[teléfono]')
+  .replace(/(wsp|whats?app|tel[eé]fono|celular|llam[aá](?:r|me)?(?: al)?)\s*:?\s*(?:\d[\s-]?){7,12}\d\b/gi, '$1 [teléfono]');
+
 /** "CUPÓN: MELI20", "cupon MELI20", "código: XYZ" -> 'MELI20' */
 export function leerCupon(texto = '') {
   const m = /(?:cup[oó]n|c[oó]digo)\s*[:\-–]?\s*([A-Z0-9][A-Z0-9_-]{3,24})\b/i.exec(texto);
-  if (!m) return null;
+  if (!m) {
+    // Código solo en su renglón: "✨ VERANOEXPLOTA"
+    if (!/cup[oó]n|c[oó]digo/i.test(texto)) return null;
+    return /^[^\p{L}\p{N}\n]*([A-Z][A-Z0-9]{5,24})[^\p{L}\p{N}\n]*$/mu.exec(texto)?.[1] ?? null;
+  }
   const c = m[1];
   return /^(de|del|para|con|en|por)$/i.test(c) || !/\d|[A-Z]{4,}/.test(c) ? null : c.toUpperCase();
 }
@@ -55,6 +89,13 @@ const TIENDAS = [
 ];
 export const tiendaDe = (url = '') => TIENDAS.find(([re]) => re.test(url))?.[1] ?? null;
 
+/** Posts con una lista numerada de productos ("1. Soja 400g: $505 (60% off) en Coto") -> uno por producto. */
+export function separarLista(m) {
+  const items = m.texto.split('\n').map((l) => /^\d+\.\s+(.+)$/.exec(l.trim())?.[1]).filter((l) => l && leerPrecio(l));
+  if (items.length < 3) return [m];
+  return items.map((texto, i) => ({ ...m, id: `${m.id}-${i + 1}`, texto, links: m.links[i] && m.links.length >= items.length ? [m.links[i]] : [] }));
+}
+
 /** Página t.me/s/<canal> -> mensajes [{ id, fecha, texto, links, imagen }] */
 export function mensajesDesdeHtml(html, canal) {
   const out = [];
@@ -65,7 +106,8 @@ export function mensajesDesdeHtml(html, canal) {
     const cuerpo = /<div class="tgme_widget_message_text[^"]*"[^>]*>([\s\S]*?)<\/div>/.exec(p);
     const fecha = /<time[^>]*datetime="([^"]+)"/.exec(p)?.[1] ?? null;
     const texto = cuerpo ? textoPlano(cuerpo[1]) : '';
-    const links = [...new Set([...(cuerpo?.[1] ?? '').matchAll(/href="(https?:\/\/[^"]+)"/g)].map((m) => desescapar(m[1])))]
+    const botones = [...p.matchAll(/<a\b[^>]*tgme_widget_message_inline_button[^>]*>/g)].map((m) => /href="(https?:\/\/[^"]+)"/.exec(m[0])?.[1]).filter(Boolean);
+    const links = [...new Set([...[...(cuerpo?.[1] ?? '').matchAll(/href="(https?:\/\/[^"]+)"/g)].map((m) => m[1]), ...botones].map(desescapar))]
       .filter((u) => !/^https?:\/\/(t\.me|telegram\.(me|org))\//.test(u));
     const imagen = /tgme_widget_message_photo_wrap[^>]*background-image:url\('([^']+)'\)/.exec(p)?.[1] ?? null;
     out.push({ canal, id: Number(post[2]), fecha, texto, links, imagen });
@@ -73,16 +115,23 @@ export function mensajesDesdeHtml(html, canal) {
   return out;
 }
 
+/** Cotizaciones y cripto: algunos canales las mezclan con las ofertas. */
+const NO_OFERTA = /#precioscripto|cripto materos|mercado cripto|^\W*(cripto|d[oó]lar)\b/i;
+/** Encabezados que se repiten en todos los posts y no dicen qué se vende. */
+const TITULO_GENERICO = /ofert[oó]n detectado|error de precio o liquidaci[oó]n/i;
+
 /** Mensaje -> oferta (o null si no parece una oferta: sin link ni precio). */
 export function convertir(m, canalInfo) {
   if (!m.texto || (!m.links.length && leerPrecio(m.texto) === null)) return null;
+  if (NO_OFERTA.test(m.texto)) return null;
   // Saca el pie automático de WordPress ("La entrada X se publicó primero en Y").
-  const texto = m.texto.replace(/\n*La entrada [\s\S]*? se publicó primero en [^\n]*$/, '').trim();
+  const texto = sinContactos(m.texto).replace(/\n*La entrada [\s\S]*? se publicó primero en [^\n]*$/, '').trim();
   const nombreCanal = (canalInfo?.nombre ?? '').toLowerCase();
   const lineas = texto.split('\n').map((l) => l.trim()).filter(Boolean);
-  const titulo = (lineas.find((l) => !/^https?:\/\//.test(l) && l.length > 3 && l.toLowerCase() !== nombreCanal) ?? lineas[0] ?? '').slice(0, 140);
-  const url = m.links[0] ?? `https://t.me/${m.canal}/${m.id}`;
-  const precio = leerPrecio(m.texto);
+  const titulo = (lineas.find((l) => !/^https?:\/\//.test(l) && l.length > 3 && l.toLowerCase() !== nombreCanal && !TITULO_GENERICO.test(l)) ?? lineas[0] ?? '').slice(0, 140);
+  const post = `https://t.me/${m.canal}/${String(m.id).split('-')[0]}`;
+  const url = m.links[0] ?? post;
+  const precio = canalInfo?.cupones ? null : precioFinal(m.texto);
   return {
     id: `${m.canal}:${m.id}`,
     canal: m.canal,
@@ -95,9 +144,10 @@ export function convertir(m, canalInfo) {
     moneda: precio?.moneda ?? null,
     unPeso: precio?.moneda === 'ARS' && precio.monto <= 10,
     cupon: leerCupon(m.texto),
-    tienda: tiendaDe(m.links.join(' ')),
+    conCupon: Boolean(canalInfo?.cupones) || leerCupon(m.texto) !== null,
+    tienda: tiendaDe(m.links.join(' ')) ?? canalInfo?.tienda ?? null,
     url,
-    post: `https://t.me/${m.canal}/${m.id}`,
+    post,
   };
 }
 
@@ -122,7 +172,9 @@ export async function leerCanal(c, { desde, maxPaginas = 15, log = () => {} } = 
     const html = await getHTML(`https://t.me/s/${c.id}${antes ? `?before=${antes}` : ''}`);
     const msgs = mensajesDesdeHtml(html, c.id);
     if (!msgs.length) break;
-    for (const m of msgs) if (!desde || (m.fecha && m.fecha >= desde)) { const o = convertir(m, c); if (o) ofertas.push(o); }
+    for (const m of msgs) if (!desde || (m.fecha && m.fecha >= desde)) {
+      for (const parte of separarLista(m)) { const o = convertir(parte, c); if (o) ofertas.push(o); }
+    }
     const masViejo = msgs.reduce((a, m) => (m.id < a.id ? m : a), msgs[0]);
     if (desde && masViejo.fecha && masViejo.fecha < desde) break;
     antes = masViejo.id;
@@ -141,6 +193,8 @@ export async function actualizarOfertas({ archivo = 'data/ofertas.json', dias = 
   for (const c of canales) {
     try {
       const nuevas = await leerCanal(c, { desde, log });
+      // La lectura cubre toda la ventana: reemplaza lo que había del canal (incluye posts borrados o editados).
+      for (const [id, o] of porId) if (o.canal === c.id) porId.delete(id);
       for (const o of nuevas) porId.set(o.id, o);
       estado[c.id] = { nombre: c.nombre, ok: true, cantidad: nuevas.length, ultimaLectura: new Date().toISOString() };
     } catch (e) {
@@ -148,7 +202,12 @@ export async function actualizarOfertas({ archivo = 'data/ofertas.json', dias = 
       estado[c.id] = { ...(estado[c.id] ?? { nombre: c.nombre }), ok: false, error: e.message, ultimaLectura: new Date().toISOString() };
     }
   }
-  const ofertas = [...porId.values()].sort((a, b) => (b.fecha ?? '').localeCompare(a.fecha ?? ''));
+  // La más nueva primero; si un mismo título se publicó varias veces, queda solo la última.
+  const vistos = new Set();
+  const ofertas = [...porId.values()].sort((a, b) => (b.fecha ?? '').localeCompare(a.fecha ?? '')).filter((o) => {
+    const clave = `${o.titulo.toLowerCase()}|${o.precio}|${o.cupon}|${o.url}`;
+    return !vistos.has(clave) && vistos.add(clave);
+  });
   const datos = { actualizadoEl: new Date().toISOString(), ofertas, canales: estado };
   await writeFile(`${archivo}.tmp`, JSON.stringify(datos));
   await rename(`${archivo}.tmp`, archivo);

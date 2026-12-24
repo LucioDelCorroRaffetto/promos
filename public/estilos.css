@@ -194,7 +194,18 @@ body > footer { padding: 8px 16px calc(28px + env(safe-area-inset-bottom)); colo
 .dialogo-cabecera h2 { margin: 0; font-size: 1.25rem; }
 .cerrar { width: 44px; height: 44px; border: none; border-radius: 50%; background: var(--superficie-2); font-size: 1.1rem; }
 .ayuda { margin: 0; padding: 0 20px 8px; color: var(--suave); font-size: .95rem; }
-#misBancos { overflow-y: auto; padding: 0 20px 8px; }
+.dialogo-cuerpo { overflow-y: auto; padding: 0 20px 12px; }
+.dias-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.dias-chips label { position: relative; min-width: 52px; min-height: 46px; padding: 0 10px; display: grid; place-items: center; border: 1.5px solid var(--borde); border-radius: 12px; font-weight: 600; cursor: pointer; }
+.dias-chips input { position: absolute; opacity: 0; }
+.dias-chips label:has(input:checked) { background: var(--marca); border-color: var(--marca); color: #fff; }
+.dias-chips label:has(input:focus-visible) { outline: 3px solid var(--marca); outline-offset: 2px; }
+.cobros { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.cobros select { min-height: 46px; padding: 0 10px; font: inherit; color: inherit; background: var(--superficie-2); border: 1.5px solid var(--borde); border-radius: 12px; }
+.borrar { width: 100%; margin-top: 14px; }
+.mis-dias { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+.mis-dias button { min-height: 44px; padding: 0 14px; border: 1.5px solid var(--borde); border-radius: 999px; background: var(--superficie); color: inherit; font-weight: 600; }
+.mis-dias button.activo { border-color: var(--marca); background: var(--marca-suave); }
 .grupo { border: none; margin: 10px 0 6px; padding: 0; }
 .grupo legend { font-weight: 700; font-size: .85rem; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); padding: 0; margin-bottom: 8px; }
 .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
@@ -233,3 +244,13 @@ body > footer { padding: 8px 16px calc(28px + env(safe-area-inset-bottom)); colo
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 .rubro-mini { font-weight: 400; color: var(--suave); }
 [hidden] { display: none !important; }
+
+/* Que nada se salga del ancho en el celu */
+.grupo { min-width: 0; }
+.chip-banco { min-width: 0; }
+.chip-banco .nombre { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 600px) { .chips { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.beneficio { min-width: 0; }
+.oferta .beneficio { padding-inline: 4px; }
+.oferta .beneficio .valor { font-size: clamp(.92rem, 4vw, 1.25rem); }
+.oferta .entidad { display: block; }

@@ -6,7 +6,7 @@
 import { createServer } from 'node:http';
 import { networkInterfaces } from 'node:os';
 import { readFile, stat } from 'node:fs/promises';
-import { join, dirname, extname, normalize } from 'node:path';
+import { join, dirname, extname, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cargar, ARCHIVO } from './almacen.js';
 import { buscar, resumen } from './consulta.js';
@@ -42,12 +42,21 @@ function opciones(u) {
   };
 }
 
+// Sin CORS a propósito: otras páginas web no pueden leer esta API desde el navegador.
+// (Mandarin no es un navegador: le pega igual por HTTP.)
+const CABECERAS = {
+  'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+};
+
 function json(res, cuerpo, status = 200) {
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
   res.end(JSON.stringify(cuerpo));
 }
 
 const servidor = createServer(async (req, res) => {
+  for (const [k, v] of Object.entries(CABECERAS)) res.setHeader(k, v);
+  if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
   try {
     const u = new URL(req.url, `http://${req.headers.host ?? 'localhost'}`);
     if (u.pathname === '/api/promos') return json(res, buscar((await datos()).promos, opciones(u)));
@@ -63,14 +72,14 @@ const servidor = createServer(async (req, res) => {
     }
     if (u.pathname === '/api/ofertas') {
       const texto = await readFile(join(dirname(ARCHIVO), 'ofertas.json'), 'utf8').catch(() => '{"ofertas":[]}');
-      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
       return res.end(texto);
     }
     if (u.pathname.startsWith('/api/')) return json(res, { error: 'no existe' }, 404);
 
     // Archivos estáticos
     const ruta = normalize(join(PUBLICO, u.pathname === '/' ? 'index.html' : decodeURIComponent(u.pathname)));
-    if (!ruta.startsWith(PUBLICO)) { res.writeHead(403); return res.end(); }
+    if (!ruta.startsWith(PUBLICO + sep)) { res.writeHead(403); return res.end(); }
     const contenido = await readFile(ruta).catch(() => null);
     if (!contenido) { res.writeHead(404); return res.end('No encontrado'); }
     res.writeHead(200, { 'Content-Type': TIPOS[extname(ruta)] ?? 'application/octet-stream' });

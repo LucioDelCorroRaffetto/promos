@@ -3,6 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- Solo se ejecuta y se carga lo de este mismo sitio: ni scripts ni pedidos a terceros. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
   <title>Promos — ¿qué descuento tengo hoy?</title>
   <meta name="theme-color" content="#15803d">
   <link rel="manifest" href="manifest.json">
@@ -21,7 +24,7 @@
         </div>
       </div>
       <button id="abrirBancos" class="boton-bancos" type="button" aria-haspopup="dialog">
-        <span aria-hidden="true">💳</span> <span id="bancosBoton">Mis bancos</span>
+        <span aria-hidden="true">👤</span> <span id="bancosBoton">Mi perfil</span>
       </button>
     </div>
 
@@ -46,6 +49,7 @@
         <button type="button" id="diaManana">Mañana</button>
         <label class="fecha-otra"><span class="oculto">Otro día</span><input id="fecha" type="date"></label>
       </div>
+      <div id="misDias" class="mis-dias" role="group" aria-label="Mis días" hidden></div>
       <label class="interruptor"><input id="soloHoy" type="checkbox"><span class="pista" aria-hidden="true"></span> Solo las que sirven ese día</label>
       <label class="interruptor"><input id="soloMios" type="checkbox"><span class="pista" aria-hidden="true"></span> Solo mis bancos</label>
     </section>
@@ -81,11 +85,25 @@
   <dialog id="dialogoBancos" class="dialogo" aria-labelledby="tituloBancos">
     <form method="dialog">
       <header class="dialogo-cabecera">
-        <h2 id="tituloBancos">Mis bancos y billeteras</h2>
+        <h2 id="tituloBancos">Mi perfil</h2>
         <button class="cerrar" value="cerrar" aria-label="Cerrar">✕</button>
       </header>
-      <p class="ayuda">Tocá los que tenés. Se guarda solo en este dispositivo.</p>
-      <div id="misBancos"></div>
+      <p class="ayuda">🔒 Se guarda solo en este dispositivo: no se manda a ningún lado. Nunca te pedimos números de tarjeta ni claves.</p>
+      <div class="dialogo-cuerpo">
+        <fieldset class="grupo">
+          <legend>¿Qué días salís a comprar?</legend>
+          <div id="diasCompra" class="dias-chips"></div>
+        </fieldset>
+        <fieldset class="grupo">
+          <legend>¿Qué día del mes cobrás?</legend>
+          <div class="cobros">
+            <label>Día <select id="cobro1"></select></label>
+            <label>y también <select id="cobro2"></select></label>
+          </div>
+        </fieldset>
+        <div id="misBancos"></div>
+        <button type="button" id="borrarPerfil" class="boton-secundario borrar">Borrar mis datos de este dispositivo</button>
+      </div>
       <footer class="dialogo-pie">
         <button class="boton-principal" value="listo">Listo</button>
       </footer>
