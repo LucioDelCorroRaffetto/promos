@@ -15,6 +15,9 @@ import * as uala from './uala.js';
 import * as prex from './prex.js';
 import * as personalpay from './personalpay.js';
 import * as brubank from './brubank.js';
+import * as coto from './coto.js';
+import * as dia from './dia.js';
+import * as carrefour from './carrefour.js';
 import { LECTORES as PLAYDIGITAL } from './playdigital.js';
 
-export const FUENTES = { bbva, galicia, santander, provincia, nacion, macro, supervielle, ciudad, comafi, patagonia, modo, naranjax, uala, prex, personalpay, brubank, ...PLAYDIGITAL };
+export const FUENTES = { bbva, galicia, santander, provincia, nacion, macro, supervielle, ciudad, comafi, patagonia, modo, naranjax, uala, prex, personalpay, brubank, coto, dia, carrefour, ...PLAYDIGITAL };

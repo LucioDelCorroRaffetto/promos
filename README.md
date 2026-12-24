@@ -90,12 +90,16 @@ cada banco, sin login, identificándose con un User-Agent propio y con pausas:
 | Personal Pay | `__NEXT_DATA__` de `personal.com.ar/pay/beneficios` (personalpay.com.ar redirige ahí) | — | ~200 promos en 1 pedido. Sin url por promo. |
 | ICBC, Credicoop, Hipotecario, Santa Fe, Entre Ríos, San Juan, Santa Cruz, Bancor, Corrientes, Columbia, BPN, Chubut, Santiago del Estero, Bica, Piano, Dino, YOY, Buepp, Montemar | plataforma de MODO (`rewards-handler.playdigital.com.ar/slots`, un lector por banco en `playdigital.js`) | — | Solo las promos que se pagan con MODO; las generales de MODO llevan `meta.general`. Sumar un banco = una línea en `BANCOS`. |
 | Brubank | página `brubank.com/beneficios` (HTML) | — | ~100 promos; sin fechas. |
+| Coto | JSON de su página de descuentos (`/rest/model/atg/actors/cProfileActor/getPromocionesMulticanal`) | — | ~80 promos de muchos bancos, billeteras (incluye Mercado Pago) y tarjetas. |
+| Día | bloque de promos de `diaonline.supermercadosdia.com.ar/medios-de-pago-y-promociones` | — | ~20; % y vigencia salen del legal. |
+| Carrefour | GraphQL público de su tienda (`/_v/segment/graphql/v1`, GetPromotions/GetBanks/GetCards) | 1,2 s | ~30; incluye Mercado Pago, Carrefour Banco y Club La Nación. |
 
 Se respeta `robots.txt`: por ejemplo MODO prohíbe `/api/`, así que no se usa. La excepción
 consciente es el catálogo de Nación (ver la tabla).
 Una vez por día alcanza: las promos cambian por semana o por mes.
 
-**No se pudieron sumar** (sin fuente pública usable): Mercado Pago (solo con login en la app),
+**No se pudieron sumar** (sin fuente pública usable): el catálogo propio de Mercado Pago (solo con login en la app;
+sus promos en Coto, Día y Carrefour sí entran),
 ICBC (su sitio de beneficios no responde), Credicoop (pide token de sesión), Hipotecario (sin datos
 estructurados) y Binance (no
 publica sus promos y bloquea lectores automáticos).

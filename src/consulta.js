@@ -10,7 +10,7 @@ const BANCOS = new Set(ENTIDADES.filter((e) => e.tipo === 'banco').map((e) => e.
  */
 export function loTengo(p, mios) {
   if (!mios.size) return null;
-  if (mios.has(p.entidad)) return true;
+  if (mios.has(p.entidad) || p.entidad === 'todos') return true; // "todos los medios": la tiene cualquiera
   if (p.entidad === 'modo') {
     const bancos = p.meta?.bancos ?? [];
     return bancos.length ? bancos.some((b) => mios.has(b)) : [...mios].some((id) => BANCOS.has(id));

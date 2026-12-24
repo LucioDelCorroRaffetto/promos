@@ -63,6 +63,18 @@ export const ENTIDADES = [
   { id: 'buepp', nombre: 'Buepp (Ciudad)', tipo: 'billetera' },
   { id: 'montemar', nombre: 'Montemar', tipo: 'financiera' },
   { id: 'binance', nombre: 'Binance', tipo: 'exchange' },
+  { id: 'bancodelsol', nombre: 'Banco del Sol', tipo: 'banco' },
+  { id: 'visa', nombre: 'Visa', tipo: 'tarjeta' },
+  { id: 'mastercard', nombre: 'Mastercard', tipo: 'tarjeta' },
+  { id: 'amex', nombre: 'American Express', tipo: 'tarjeta' },
+  { id: 'cabal', nombre: 'Cabal', tipo: 'tarjeta' },
+  { id: 'sidecreer', nombre: 'Sidecreer', tipo: 'tarjeta' },
+  { id: 'carrefour', nombre: 'Carrefour Banco / Mi Carrefour', tipo: 'comercio' },
+  { id: 'coto', nombre: 'Comunidad Coto / tarjeta TCI', tipo: 'comercio' },
+  { id: 'clublanacion', nombre: 'Club La Nación', tipo: 'club' },
+  { id: 'anses', nombre: 'ANSES (jubilados, AUH)', tipo: 'programa' },
+  { id: 'tarjetaba', nombre: 'Ciudadanía Porteña / Tarjeta BA', tipo: 'programa' },
+  { id: 'todos', nombre: 'Todos los medios de pago', tipo: 'todos' },
 ];
 
 export const RUBROS = [

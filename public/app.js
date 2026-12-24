@@ -14,10 +14,11 @@ const COLORES = {
   galicia: '#e8710a', bbva: '#004481', santander: '#ec0000', nacion: '#0f6fb7', provincia: '#00804a', macro: '#1f4fa3',
   icbc: '#c4161c', supervielle: '#d71920', ciudad: '#0d5fa6', credicoop: '#0a7a3e', patagonia: '#00629b', hipotecario: '#f28c00',
   comafi: '#00538a', mercadopago: '#00a6e3', modo: '#5b2bd6', uala: '#3c5bf0', naranjax: '#fe5000', personalpay: '#00b3a4',
-  prex: '#7a29e0', binance: '#c99400',
+  prex: '#7a29e0', binance: '#c99400', visa: '#1a1f71', mastercard: '#eb001b', amex: '#2e77bc', cabal: '#005b9a',
+  carrefour: '#1e4fa0', coto: '#e30613', clublanacion: '#0a3d62', anses: '#0072bb', todos: '#64748b',
 };
-const TIPOS = { banco: 'Bancos', billetera: 'Billeteras virtuales', otras: 'Otras' };
-const grupoDe = (e) => (e.tipo === 'banco' || e.tipo === 'billetera' ? e.tipo : 'otras');
+const TIPOS = { banco: 'Bancos', billetera: 'Billeteras virtuales', tarjeta: 'Tarjetas', otras: 'Clubes, comercios y programas' };
+const grupoDe = (e) => (['banco', 'billetera', 'tarjeta'].includes(e.tipo) ? e.tipo : 'otras');
 
 const misBancos = new Set(JSON.parse(localStorage.getItem(CLAVE) ?? '[]'));
 let entidades = [];
@@ -95,7 +96,7 @@ function pintarRubros() {
 
 function pintarDialogoBancos() {
   const grupos = Object.entries(TIPOS).map(([tipo, titulo]) => {
-    const lista = entidades.filter((e) => grupoDe(e) === tipo);
+    const lista = entidades.filter((e) => e.id !== 'todos' && grupoDe(e) === tipo);
     if (!lista.length) return '';
     return `<fieldset class="grupo"><legend>${titulo}</legend><div class="chips">${lista.map((e) => `
       <label class="chip-banco"><input type="checkbox" value="${e.id}" ${misBancos.has(e.id) ? 'checked' : ''}>
