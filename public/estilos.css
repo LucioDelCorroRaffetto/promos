@@ -254,3 +254,9 @@ body > footer { padding: 8px 16px calc(28px + env(safe-area-inset-bottom)); colo
 .oferta .beneficio { padding-inline: 4px; }
 .oferta .beneficio .valor { font-size: clamp(.92rem, 4vw, 1.25rem); }
 .oferta .entidad { display: block; }
+@media (max-width: 600px) {
+  .chip-banco { padding: 8px; gap: 6px; }
+  .chip-banco .logo { width: 30px; height: 30px; font-size: .72rem; }
+  .chip-banco .tilde { width: 20px; height: 20px; font-size: .75rem; }
+  .chip-banco .nombre { font-size: .86rem; overflow-wrap: break-word; }
+}
