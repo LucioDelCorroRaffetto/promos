@@ -24,8 +24,8 @@ oficial, fuente, `verificadaEl`, `creadaEl` y una huella para detectar cambios.
 
 ## Hecho (MVP)
 
-- [x] Lectores con datos reales de 14 fuentes (~52 mil promos): BBVA, Galicia, Santander, Nación,
-      Provincia, Macro, Supervielle, Ciudad, Comafi, Patagonia, MODO, Naranja X, Ualá y Prex.
+- [x] Lectores con datos reales de 15 fuentes (~52 mil promos): BBVA, Galicia, Santander, Nación,
+      Provincia, Macro, Supervielle, Ciudad, Comafi, Patagonia, MODO, Naranja X, Ualá, Prex y Personal Pay.
 - [x] Sincronización: agrega nuevas, corrige cambiadas, borra vencidas y desaparecidas; si
       una fuente falla no borra nada.
 - [x] Buscador tolerante a errores ("macdonalds" → McDonald's), filtro por rubro y fecha.
@@ -35,7 +35,7 @@ oficial, fuente, `verificadaEl`, `creadaEl` y una huella para detectar cambios.
 
 ## Próximos pasos (en orden sugerido)
 
-1. **Más fuentes.** Personal Pay (decidir si se lee personal.com.ar), Brubank, Cuenta DNI comercios,
+1. **Más fuentes.** Brubank, Cuenta DNI comercios,
    y carga manual para lo que no tiene fuente (Mercado Pago, Binance, ICBC, Credicoop).
    Promos duplicadas: MODO y Macro comparten catálogo; unificar por comercio+banco.
 2. **Tarjeta exacta, no solo banco.** Hoy "lo tenés" es por banco. Sumar tipo (crédito/débito),

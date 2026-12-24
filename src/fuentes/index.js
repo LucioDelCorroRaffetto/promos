@@ -13,5 +13,6 @@ import * as modo from './modo.js';
 import * as naranjax from './naranjax.js';
 import * as uala from './uala.js';
 import * as prex from './prex.js';
+import * as personalpay from './personalpay.js';
 
-export const FUENTES = { bbva, galicia, santander, provincia, nacion, macro, supervielle, ciudad, comafi, patagonia, modo, naranjax, uala, prex };
+export const FUENTES = { bbva, galicia, santander, provincia, nacion, macro, supervielle, ciudad, comafi, patagonia, modo, naranjax, uala, prex, personalpay };

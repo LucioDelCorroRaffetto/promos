@@ -87,6 +87,7 @@ cada banco, sin login, identificándose con un User-Agent propio y con pausas:
 | Naranja X | API pública de promociones (`public-promotions.apinaranja.com`) | 1 s | ~42 mil planes (cada plan de cuotas es una promo), ~21 min. |
 | Ualá | `__NEXT_DATA__` de `uala.com.ar/promociones` | — | ~10 promos. |
 | Prex | `__NEXT_DATA__` de `prexcard.com.ar/promociones` + página de cada promo | 1 s | ~13 promos. |
+| Personal Pay | `__NEXT_DATA__` de `personal.com.ar/pay/beneficios` (personalpay.com.ar redirige ahí) | — | ~200 promos en 1 pedido. Sin url por promo. |
 
 Se respeta `robots.txt`: por ejemplo MODO prohíbe `/api/`, así que no se usa. La excepción
 consciente es el catálogo de Nación (ver la tabla).
@@ -94,7 +95,7 @@ Una vez por día alcanza: las promos cambian por semana o por mes.
 
 **No se pudieron sumar** (sin fuente pública usable): Mercado Pago (solo con login en la app),
 ICBC (su sitio de beneficios no responde), Credicoop (pide token de sesión), Hipotecario (sin datos
-estructurados), Personal Pay (redirige a personal.com.ar: falta decidir si se lee) y Binance (no
+estructurados) y Binance (no
 publica sus promos y bloquea lectores automáticos).
 
 ## API (para Mandarin u otros)
