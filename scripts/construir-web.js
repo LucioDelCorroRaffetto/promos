@@ -1,0 +1,48 @@
+#!/usr/bin/env node
+// Arma la versión estática de la web (sin servidor) en sitio/, para GitHub Pages u otro hosting gratis.
+// La búsqueda corre en el navegador con el mismo código que el servidor (src/consulta.js).
+//   node scripts/construir-web.js [archivo de datos]   (por defecto data/promos.json)
+import { cp, mkdir, rm, writeFile, readFile } from 'node:fs/promises';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { ENTIDADES, RUBROS } from '../src/modelo.js';
+import { FUENTES } from '../src/fuentes/index.js';
+
+const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
+const SITIO = join(RAIZ, 'sitio');
+const archivo = process.argv[2] ?? join(RAIZ, 'data', 'promos.json');
+
+const datos = JSON.parse(await readFile(archivo, 'utf8'));
+
+await rm(SITIO, { recursive: true, force: true });
+await cp(join(RAIZ, 'public'), SITIO, { recursive: true });
+await mkdir(join(SITIO, 'js'), { recursive: true });
+await mkdir(join(SITIO, 'datos'), { recursive: true });
+
+// Código del buscador para el navegador (modelo.js usa node:crypto, así que va solo el catálogo).
+await cp(join(RAIZ, 'src', 'texto.js'), join(SITIO, 'js', 'texto.js'));
+await cp(join(RAIZ, 'src', 'consulta.js'), join(SITIO, 'js', 'consulta.js'));
+await writeFile(join(SITIO, 'js', 'modelo.js'),
+  `// Generado por scripts/construir-web.js\nexport const ENTIDADES = ${JSON.stringify(ENTIDADES)};\nexport const RUBROS = ${JSON.stringify(RUBROS)};\n`);
+
+// Promos livianas: sin campos internos; de meta solo lo que usa la búsqueda (bancos de MODO).
+const hoy = new Date().toISOString().slice(0, 10);
+const promos = datos.promos
+  .filter((p) => !p.hasta || p.hasta >= hoy)
+  .map(({ meta, huella, creadaEl, verificadaEl, fuente, condiciones, ...p }) => ({
+    ...p,
+    ...(condiciones ? { condiciones: condiciones.length > 400 ? `${condiciones.slice(0, 400)}…` : condiciones } : {}),
+    ...(meta?.bancos?.length ? { meta: { bancos: meta.bancos } } : {}),
+  }));
+await writeFile(join(SITIO, 'datos', 'promos.json'), JSON.stringify({ promos }));
+await writeFile(join(SITIO, 'datos', 'catalogos.json'), JSON.stringify({
+  entidades: ENTIDADES.map((e) => ({ ...e, fuente: e.id in FUENTES })),
+  rubros: RUBROS.map(({ claves, ...r }) => r),
+  fuentes: datos.fuentes ?? {},
+  actualizadoEl: datos.actualizadoEl ?? null,
+  total: promos.length,
+}));
+// GitHub Pages no debe procesar el sitio con Jekyll.
+await writeFile(join(SITIO, '.nojekyll'), '');
+
+console.log(`Sitio listo en ${SITIO}: ${promos.length} promos.`);

@@ -104,6 +104,14 @@ ICBC (su sitio de beneficios no responde), Credicoop (pide token de sesión), Hi
 estructurados) y Binance (no
 publica sus promos y bloquea lectores automáticos).
 
+## En internet
+
+Publicada en **https://luciodelcorroraffetto.github.io/promos/** (GitHub Pages, gratis).
+GitHub Actions (`.github/workflows/actualizar.yml`) lee los bancos todos los días a las 7:00, guarda los datos
+comprimidos en la rama `datos` y vuelve a publicar la web. La versión publicada es estática: la arma
+`node scripts/construir-web.js` y la búsqueda corre en el navegador. Para correrla a mano: pestaña Actions →
+"Actualizar promos y publicar" → Run workflow.
+
 ## Usarla como app (PC y celu)
 
 - **En la PC:** abrí http://localhost:4321 en Chrome o Edge y tocá "Instalar app" en la barra de direcciones.

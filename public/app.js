@@ -26,6 +26,22 @@ let rubrosLista = [];
 let rubroElegido = '';
 let limite = TANDA;
 
+// Dos modos: con servidor (npm start, /api/...) o estático (GitHub Pages: datos/*.json y búsqueda acá).
+let estatico = null; // { promos, buscar } cuando no hay servidor
+async function catalogos() {
+  try {
+    const r = await fetch('api/catalogos');
+    if (r.ok && (r.headers.get('content-type') ?? '').includes('json')) return r.json();
+  } catch { /* sin servidor */ }
+  const [cat, datos, mod] = await Promise.all([
+    fetch('datos/catalogos.json').then((r) => r.json()),
+    fetch('datos/promos.json').then((r) => r.json()),
+    import('./js/consulta.js'),
+  ]);
+  estatico = { promos: datos.promos, buscar: mod.buscar };
+  return cat;
+}
+
 const pesos = (n) => `$${Number(n).toLocaleString('es-AR')}`;
 const fechaCorta = (iso) => (iso ? iso.split('-').reverse().slice(0, 2).join('/') : '');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -38,7 +54,8 @@ function fechaLocal(desfaseDias = 0) {
 
 async function iniciar() {
   $('fecha').value = fechaLocal();
-  const cat = await fetch('/api/catalogos').then((r) => r.json());
+  $('estado').textContent = 'Cargando promos…';
+  const cat = await catalogos();
   entidades = cat.entidades;
   rubrosLista = cat.rubros;
 
@@ -151,7 +168,11 @@ async function buscar() {
   if ($('soloMios').checked && misBancos.size) p.set('mios', '1');
   $('resultados').setAttribute('aria-busy', 'true');
   let r;
-  try { r = await fetch(`/api/promos?${p}`).then((x) => x.json()); }
+  try {
+    r = estatico
+      ? estatico.buscar(estatico.promos, { q: p.get('q'), fecha: p.get('fecha'), bancos: [...misBancos], rubro: rubroElegido || undefined, soloHoy: p.has('hoy'), soloMios: p.has('mios'), limite })
+      : await fetch(`api/promos?${p}`).then((x) => x.json());
+  }
   catch { if (n === pedido) $('estado').textContent = 'No se pudo conectar. Probá de nuevo en un rato.'; return; }
   if (n !== pedido) return; // llegó una respuesta vieja
   $('resultados').removeAttribute('aria-busy');
@@ -227,4 +248,4 @@ function tarjeta(x) {
 iniciar();
 
 // App instalable: el service worker solo funciona en localhost o https.
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

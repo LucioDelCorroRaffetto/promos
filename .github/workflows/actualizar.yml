@@ -1,0 +1,79 @@
+# Actualiza las promos todos los días en la nube y publica la web en GitHub Pages.
+# Los datos viven comprimidos en la rama "datos" (un solo commit, se reemplaza cada día).
+name: Actualizar promos y publicar
+
+on:
+  schedule:
+    - cron: '0 10 * * *'   # 7:00 de Argentina
+  workflow_dispatch:
+    inputs:
+      solo_publicar:
+        description: 'Solo publicar la web, sin leer los bancos'
+        type: boolean
+        default: false
+  push:
+    branches: [main]       # al cambiar el código se republica la web (sin leer los bancos)
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: promos
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    environment:
+      name: github-pages
+      url: ${{ steps.publicar.outputs.page_url }}
+    env:
+      LEER: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.solo_publicar) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Traer los datos de ayer
+        run: |
+          mkdir -p data
+          if git fetch --depth=1 origin datos; then
+            git show origin/datos:promos.json.gz | gunzip > data/promos.json
+            git show origin/datos:modo-vistos.json > data/modo-vistos.json 2>/dev/null || rm -f data/modo-vistos.json
+            node -e 'const d=require("./data/promos.json");console.log(d.promos.length+" promos de ayer")'
+          else
+            echo "Todavía no hay rama datos"; echo '{"promos":[],"fuentes":{}}' > data/promos.json
+          fi
+
+      - name: Leer los bancos
+        if: env.LEER == 'true'
+        continue-on-error: true
+        run: node src/actualizar.js --log actualizar.log
+
+      - name: Guardar los datos en la rama datos
+        if: env.LEER == 'true'
+        run: |
+          tmp=$(mktemp -d)
+          gzip -9 -c data/promos.json > "$tmp/promos.json.gz"
+          [ -f data/modo-vistos.json ] && cp data/modo-vistos.json "$tmp/"
+          [ -f actualizar.log ] && cp actualizar.log "$tmp/"
+          cd "$tmp"
+          git init -q -b datos
+          git add .
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Datos del $(date -u +%F)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" datos
+
+      - name: Armar la web
+        run: node scripts/construir-web.js
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: sitio
+      - id: publicar
+        uses: actions/deploy-pages@v4

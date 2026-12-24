@@ -4,3 +4,4 @@ data/*.json
 *.log
 data/*.lock
 data/*.tmp
+sitio/
