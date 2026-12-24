@@ -17,6 +17,10 @@ on:
         description: 'Leer solo estas fuentes, separadas por espacio (vacío = todas)'
         type: string
         default: ''
+      locales:
+        description: 'Cuántas marcas leer para los locales adheridos'
+        type: string
+        default: '400'
   push:
     branches: [main]       # al cambiar el código se republica la web (sin leer los bancos)
 
@@ -56,6 +60,7 @@ jobs:
             git show origin/datos:promos.json.gz | gunzip > data/promos.json
             git show origin/datos:modo-vistos.json > data/modo-vistos.json 2>/dev/null || rm -f data/modo-vistos.json
             git show origin/datos:ofertas.json > data/ofertas.json 2>/dev/null || rm -f data/ofertas.json
+            git show origin/datos:locales.json.gz 2>/dev/null | gunzip > data/locales.json 2>/dev/null || rm -f data/locales.json
             git archive origin/datos logos 2>/dev/null | tar -x -C data || true
             git archive origin/datos fotos 2>/dev/null | tar -x -C data || true
             node -e 'const d=require("./data/promos.json");console.log(d.promos.length+" promos de ayer")'
@@ -79,6 +84,13 @@ jobs:
           FUENTES: ${{ inputs.fuentes }}
         run: node src/actualizar.js $FUENTES --log actualizar.log
 
+      - name: Leer los locales adheridos
+        if: env.LEER == 'true'
+        continue-on-error: true
+        env:
+          MAX: ${{ inputs.locales || '400' }}
+        run: node src/locales.js --max "$MAX"
+
       - name: Bajar los logos que falten
         continue-on-error: true
         run: node src/logos.js
@@ -90,6 +102,7 @@ jobs:
           gzip -9 -c data/promos.json > "$tmp/promos.json.gz"
           [ -f data/modo-vistos.json ] && cp data/modo-vistos.json "$tmp/"
           [ -f data/ofertas.json ] && cp data/ofertas.json "$tmp/"
+          [ -s data/locales.json ] && gzip -9 -c data/locales.json > "$tmp/locales.json.gz"
           [ -d data/logos ] && cp -r data/logos "$tmp/"
           [ -d data/fotos ] && cp -r data/fotos "$tmp/"
           [ -f actualizar.log ] && cp actualizar.log "$tmp/"

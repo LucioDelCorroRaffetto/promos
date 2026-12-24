@@ -14,6 +14,7 @@
   <link rel="apple-touch-icon" href="icono.svg">
   <link rel="stylesheet" href="estilos.css">
   <link rel="modulepreload" href="cuenta.js">
+  <link rel="modulepreload" href="chat.js">
   <link rel="modulepreload" href="marcas.js">
   <link rel="modulepreload" href="destinos.js">
   <link rel="modulepreload" href="destinos-creditos.js">
@@ -84,6 +85,23 @@
       <div id="fuentes"></div>
     </details>
   </footer>
+
+  <button type="button" id="abrirAsistente" class="globo" aria-haspopup="dialog" hidden><span data-ico="chispa"></span>Preguntame</button>
+  <dialog id="asistente" class="asistente" aria-labelledby="asistenteTitulo">
+    <header>
+      <span class="asistente-ico" data-ico="chispa"></span>
+      <h2 id="asistenteTitulo">Asistente</h2>
+      <button type="button" id="asistenteNueva" class="enlace" hidden>Nueva charla</button>
+      <button type="button" id="asistenteCerrar" class="cerrar" aria-label="Cerrar" data-ico="cerrar"></button>
+    </header>
+    <div id="charla" class="charla" role="log" aria-live="polite" tabindex="0" aria-label="Conversación"></div>
+    <form id="asistenteForm" autocomplete="off">
+      <label for="pregunta" class="oculto">Tu pregunta</label>
+      <input id="pregunta" type="text" maxlength="300" placeholder="¿Qué querés comprar?" enterkeyhint="send">
+      <button type="submit" id="enviar" class="enviar" aria-label="Enviar" data-ico="enviar"></button>
+    </form>
+    <p class="asistente-nota">Responde en tu dispositivo: lo que escribís no se manda a ningún lado.</p>
+  </dialog>
 
   <dialog id="detalle" class="dialogo detalle" aria-labelledby="detalleTitulo"><div id="detalleCuerpo"></div></dialog>
   <div id="aviso" class="tostada" role="status"></div>

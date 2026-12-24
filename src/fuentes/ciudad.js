@@ -141,6 +141,14 @@ export function convertir(x, rubros = new Map()) {
   };
 }
 
+/** Direcciones donde vale, si el banco las publica: [dirección, localidad, provincia, lat, lon]. */
+export function leerLocales(d) {
+  return (d?.sucursales_cercanas ?? []).filter((s) => s?.direccion).slice(0, 300).map((s) => {
+    const ok = Number(s.latitud) && Number(s.longitud);
+    return [String(s.direccion).replace(/, Argentina\.?$/, '').replace(/\s+/g, ' ').trim(), '', '', ok ? Number(s.latitud) : null, ok ? Number(s.longitud) : null];
+  });
+}
+
 /** Completa con el detalle (POST /beneficios/<id>): vigencia y nombre de rubro. */
 export function aplicarDetalle(p, d) {
   const b = d?.beneficio ?? {};
@@ -150,7 +158,7 @@ export function aplicarDetalle(p, d) {
     rubro: b.nombreRubro && pistaRubro(b.nombreRubro) ? inferirRubro(pistaRubro(b.nombreRubro), p.comercio, p.condiciones) : p.rubro,
     desde: fecha(b.fechaDesde) ?? p.desde,
     hasta: fecha(b.fechaHasta) ?? p.hasta,
-    meta: { ...p.meta, detalle: true, detalleEl: new Date().toISOString().slice(0, 10) },
+    meta: { ...p.meta, locales: leerLocales(d), detalle: true, detalleEl: new Date().toISOString().slice(0, 10) },
   };
 }
 
@@ -180,7 +188,7 @@ export async function leer({ anteriores = new Map(), maxDetalles = 300, maxPagin
     const mismoListado = vieja?.meta?.detalle && vieja.meta.listaHuella === p.meta.listaHuella;
     const fechaDetalle = vieja?.meta?.detalleEl ?? vieja?.creadaEl?.slice(0, 10);
     const reusable = mismoListado ? (({ verificadaEl, creadaEl, huella, ...resto }) => resto)(vieja) : null;
-    const pedir = !mismoListado || !detalleReciente(fechaDetalle);
+    const pedir = !mismoListado || !detalleReciente(fechaDetalle) || !vieja.meta.locales; // las leídas antes de guardar locales se repasan
     return { x, p, reusable, pedir, prioridad: mismoListado ? 1 : 0 };
   });
 

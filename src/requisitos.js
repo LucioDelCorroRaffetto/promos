@@ -7,7 +7,12 @@ const SEGMENTOS = [['eminent', 'Eminent'], ['identite', 'Identité'], ['selecta'
 const NOMBRES = SEGMENTOS.map(([k]) => k).join('|');
 const RE_SEGMENTO = new RegExp(`(?:exclusiv\\w*|solo (?:para|con)|valida con tus tarjetas)[^.!]{0,70}\\b(?:${NOMBRES})\\b[^.!]{0,60}`);
 
+// "Pagando …, eligiendo tus Tarjetas Éminent.": si es la única que nombra, es solo para esas.
+const RE_ELIGIENDO = new RegExp(`eligiendo tus? tarjetas? (${NOMBRES})\\s*(?:\\.|$)`);
+
 function segmento(t) {
+  const unica = RE_ELIGIENDO.exec(t);
+  if (unica) return `Solo clientes o tarjetas ${SEGMENTOS.find(([k]) => k === unica[1])[1]}`;
   const m = RE_SEGMENTO.exec(t);
   // "Clásica, Gold y Platinum" no es una restricción: entran todas.
   if (!m || /clasic|internacional|todas las tarjetas/.test(m[0])) return null;

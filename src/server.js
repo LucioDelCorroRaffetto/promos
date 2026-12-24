@@ -51,7 +51,7 @@ function opciones(u) {
 // (Mandarin no es un navegador: le pega igual por HTTP.)
 const CABECERAS = {
   'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer',
-  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(self)',
 };
 
 function json(res, cuerpo, status = 200) {

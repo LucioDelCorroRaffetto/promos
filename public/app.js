@@ -2,6 +2,7 @@
 import { crearCuenta } from './cuenta.js';
 import { icono, tapaDe, marcaDe, rubroDeOferta } from './marcas.js';
 import { destinoDe } from './destinos.js';
+import { crearChat } from './chat.js';
 
 const $ = (id) => document.getElementById(id);
 const CLAVE = 'promos.misBancos';
@@ -67,10 +68,16 @@ let ultimoEnvio = 0;
 const enEspera = new Map();
 let todas = null; // solo para navegadores viejos, sin segundo plano
 const cargarTodo = () => (todas ??= fetch('datos/promos.json').then((r) => r.json()).then((d) => d.promos).catch((e) => { todas = null; throw e; }));
+let asistenteLento = null;
 async function sinTrabajador(tarea, dato) {
-  if (tarea === 'soltar') { todas = null; return null; }
+  if (tarea === 'soltar') { todas = null; asistenteLento = null; return null; }
   if (tarea === 'preparar') return null;
   const promos = await cargarTodo();
+  if (tarea === 'preguntar') {
+    const json = (ruta) => fetch(ruta).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
+    asistenteLento ??= (await import('./js/asistente.js')).crearAsistente(promos, await json('datos/zonas.json').catch(() => []));
+    return asistenteLento.responder(dato.texto, dato.ctx, { ...dato.op, traerLocales: (a) => json(`datos/locales/${encodeURIComponent(a)}.json`) });
+  }
   if (tarea === 'letraChica') return promos.find((p) => p.id === dato)?.condiciones ?? null;
   return (await import('./js/consulta.js')).buscar(promos, dato);
 }
@@ -153,6 +160,9 @@ async function iniciar() {
     $('dialogoBancos').showModal();
   };
   prepararPerfil();
+  if (estatico) $('abrirAsistente').hidden = false;
+  $('dialogoBancos').addEventListener('close', () => chat.cambiaronBancos([...misBancos].map((b) => entidades.find((e) => e.id === b)?.nombre).filter(Boolean)));
+  abrirPerfil = abrir;
   pintarCuenta({ nombre: null });
   $('irInicio').addEventListener('click', (ev) => { ev.preventDefault(); textos.bancos = ''; $('q').value = ''; $('limpiar').hidden = true; rubroElegido = ''; pintarRubros(); cambiarVista('bancos', true); scrollTo(0, 0); });
   $('cuentaEntrar').addEventListener('click', cuenta.entrar);
@@ -181,7 +191,7 @@ async function iniciar() {
     try { pintarFuentes(await catalogos()); } catch { /* sin red: quedan los que estaban */ }
     await traerOfertas();
     if (enHoy) $('fecha').value = dia;
-    if ($('detalle').open || $('dialogoBancos').open) return;
+    if ($('detalle').open || $('dialogoBancos').open || $('asistente').open) return;
     elegirDia($('fecha').value === dia ? $('diaHoy') : $('fecha').value === fechaLocal(1) ? $('diaManana') : null);
     if (vista === 'ofertas') pintarOfertas();
   });
@@ -537,7 +547,7 @@ function tapa(comercio, rubro, extra = '', logo = '') {
 const beneficio = (x) => (x.descuentoPct === 100 ? 'Gratis' : x.descuentoPct ? `${x.descuentoPct}% off` : x.cuotas ? `${x.cuotas} cuotas` : 'Promo');
 const detalleBeneficio = (x) => (x.descuentoPct ? (x.cuotas ? `+ ${x.cuotas} cuotas` : '') : x.cuotas ? 'sin interés' : '');
 const textoDias = (x) => (!x.dias?.length ? 'Todos los días' : x.dias.join() === '1,2,3,4,5' ? 'Lun a Vie' : x.dias.map((d) => DIAS_CORTOS[d - 1]).join(' · '));
-const textoTope = (x) => (x.tope?.monto ? `Tope ${pesos(x.tope.monto)}${x.tope.frecuencia ? ` ${x.tope.frecuencia.toLowerCase()}` : ''}` : '');
+const textoTope = (x) => (x.tope?.monto ? `Tope ${pesos(x.tope.monto)}${x.tope.frecuencia && !/^(?:por )?client/i.test(x.tope.frecuencia) ? ` ${x.tope.frecuencia.toLowerCase()}` : ''}` : '');
 const sello = (id, nombre) => `<span class="sello" style="--c:${COLORES[id] ?? '#475569'}">${esc(nombre)}</span>`;
 function estadoPromo(x) {
   if (x.loTengo === false) return ['no', 'No lo tenés'];
@@ -662,6 +672,7 @@ async function abrirDetalle(id) {
        <p class="titulo-promo">${esc(x.titulo)}</p>
        <ul class="datos">${dato('calendario', textoDias(x))}${dato('billete', textoTope(x) || 'Sin tope informado')}${dato('reloj', vigencia)}${dato('tarjeta', medios && `Pagando con ${medios}`)}</ul>
        ${bloquePide(x)}
+       ${estatico && x.locales ? `<button type="button" class="boton-secundario ver-locales" data-locales>${icono('lugar')}Ver ${x.locales.n === 1 ? 'el local adherido' : `los ${x.locales.n.toLocaleString('es-AR')} locales adheridos`}</button>` : ''}
        <p class="nota-ficha">Antes de pagar, fijate que te aparezca en la app de tu banco: a veces la habilitan solo a algunos clientes.</p>
        <p class="condiciones" id="letraChica">${esc(x.condiciones ?? '')}</p>`;
   $('detalle').dataset.id = id;
@@ -677,6 +688,22 @@ async function abrirDetalle(id) {
     if (letra && $('detalle').dataset.id === id && $('letraChica')) { x.condiciones = letra; $('letraChica').textContent = letra; }
   }
 }
+
+// ---------- Asistente ----------
+let abrirPerfil = () => {};
+const chat = crearChat({
+  preguntar: (texto, ctx, ubicacion) => enFondo('preguntar', { texto, ctx, op: { hoy: fechaLocal(), bancos: [...misBancos], ubicacion } }),
+  esc, icono, urlSegura,
+  elegirBancos: () => abrirPerfil(),
+  fichas: (lista) => lista.map((x) => {
+    items.set(x.id, x);
+    const cuando = x.usarEl && x.usarEl !== fechaLocal() ? (x.usarEl === fechaLocal(1) ? 'Mañana' : `${DIAS_CORTOS[diaSemana(x.usarEl) - 1]} ${fechaCorta(x.usarEl)}`) : textoDias(x);
+    return `<li><button type="button" class="ficha-chat" data-ficha="${esc(x.id)}">${tapa(x.comercio, x.rubro, '', x.logo)}
+      <span><b>${esc(beneficio(x))} <small>${esc(detalleBeneficio(x))}</small></b><span class="donde">${esc(x.comercio)}</span>
+      ${sello(x.entidad, x.entidadNombre)}<span class="pie">${esc([cuando, textoTope(x)].filter(Boolean).join(' · '))}</span>${avisosTarjeta(x)}</span></button></li>`;
+  }).join(''),
+});
+
 async function compartir(x) {
   const texto = x.canal ? sinEmojis(x.titulo) : `${beneficio(x)} ${detalleBeneficio(x)} en ${x.comercio} con ${x.entidadNombre} (${textoDias(x)})`.replace(/ {2,}/g, ' ');
   const url = x.url || x.post;
@@ -688,10 +715,13 @@ async function compartir(x) {
 $('detalle').addEventListener('click', (ev) => {
   const x = items.get($('detalle').dataset.id);
   if (ev.target === $('detalle') || ev.target.closest('[data-cerrar]')) $('detalle').close();
+  else if (ev.target.closest('[data-locales]')) { $('detalle').close(); chat.preguntar(`¿Qué locales de ${x.comercio} están adheridos con ${x.entidadNombre}?`); }
   else if (ev.target.closest('[data-compartir]')) compartir(x);
-  else if (ev.target.closest('[data-comercio]')) { $('detalle').close(); $('q').value = x.comercio; $('limpiar').hidden = false; rubroElegido = ''; pintarRubros(); cambiarVista('bancos', true); scrollTo(0, 0); }
+  else if (ev.target.closest('[data-comercio]')) { $('detalle').close(); $('asistente').close(); $('q').value = x.comercio; $('limpiar').hidden = false; rubroElegido = ''; pintarRubros(); cambiarVista('bancos', true); scrollTo(0, 0); }
 });
 document.addEventListener('click', (ev) => {
+  const ficha = ev.target.closest('[data-ficha]');
+  if (ficha) return abrirDetalle(ficha.dataset.ficha);
   const li = ev.target.closest('.tarjeta[data-id]');
   if (li && ev.target.closest('.guardar')) return alternarGuardada(li.dataset.id);
   if (li && ev.target.closest('.abrir')) return abrirDetalle(li.dataset.id);

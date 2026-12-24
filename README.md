@@ -160,6 +160,16 @@ Para sumar un canal: agregarlo a `CANALES` en `src/ofertas.js`. Los grupos priva
   Windows puede preguntar si permite el acceso en la red privada: aceptá solo "Redes privadas".
 - Para usarla fuera de casa hay que publicarla en un hosting gratis (ver PLAN.md).
 
+## Asistente
+
+El botón "Preguntame" abre un chat que entiende preguntas como "quiero comer un mac", "súper para el
+sábado si gasto 50 mil" o "¿qué locales hay en Belgrano?". No es un modelo de IA: es un programa
+(`src/asistente.js`) que corre en el navegador, así que no hay clave, ni costo, ni se manda lo que se
+escribe. El link al banco aparece solo si lo piden o si no hay otra forma de saber los locales.
+
+Los locales adheridos los publican Galicia (por marca) y Banco Ciudad (por promo). Los lee
+`src/locales.js`, de a 400 marcas por día, y las repasa cada 30 días.
+
 ## API (para Mandarin u otros)
 
 ```
@@ -180,6 +190,8 @@ src/
   sincronizar.js                agrega / corrige / borra
   actualizar.js                 corre las fuentes y guarda data/promos.json
   consulta.js                   buscador (tolera "macdonalds"), hoy/otro día, lo tengo
+  asistente.js                  contesta el chat (corre en el navegador)
+  locales.js                    locales adheridos que publican los bancos
   server.js                     web + API
 public/                         la web (HTML/CSS/JS sin frameworks)
 test/                           npm test

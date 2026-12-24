@@ -99,7 +99,7 @@ function candidatos(promos, { q, fecha, mios, rubro, soloHoy, soloMios }, tipeo)
  */
 /** Los bancos publican la misma promo varias veces: esta clave junta las que se verían iguales. */
 const claves = new WeakMap();
-function claveVisible(p) {
+export function claveVisible(p) {
   let k = claves.get(p);
   if (!k) claves.set(p, k = JSON.stringify([p.entidad, p.comercio?.toLowerCase(), p.descuentoPct, p.cuotas, p.tope, p.dias, p.medios, p.hasta, p.meta?.bancos, p.requisitos?.map((r) => r.texto)]));
   return k;

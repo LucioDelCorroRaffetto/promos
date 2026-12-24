@@ -33,6 +33,8 @@ oficial, fuente, `verificadaEl`, `creadaEl` y una huella para detectar cambios.
 - [x] API `/api/consulta` con respuesta en una frase para Mandarin.
 - [x] Script para la tarea programada diaria.
 
+- Asistente de chat local, con locales adheridos de Galicia y Banco Ciudad. MODO queda afuera: su robots.txt no permite `/api/`.
+
 ## Próximos pasos (en orden sugerido)
 
 1. **Más fuentes.** Brubank, Cuenta DNI comercios,
