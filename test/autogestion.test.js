@@ -37,3 +37,15 @@ test('galicia: el detalle se vuelve a pedir a los 30 días', () => {
   assert.equal(detalleReciente('2026-11-20', hoy), false);
   assert.equal(detalleReciente(undefined, hoy), false);
 });
+
+test('lo tengo: MODO por banco nombrado o cualquier banco', async () => {
+  const { loTengo } = await import('../src/consulta.js');
+  const mios = new Set(['galicia']);
+  assert.equal(loTengo({ entidad: 'galicia' }, mios), true);
+  assert.equal(loTengo({ entidad: 'bbva' }, mios), false);
+  assert.equal(loTengo({ entidad: 'modo', meta: { bancos: ['macro'] } }, mios), false);
+  assert.equal(loTengo({ entidad: 'modo', meta: { bancos: ['galicia', 'macro'] } }, mios), true);
+  assert.equal(loTengo({ entidad: 'modo', meta: { bancos: [] } }, mios), true);
+  assert.equal(loTengo({ entidad: 'modo' }, new Set(['binance'])), false);
+  assert.equal(loTengo({ entidad: 'x' }, new Set()), null);
+});

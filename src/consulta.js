@@ -2,6 +2,22 @@
 import { normalizar, compacto, distancia, hoyAR, diaSemana, textoDias, DIAS_LARGOS } from './texto.js';
 import { ENTIDADES, RUBROS } from './modelo.js';
 
+const BANCOS = new Set(ENTIDADES.filter((e) => e.tipo === 'banco').map((e) => e.id));
+
+/**
+ * ¿Tenés esta promo? Por entidad; las de MODO se pagan desde la app de cada banco: las tenés si
+ * marcaste MODO, o si tenés alguno de los bancos que nombra, o (si no nombra ninguno) cualquier banco.
+ */
+export function loTengo(p, mios) {
+  if (!mios.size) return null;
+  if (mios.has(p.entidad)) return true;
+  if (p.entidad === 'modo') {
+    const bancos = p.meta?.bancos ?? [];
+    return bancos.length ? bancos.some((b) => mios.has(b)) : [...mios].some((id) => BANCOS.has(id));
+  }
+  return false;
+}
+
 const nombreEntidad = (id) => ENTIDADES.find((e) => e.id === id)?.nombre ?? id;
 const nombreRubro = (id) => RUBROS.find((r) => r.id === id)?.nombre ?? id;
 
@@ -56,10 +72,10 @@ export function buscar(promos, { q = '', fecha = hoyAR(), bancos = [], rubro, so
     const pts = puntaje(p, q);
     if (!pts) continue;
     const est = estado(p, fecha);
-    const loTengo = mios.size ? mios.has(p.entidad) : null;
+    const tengo = loTengo(p, mios);
     if (soloHoy && !est.hoy) continue;
-    if (soloMios && loTengo === false) continue;
-    res.push({ ...p, meta: undefined, entidadNombre: nombreEntidad(p.entidad), rubroNombre: nombreRubro(p.rubro), estado: est, loTengo, _pts: pts });
+    if (soloMios && tengo === false) continue;
+    res.push({ ...p, meta: undefined, entidadNombre: nombreEntidad(p.entidad), rubroNombre: nombreRubro(p.rubro), estado: est, loTengo: tengo, _pts: pts });
   }
   // Si el nombre aparece tal cual, descartamos las coincidencias por error de tipeo (45-50).
   if (res.some((r) => r._pts >= 60)) for (let i = res.length - 1; i >= 0; i--) if (res[i]._pts === 45 || res[i]._pts === 50) res.splice(i, 1);

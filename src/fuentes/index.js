@@ -4,5 +4,11 @@ import * as galicia from './galicia.js';
 import * as santander from './santander.js';
 import * as provincia from './provincia.js';
 import * as nacion from './nacion.js';
+import * as macro from './macro.js';
+import * as supervielle from './supervielle.js';
+import * as ciudad from './ciudad.js';
+import * as comafi from './comafi.js';
+import * as patagonia from './patagonia.js';
+import * as modo from './modo.js';
 
-export const FUENTES = { bbva, galicia, santander, provincia, nacion };
+export const FUENTES = { bbva, galicia, santander, provincia, nacion, macro, supervielle, ciudad, comafi, patagonia, modo };
