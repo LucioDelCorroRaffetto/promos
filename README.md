@@ -9,7 +9,7 @@ Sin dependencias: solo Node 20+. No hay que instalar nada (`npm install` no hace
 ## Usarla
 
 ```powershell
-npm run actualizar     # lee las páginas oficiales de los bancos (~45 min la primera vez)
+npm run actualizar     # lee las páginas oficiales de los bancos (~1 h 45 min)
 npm start              # abre la web en http://127.0.0.1:4321
 ```
 
@@ -78,10 +78,24 @@ cada banco, sin login, identificándose con un User-Agent propio y con pausas:
 | Santander | `www.santander.com.ar/bff-benefits/brands` y `/brands/<id>` | 1 s | ~1000 marcas, 1 pedido por marca (~20 min). Id = `santander:<publicación>-<marca>` porque una misma promo se repite en muchos comercios. |
 | Banco Provincia | página `cuentadni/contenidos/cdniBeneficios/` + `/cuentadni/Home/GetBeneficioData2` | 1 s | Solo Cuenta DNI (~25 promos). Fechas sacadas del legal. |
 | Banco Nación | catálogo del backend que usa el buscador de Semana Nación (`backend.activx.production.digiventures.la/api/promotions?bank=bna-semananacion`) | 1 pedido (~40 MB) | ~420 promos vigentes. Ese host no tiene robots.txt; semananacion.com.ar prohíbe su propio `/api` pero no este host. Se decidió usarlo. Si falla, lee la portada (~30). |
+| Macro | API de promos que usa su buscador (`rewards-handler.playdigital.com.ar/slots`, filtrada por el banco) | — | ~2800 promos en 1 pedido. |
+| Supervielle | catálogo embebido en `supervielle.com.ar/personas/beneficios` | — | ~300 promos en 1 pedido. Sin url por promo. |
+| Banco Ciudad | API del buscador `beneficios_rest/beneficios/busqueda` (POST) | 1 s | ~1150; el detalle (vigencia) se completa de a 300 por día. |
+| Comafi | plataforma `promocionescomafi.com` (`/json/apps/benefits.aspx`) | 1 s | ~200; tope desde la página de cada promo. |
+| Banco Patagonia | tienda de beneficios `ahorrosybeneficios.bancopatagonia.com.ar` (HTML) | 1,5 s | ~210; % por segmento, se guarda el máximo. |
+| MODO | sitemap y páginas públicas de `modo.com.ar/promos` (sin `/api/`) | 1 s | 1000 páginas por día; recuerda los slugs vencidos en `data/modo-vistos.json`. La primera vuelta completa lleva ~1 mes. |
+| Naranja X | API pública de promociones (`public-promotions.apinaranja.com`) | 1 s | ~42 mil planes (cada plan de cuotas es una promo), ~21 min. |
+| Ualá | `__NEXT_DATA__` de `uala.com.ar/promociones` | — | ~10 promos. |
+| Prex | `__NEXT_DATA__` de `prexcard.com.ar/promociones` + página de cada promo | 1 s | ~13 promos. |
 
 Se respeta `robots.txt`: por ejemplo MODO prohíbe `/api/`, así que no se usa. La excepción
 consciente es el catálogo de Nación (ver la tabla).
 Una vez por día alcanza: las promos cambian por semana o por mes.
+
+**No se pudieron sumar** (sin fuente pública usable): Mercado Pago (solo con login en la app),
+ICBC (su sitio de beneficios no responde), Credicoop (pide token de sesión), Hipotecario (sin datos
+estructurados), Personal Pay (redirige a personal.com.ar: falta decidir si se lee) y Binance (no
+publica sus promos y bloquea lectores automáticos).
 
 ## API (para Mandarin u otros)
 

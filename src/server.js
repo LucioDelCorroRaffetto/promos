@@ -52,7 +52,9 @@ const servidor = createServer(async (req, res) => {
     if (u.pathname === '/api/promos') return json(res, buscar((await datos()).promos, opciones(u)));
     if (u.pathname === '/api/consulta') {
       const op = opciones(u);
-      return json(res, { texto: resumen((await datos()).promos, op), ...buscar((await datos()).promos, { ...op, limite: 5 }) });
+      const { promos } = await datos();
+      const r = buscar(promos, { ...op, limite: 50 });
+      return json(res, { texto: resumen(promos, op, r), ...r, resultados: r.resultados.slice(0, 5) });
     }
     if (u.pathname === '/api/catalogos') {
       const d = await datos();
