@@ -325,3 +325,19 @@ test('dos montos en un mensaje: cada compra con el suyo, y después uno para tod
   assert.equal(dos.texto.match(/gastando \$20\.000/g)?.length, 2);
   assert.doesNotMatch(dos.texto, /30\.000/);
 });
+
+test('MODO de un banco puntual: lo aclara y no la pone primera si no sabe si lo tenés', async () => {
+  const m = (id, pct, bancos, x = {}) => p(id, 'modo', x.comercio ?? 'Super Uno', { rubro: 'supermercados', descuentoPct: pct, meta: { bancos }, ...x });
+  const a = crearAsistente([m(1, 100, ['ciudad']), p(2, 'macro', 'Super Dos', { rubro: 'supermercados', descuentoPct: 20 }), m(3, 15, ['macro', 'galicia', 'bbva', 'nacion'], { comercio: 'Super Tres' }), m(4, 10, [], { comercio: 'Super Cuatro' }), m(5, 40, ['macro', 'galicia'], { comercio: 'Kiosco Pepe', rubro: 'otros' }), p(6, 'bbva', 'Coto', { rubro: 'otros', descuentoPct: 5 })], []);
+  const di = async (q, bancos = []) => a.responder(q, null, { hoy: HOY, bancos });
+  const sin = await di('supermercado');
+  assert.match(sin.texto, /20%\*\* en Super Dos con Macro/);
+  assert.equal(sin.promos.find((x) => x.comercio === 'Super Uno').soloBancos, 'solo Banco Ciudad');
+  assert.equal(sin.promos.find((x) => x.comercio === 'Super Tres').soloBancos, 'solo algunos bancos');
+  assert.equal(sin.promos.find((x) => x.comercio === 'Super Cuatro').soloBancos, undefined);
+  assert.match((await di('supermercado', ['ciudad'])).texto, /gratis\*\* en Super Uno con MODO \(solo Banco Ciudad\)/);
+  assert.match((await di('supermercado con ciudad')).texto, /gratis\*\* en Super Uno con MODO \(solo Banco Ciudad\)/);
+  assert.match((await di('supermercado', ['modo', 'macro'])).texto, /Super Dos con Macro/);
+  assert.match((await di('kiosco pepe con modo')).texto, /40%\*\* \(solo Macro o Galicia\)/);
+  assert.match((await di('gasto 30 mil en kiosco pepe y 8 mil en coto')).texto, /Kiosco Pepe: .*MODO \(solo Macro o Galicia\)/i);
+});

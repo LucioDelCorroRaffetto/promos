@@ -85,6 +85,13 @@ const SIEMPRE = { provincia: ['cuenta dni', 'bapro', 'provincia net'] };
 const SIN_BANCO = 'todos';
 // Medios que no necesitan tarjeta de crédito.
 const SIN_CREDITO = /^(?:debito|maestro|dinero-en-cuenta|cuenta-dni|buepp|prepaga|qr-mercadopago)$/;
+/** Los bancos que pide una promo de MODO: "solo Banco Ciudad", "solo Macro o Galicia", "solo algunos bancos"; '' si vale con todos. */
+export function soloBancos(p) {
+  const b = p.entidad === 'modo' ? (p.meta?.bancos ?? []).filter((x) => ENTIDADES.some((e) => e.id === x)) : [];
+  return !b.length ? '' : b.length > 3 ? 'solo algunos bancos' : `solo ${b.map(nombreDe).join(', ').replace(/, ([^,]+)$/, ' o $1')}`;
+}
+const entre = (s) => (s ? ` (${s})` : '');
+const quienDe = (p) => nombreDe(p.entidad) + entre(soloBancos(p));
 const nombreDe = (id) => (id === SIN_BANCO ? 'cualquier medio de pago' : null) ?? ENTIDADES.find((e) => e.id === id)?.nombre ?? id;
 const FRASES_BANCO = ENTIDADES.filter((e) => e.id !== SIN_BANCO).flatMap((e) => {
   const nombres = ALIAS[e.id] ?? [normalizar(e.nombre).replace(/^banco (?:de |del )?/, '')];
@@ -356,12 +363,15 @@ export function crearAsistente(promos, zonas = []) {
   const ahorro = (p, monto) => (p.descuentoPct ? Math.min(monto * p.descuentoPct / 100, p.tope?.monto ?? Infinity) : 0);
   const SOLO_HOY = /\bcualquier dia\b|\bdia que (?:me )?conviene\b|\bsolo (?:es |por |para )?hoy\b|\btodos los dias\b|\b(?:todo|solo) el (?:finde|fin de semana|mes)\b|\bque dias?\b|\bcual es el (?:mejor )?dia\b/;
   const RESTRICTIVOS = new Set(['nuevos', 'sueldo', 'jubilados', 'segmento']);
+  let bancosDichos = new Set(); // los bancos que nombró o marcó, en la búsqueda en curso
   function puntos(x, ctx, unico, conFama = !unico) {
     const { p } = x;
+    // MODO de un banco que no sabemos si tiene: nunca antes que una que seguro puede usar.
+    const ajeno = soloBancos(p) && !p.meta.bancos.some((b) => bancosDichos.has(b)) ? 200 : 0;
     const limita = p.requisitos?.some((r) => RESTRICTIVOS.has(r.tipo)) ? 30 : 0;
     const generico = /^(?:comercios?|locales|tiendas?|supermercados?|consulta)\b.*adherid|^consult|que acepten/i.test(p.comercio) ? 25 : 0;
     const base = ctx.monto ? ahorro(p, ctx.monto) / ctx.monto * 100 : p.descuentoPct ? Math.min(p.descuentoPct, 60) : Math.min((p.cuotas ?? 0), 24) / 2;
-    return base - limita - generico + (conFama ? Math.min(fama(p), 10) * 4 : 0) - (!p.descuentoPct && !p.cuotas ? 5 : 0);
+    return base - ajeno - limita - generico + (conFama ? Math.min(fama(p), 10) * 4 : 0) - (!p.descuentoPct && !p.cuotas ? 5 : 0);
   }
 
   function elegir(ctx, op) {
@@ -387,6 +397,7 @@ export function crearAsistente(promos, zonas = []) {
     }
     // Un solo comercio: todas sus promos. Un antojo o rubro: la mejor de cada comercio.
     const unico = esMarca(ctx.tema);
+    bancosDichos = new Set([...mios, ...ctx.con]);
     for (const x of todas) x.pts = puntos(x, ctx, unico);
     todas.sort((a, b) => b.pts - a.pts);
     const variar = (l) => {
@@ -408,7 +419,7 @@ export function crearAsistente(promos, zonas = []) {
   // ---------- Contestar ----------
   const cuandoTxt = (f, hoy) => (f === hoy ? 'hoy' : f === sumarDias(hoy, 1) ? 'mañana' : `el ${DIAS_LARGOS[diaSemana(f) - 1]} ${fechaCorta(f)}`);
   const que = (p) => (p.descuentoPct === 100 ? 'gratis' : [p.descuentoPct ? `${p.descuentoPct}%` : '', p.cuotas ? `${p.cuotas} cuotas sin interés` : ''].filter(Boolean).join(' y ')) || p.titulo;
-  const mostrar = (x) => ({ ...presentar({ p: x.p, est: x.est, tengo: x.tengo }), ...(x.dia ? { usarEl: x.dia } : {}) });
+  const mostrar = (x) => ({ ...presentar({ p: x.p, est: x.est, tengo: x.tengo }), ...(x.dia ? { usarEl: x.dia } : {}), ...(soloBancos(x.p) ? { soloBancos: soloBancos(x.p) } : {}) });
   const enTema = (tema) => (!tema ? '' : esMarca(tema) ? ` en ${tema.nombre}` : ` para ${tema.nombre.toLowerCase()}`);
   const listar = (ids) => ids.map(nombreDe).join(', ').replace(/, ([^,]+)$/, ' y $1');
   const urlOk = (u) => /^https?:\/\//.test(u ?? '');
@@ -449,7 +460,7 @@ export function crearAsistente(promos, zonas = []) {
 
   const sacarFiltros = (ctx) => Object.assign(ctx, { minPct: 0, minCuotas: 0, sinTope: false, debito: false, dosPorUno: false });
   const decirFiltros = (c) => [c.dosPorUno ? ' 2x1' : '', c.minPct === 100 ? ' gratis' : c.minPct ? ` de ${c.minPct}% o más` : '', c.minCuotas ? ` en ${c.minCuotas} cuotas o más` : '', c.sinTope ? ' que no informen tope' : '', c.debito ? ' sin tarjeta de crédito' : ''].filter(Boolean).join(',');
-  const detalle = (p, op) => { const u = ultimoDia(p); const f = proxima(p, op.hoy); return `**${que(p)}** en ${p.comercio} con ${nombreDe(p.entidad)}. ${[f ? `Se usa ${cuandoTxt(f, op.hoy)}` : '', p.tope?.monto ? `tope ${pesos(p.tope.monto)}` : 'el banco no informa tope', u ? `último día: ${cuandoTxt(u, op.hoy)}` : ''].filter(Boolean).join('; ')}.`; };
+  const detalle = (p, op) => { const u = ultimoDia(p); const f = proxima(p, op.hoy); return `**${que(p)}** en ${p.comercio} con ${quienDe(p)}. ${[f ? `Se usa ${cuandoTxt(f, op.hoy)}` : '', p.tope?.monto ? `tope ${pesos(p.tope.monto)}` : 'el banco no informa tope', u ? `último día: ${cuandoTxt(u, op.hoy)}` : ''].filter(Boolean).join('; ')}.`; };
 
   /** "¿mac o burger king?": la mejor de cada uno, y cuál conviene. */
   function comparar(temas, ctx, op, { fecha, bancos, monto, sigue, minCuotas = 0 }) {
@@ -468,7 +479,7 @@ export function crearAsistente(promos, zonas = []) {
     ctx.minCuotas = minCuotas;
     const hay = temas.map((tema) => { const r = elegir(suyo(tema), op); const libre = r.todas.length ? null : elegir({ ...suyo(tema), con: [], sin: [] }, op); return { tema, x: r.hoy[0] ?? r.luego[0], ajena: r.ajenas[0] ?? libre?.hoy[0] ?? libre?.ajenas[0] }; });
     const con = hay.filter((h) => h.x).sort((a, b) => a.x.dia.localeCompare(b.x.dia) || puntos(b.x, suyo(b.tema), true) - puntos(a.x, suyo(a.tema), true));
-    const lineas = hay.map(({ tema, x, ajena }) => `${tema.nombre[0].toUpperCase()}${tema.nombre.slice(1)}: ${x ? `**${que(x.p)}**${esMarca(tema) ? '' : ` en ${x.p.comercio}`} con ${nombreDe(x.p.entidad)}, ${cuandoTxt(x.dia, op.hoy)}${suyo(tema).monto && x.p.descuentoPct ? ` (gastando ${pesos(suyo(tema).monto)}, ahorrás ${pesos(ahorro(x.p, suyo(tema).monto))}${!x.p.tope?.monto ? ' si no tiene tope' : suyo(tema).monto * x.p.descuentoPct / 100 > x.p.tope.monto ? ', llegás al tope' : ''})` : ''}` : ajena ? `nada con ${ctx.con.length ? listar(ctx.con) : 'tus bancos'}; hay ${que(ajena.p)} con ${nombreDe(ajena.p.entidad)}` : 'no encontré promos'}.`);
+    const lineas = hay.map(({ tema, x, ajena }) => `${tema.nombre[0].toUpperCase()}${tema.nombre.slice(1)}: ${x ? `**${que(x.p)}**${esMarca(tema) ? '' : ` en ${x.p.comercio}`} con ${quienDe(x.p)}, ${cuandoTxt(x.dia, op.hoy)}${suyo(tema).monto && x.p.descuentoPct ? ` (gastando ${pesos(suyo(tema).monto)}, ahorrás ${pesos(ahorro(x.p, suyo(tema).monto))}${!x.p.tope?.monto ? ' si no tiene tope' : suyo(tema).monto * x.p.descuentoPct / 100 > x.p.tope.monto ? ', llegás al tope' : ''})` : ''}` : ajena ? `nada con ${ctx.con.length ? listar(ctx.con) : 'tus bancos'}; hay ${que(ajena.p)} con ${nombreDe(ajena.p.entidad)}` : 'no encontré promos'}.`);
     const muestro = con.length ? con.map((h) => h.x) : hay.filter((h) => h.ajena).map((h) => h.ajena);
     ctx.tema = { ...(con[0] ?? hay[0]).tema }; delete ctx.tema.usado;
     if (propios) {
@@ -497,7 +508,7 @@ export function crearAsistente(promos, zonas = []) {
     if (!SOLO_HOY.test(t) && /\b(?:cual|que) (?:me )?conviene\b|\bcual (?:es (?:la )?)?mejor\b|\bcual (?:elijo|uso)\b/.test(t)) return simple(`La que más conviene es ${detalle(previas[0], op)}`, ['¿Qué locales?', '¿Hasta cuándo?', '¿Qué tope tiene?']);
     if (soloOrden) return simple(detalle(p, op), ['¿Qué locales?', '¿Hasta cuándo?', '¿Qué tope tiene?']);
     const misMedios = [...op.bancos, ...ctx.mios];
-    const quien = `**${que(p)}** en ${p.comercio} con ${nombreDe(p.entidad)}${misMedios.length && loTengo(p, new Set(misMedios)) === false ? ' (no figura entre tus bancos)' : ''}`;
+    const quien = `**${que(p)}** en ${p.comercio} con ${quienDe(p)}${misMedios.length && loTengo(p, new Set(misMedios)) === false ? ' (no figura entre tus bancos)' : ''}`;
     if (SOLO_HOY.test(t) && !preguntaPorOtro(t)) { const u = ultimoDia(p); const ds = p.dias?.length && p.dias.length < 7 ? `los ${p.dias.map((d) => DIAS_LARGOS[d - 1]).join(', ').replace(/, ([^,]+)$/, ' y $1')}` : 'todos los días'; return simple(`${quien} vale ${ds}${u ? `, hasta ${cuandoTxt(u, op.hoy)}` : ''}.`, ['¿Qué locales?', '¿Hasta cuándo?', '¿Qué tope tiene?']); }
     const enlace = p.url ? [{ texto: `Ver en la página de ${nombreDe(p.entidad)}`, url: p.url }] : [];
     const chips = ['¿Qué locales?', '¿Hasta cuándo?', '¿Qué tope tiene?'];
@@ -853,15 +864,15 @@ export function crearAsistente(promos, zonas = []) {
       const m = r.hoy[0]; const n = r.hoy.length;
       const total = n === 1 ? '1 promo' : r.unico ? `${n} promos` : `promos en ${n.toLocaleString('es-AR')} lugares`;
       const plata = plataDe(m.p);
-      intro = `${Cuando} ${misBancos.length && !ctx.con.length ? 'tenés' : 'hay'} ${total}${donde}${conBanco}. ${n === 1 ? 'Es' : r.unico || n <= POR_TANDA ? 'La que más conviene es' : 'De los lugares más conocidos, la que más conviene es'} **${que(m.p)}**${r.unico ? '' : ` en ${m.p.comercio}`}${ctx.con.length === 1 && m.p.entidad === ctx.con[0] ? '' : ` con ${nombreDe(m.p.entidad)}`}.${plata}`;
+      intro = `${Cuando} ${misBancos.length && !ctx.con.length ? 'tenés' : 'hay'} ${total}${donde}${conBanco}. ${n === 1 ? 'Es' : r.unico || n <= POR_TANDA ? 'La que más conviene es' : 'De los lugares más conocidos, la que más conviene es'} **${que(m.p)}**${r.unico ? '' : ` en ${m.p.comercio}`}${ctx.con.length === 1 && m.p.entidad === ctx.con[0] ? entre(soloBancos(m.p)) : ` con ${quienDe(m.p)}`}.${plata}`;
       if (r.aprox) intro = `No encontré promos de ${ctx.tema.nombre} en particular, pero sí del mismo rubro. ${intro.replace(donde, '')}`;
     } else if (r.luego.length) {
       grupo = r.luego;
       const m = r.luego[0];
-      intro = `${Cuando} no ${misBancos.length && !ctx.con.length ? 'tenés' : 'hay'} promos${donde}${conBanco}. La próxima es **${cuandoTxt(m.dia, op.hoy)}**: ${que(m.p)}${r.unico ? '' : ` en ${m.p.comercio}`} con ${nombreDe(m.p.entidad)}.${plataDe(m.p)}`;
+      intro = `${Cuando} no ${misBancos.length && !ctx.con.length ? 'tenés' : 'hay'} promos${donde}${conBanco}. La próxima es **${cuandoTxt(m.dia, op.hoy)}**: ${que(m.p)}${r.unico ? '' : ` en ${m.p.comercio}`} con ${quienDe(m.p)}.${plataDe(m.p)}`;
     } else if (r.ajenas.length) {
       grupo = r.ajenas;
-      intro = `Con tus bancos no hay promos${donde}${decirFiltros(ctx)}. ${Cuando} hay con otros, por ejemplo ${que(r.ajenas[0].p)} con ${nombreDe(r.ajenas[0].p.entidad)}:`;
+      intro = `Con tus bancos no hay promos${donde}${decirFiltros(ctx)}. ${Cuando} hay con otros, por ejemplo ${que(r.ajenas[0].p)} con ${quienDe(r.ajenas[0].p)}:`;
     } else {
       ctx.ids = [];
       return fin(simple(`No encontré promos vigentes${donde}. Probá con otro lugar o con lo que querés comprar.`));

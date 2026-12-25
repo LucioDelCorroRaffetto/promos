@@ -757,7 +757,7 @@ const chat = crearChat({
     const cuando = x.usarEl && x.usarEl !== fechaLocal() ? (x.usarEl === fechaLocal(1) ? 'Mañana' : `${DIAS_CORTOS[diaSemana(x.usarEl) - 1]} ${fechaCorta(x.usarEl)}`) : textoDias(x);
     return `<li><button type="button" class="ficha-chat" data-ficha="${esc(x.id)}">${tapa(x.comercio, x.rubro, '', x.logo)}
       <span><b>${esc(beneficio(x))} <small>${esc(detalleBeneficio(x))}</small></b><span class="donde">${esc(x.comercio)}</span>
-      ${sello(x.entidad, x.entidadNombre)}<span class="pie">${esc([cuando, textoTope(x)].filter(Boolean).join(' · '))}</span>${avisosTarjeta(x)}</span></button></li>`;
+      ${sello(x.entidad, x.entidadNombre)}<span class="pie">${esc([x.soloBancos?.replace(/^s/, 'S'), cuando, textoTope(x)].filter(Boolean).join(' · '))}</span>${avisosTarjeta(x)}</span></button></li>`;
   }).join(''),
 });
 
