@@ -246,3 +246,16 @@ test('un barrio dicho a medias', async () => {
   assert.equal((await a.responder('por san martin', r.ctx, { hoy: '2026-12-25' })).ctx.zona, 'General San Martin');
   assert.notEqual((await a.responder('mostaza cerca de maria', null, { hoy: '2026-12-25' })).ctx.zona, 'Villa Maria');
 });
+
+test('sexto examen: porcentaje dicho como número, clima, distancias y correcciones al pasar', async () => {
+  const h = '2026-12-25'; // viernes
+  assert.equal(leerFecha('en el super me hacen el 30 o hay tope', h), '');
+  assert.equal(leerFecha('voy el 30', h), '2026-12-30');
+  assert.equal(leerFecha('voy a cenar el 30 de diciembre', h), '2026-12-30');
+  assert.match((await charla(['pizza', 'que temperatura va a hacer el domingo en la costa?'])).texto, /clima/);
+  assert.match((await charla(['esto es una verguenza, dame el numero de atencion al cliente y chau'])).texto, /teléfonos/);
+  assert.equal((await charla(['pizza', 'mejor el jueves, o no, el sabado'])).ctx.fecha, leerFecha('el sabado', (await charla(['pizza'])).ctx.fecha));
+  assert.equal((await charla(['pizza', 'y el de los miercoles? el de hamburguesas no, ese lo busco mañana'])).ctx.tema.nombre, 'pizza');
+  assert.match((await charla(['pizza', 'si pago en 12 cuotas es el mismo precio o sube algo?'])).texto, /mismo total/);
+  assert.doesNotMatch((await charla(['pizza', 'gracias, y hay algo para jubilados?'])).texto, /^¡De nada/);
+});
