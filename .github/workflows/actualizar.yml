@@ -32,8 +32,10 @@ permissions:
   pages: write
   id-token: write
 
+# Publicar un cambio de código va por su propio carril: ni espera ni corta la lectura de los bancos (~1 h 30).
+# Solo la lectura escribe la rama "datos", así no se pisan.
 concurrency:
-  group: promos
+  group: ${{ github.event_name == 'push' && 'publicar' || 'promos' }}
   cancel-in-progress: false
 
 jobs:
@@ -45,7 +47,7 @@ jobs:
       url: ${{ steps.publicar.outputs.page_url }}
     env:
       LEER: ${{ github.event_name == 'workflow_dispatch' && !inputs.solo_publicar }}
-      SOLO_OFERTAS: ${{ github.event_name == 'push' || github.event_name == 'schedule' }}
+      SOLO_OFERTAS: ${{ github.event_name == 'schedule' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -115,7 +117,10 @@ jobs:
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" datos
 
       - name: Armar la web
-        run: node scripts/construir-web.js
+        run: |
+          # Si el código cambió mientras se leían los bancos, se publica el más nuevo.
+          git fetch -q --depth=1 origin main && git checkout -q -f FETCH_HEAD
+          node scripts/construir-web.js
 
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
