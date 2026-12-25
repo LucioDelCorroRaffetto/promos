@@ -1,10 +1,10 @@
 // Service worker: la app abre aunque no haya red (muestra la última búsqueda guardada).
-const CACHE = 'promos-v19';
+const CACHE = 'promos-v20';
 const LOGOS = 'promos-logos'; // no cambian nunca: sobreviven a las versiones de la app
 const ARCHIVOS = ['./', 'index.html', 'app.js', 'cuenta.js', 'chat.js', 'marcas.js', 'destinos.js', 'destinos-creditos.js', 'estilos.css', 'icono.svg', 'manifest.json'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -47,8 +47,9 @@ self.addEventListener('fetch', (e) => {
     })());
     return;
   }
+  // no-cache: pregunta si cambió. Si no, por 10 minutos se mezclarían archivos de dos versiones.
   e.respondWith(
-    fetch(req)
+    fetch(req, { cache: 'no-cache' })
       .then((res) => {
         if (res.ok) { const copia = res.clone(); caches.open(CACHE).then((c) => c.put(req, copia)).catch(() => {}); }
         return res;
