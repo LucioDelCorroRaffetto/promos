@@ -108,7 +108,7 @@ publica sus promos y bloquea lectores automáticos).
 
 Publicada en **https://luciodelcorroraffetto.github.io/promos/** (GitHub Pages, gratis).
 La nube se cuida sola: si GitHub se saltea la lectura de las 7:07, la hace la corrida siguiente (8:23, 9:23, 10:37 y después cada 3 horas); los horarios se
-renuevan para que no se apaguen, y si un banco falla 3 días seguidos la corrida queda en rojo (GitHub avisa por mail).
+renuevan para que no se apaguen, y si un banco falla se vuelve a leer al final de la corrida (a los 2 y a los 10 minutos). Si falla 3 días seguidos, la corrida queda en rojo (GitHub avisa por mail).
 Las condiciones (`src/requisitos.js`) y los vencimientos se calculan al armar la web, contando los días útiles.
 
 GitHub Actions (`.github/workflows/actualizar.yml`) lee los bancos todos los días a las 7:00, guarda los datos

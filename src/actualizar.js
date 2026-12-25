@@ -5,6 +5,7 @@
 //   - antes de tocar nada guarda un respaldo (data/promos.respaldo.json);
 //   - relee el archivo antes de guardar cada fuente, así no pisa cambios de otra corrida;
 //   - si una fuente trae muchas menos promos que antes, no borra (ver sincronizar.js);
+//   - si un banco falla (un corte de su página), lo vuelve a leer al final, hasta dos veces;
 //   - con --log <archivo> escribe el log ahí y lo rota cuando pasa de 1 MB.
 //
 //   npm run actualizar               -> todo (~45 min la primera vez, por las pausas)
@@ -16,6 +17,7 @@ import { FUENTES } from './fuentes/index.js';
 import { cargar, guardar, ARCHIVO } from './almacen.js';
 import { sincronizar } from './sincronizar.js';
 import { hoyAR } from './texto.js';
+import { esperar } from './fuentes/http.js';
 
 const args = process.argv.slice(2);
 const rapido = args.includes('--rapido');
@@ -53,6 +55,28 @@ function tomarCandado() {
   return true;
 }
 
+/** Espera antes de cada vuelta de reintentos: 2 minutos y después 10. */
+const ESPERAS = [2 * 60_000, 10 * 60_000];
+
+/**
+ * Lee todas las fuentes y, al final, vuelve a intentar las que fallaron.
+ * @param {(id: string, reintento: boolean) => Promise<boolean>} leer devuelve false si falló
+ * @returns {Promise<string[]>} las que siguieron fallando
+ */
+export async function leerConReintentos(ids, leer, { esperas = ESPERAS, pausa = esperar, avisar = () => {} } = {}) {
+  let fallaron = [];
+  for (const id of ids) if (!(await leer(id, false))) fallaron.push(id);
+  for (const ms of esperas) {
+    if (!fallaron.length) break;
+    avisar(`Fallaron: ${fallaron.join(', ')}. Los vuelvo a leer en ${Math.round(ms / 60_000)} min.`);
+    await pausa(ms);
+    const siguen = [];
+    for (const id of fallaron) if (!(await leer(id, true))) siguen.push(id);
+    fallaron = siguen;
+  }
+  return fallaron;
+}
+
 async function main() {
   if (!tomarCandado()) {
     log('Ya hay otra actualización corriendo; salgo sin hacer nada.');
@@ -62,10 +86,9 @@ async function main() {
     if (existsSync(ARCHIVO)) copyFileSync(ARCHIVO, RESPALDO);
     const ids = elegidas.length ? elegidas : Object.keys(FUENTES);
     log(`Actualizando ${ids.join(', ')} (${rapido ? 'modo rápido' : 'completo'}) -> ${ARCHIVO}`);
-    for (const id of ids) {
-      if (!FUENTES[id]) { log(`No conozco la fuente "${id}"`); continue; }
-      await actualizarFuente(id);
-    }
+    for (const id of ids) if (!FUENTES[id]) log(`No conozco la fuente "${id}"`);
+    const siguen = await leerConReintentos(ids.filter((id) => FUENTES[id]), actualizarFuente, { avisar: log, ...(rapido ? { esperas: [] } : {}) });
+    if (siguen.length) log(`No se pudieron leer hoy: ${siguen.join(', ')}. Quedan sus promos anteriores.`);
     const final = await cargar();
     log(`Listo. ${final.promos.length} promos en total.`);
   } finally {
@@ -73,7 +96,7 @@ async function main() {
   }
 }
 
-async function actualizarFuente(id) {
+async function actualizarFuente(id, reintento = false) {
   const ahora = new Date().toISOString();
   const previo = await cargar();
   const anteriores = new Map(previo.promos.filter((p) => p.fuente === id).map((p) => [p.id, p]));
@@ -94,7 +117,8 @@ async function actualizarFuente(id) {
   const datos = await cargar();
   const { promos, cambios } = sincronizar(datos.promos, id, leidas, { hoy: hoyAR(), ahora, completa });
   const anterior = datos.fuentes[id] ?? {};
-  const fallasSeguidas = error ? (anterior.fallasSeguidas ?? 0) + 1 : 0;
+  // Se cuentan días, no intentos: si el reintento también falla, no suma otra.
+  const fallasSeguidas = error ? (anterior.fallasSeguidas ?? 0) + (reintento ? 0 : 1) : 0;
   datos.promos = promos;
   datos.fuentes[id] = {
     ultimaLectura: ahora,
@@ -122,6 +146,7 @@ async function actualizarFuente(id) {
   if (cambios.sospechosa) log(`  ⚠ ${id}: trajo ${leidas.length} promos contra ${anteriores.size} que había. Puede que el banco haya cambiado su página: no borré nada.`);
   if (fallasSeguidas >= 3) log(`  ⚠ ${id}: falló ${fallasSeguidas} días seguidos. Seguramente cambió la página del banco y hay que arreglar src/fuentes/${id}.js.`);
   for (const c of cambios.corregidas.slice(0, 5)) log(`      corregida ${c.id}: ${c.campos.join(', ')}`);
+  return !error;
 }
 
 // Solo corre si se ejecuta directo (node src/actualizar.js), no si alguien lo importa.
