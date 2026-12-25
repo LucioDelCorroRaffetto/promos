@@ -1,7 +1,7 @@
 // Service worker: la app abre aunque no haya red (muestra la última búsqueda guardada).
-const CACHE = 'promos-v25';
+const CACHE = 'promos-v26';
 const LOGOS = 'promos-logos'; // no cambian nunca: sobreviven a las versiones de la app
-const ARCHIVOS = ['./', 'index.html', 'app.js', 'cuenta.js', 'chat.js', 'marcas.js', 'destinos.js', 'destinos-creditos.js', 'estilos.css', 'icono.svg', 'rata.svg', 'manifest.json'];
+const ARCHIVOS = ['./', 'index.html', 'app.js', 'cuenta.js', 'chat.js', 'historial.js', 'marcas.js', 'destinos.js', 'destinos-creditos.js', 'estilos.css', 'icono.svg', 'rata.svg', 'manifest.json'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));

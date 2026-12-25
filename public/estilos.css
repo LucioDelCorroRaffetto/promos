@@ -440,3 +440,19 @@ body { padding-bottom: calc(62px + env(safe-area-inset-bottom)); }
 
 /* Pantallas donde el menú ya está arriba pero no sobra lugar: la rata sola. */
 @media (min-width: 900px) and (max-width: 1040px) { .marca > span { display: none; } }
+
+/* Mis compras */
+.solapas-dos { grid-template-columns: repeat(2, 1fr); max-width: 460px; margin: 14px 0; }
+.ahorro { display: flex; align-items: center; gap: 14px; margin: 0 0 14px; padding: 14px 18px; border-radius: var(--radio); background: var(--marca-suave); }
+.ahorro p { margin: 0; font-size: 1.1rem; } .ahorro b { font-size: 1.5rem; } .ahorro small { display: block; color: var(--suave); font-size: .85rem; }
+.compras { list-style: none; margin: 0 0 14px; padding: 0; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--superficie); }
+.compras li { display: grid; grid-template-columns: minmax(0, 1fr) auto 44px; align-items: center; gap: 10px; padding: 10px 6px 10px 16px; border-top: 1px solid var(--borde); }
+.compras li:first-child { border-top: none; }
+.compras span { min-width: 0; overflow-wrap: anywhere; } .compras small { display: block; color: var(--suave); font-size: .85rem; } .compras .montos { text-align: right; white-space: nowrap; }
+.compras .quitar { display: grid; place-items: center; width: 44px; height: 44px; border: none; border-radius: 50%; background: none; color: var(--suave); cursor: pointer; }
+.compras .quitar .ico { width: 18px; height: 18px; }
+.la-use { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 6px; padding: 14px; border: 1px solid var(--borde); border-radius: var(--radio); }
+.la-use h3, .la-use .error, .la-use .boton-principal { grid-column: 1 / -1; margin: 0; }
+.la-use label { display: grid; gap: 4px; min-width: 0; font-size: .9rem; color: var(--suave); }
+.la-use input { min-width: 0; width: 100%; min-height: 46px; padding: 0 12px; border: 1px solid var(--borde); border-radius: 12px; background: var(--fondo); color: var(--texto); font: inherit; font-size: 1rem; }
+.la-use .error { color: var(--ambar); font-weight: 600; }

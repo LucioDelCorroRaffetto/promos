@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="estilos.css">
   <link rel="modulepreload" href="cuenta.js">
   <link rel="modulepreload" href="chat.js">
+  <link rel="modulepreload" href="historial.js">
   <link rel="modulepreload" href="marcas.js">
   <link rel="modulepreload" href="destinos.js">
   <link rel="modulepreload" href="destinos-creditos.js">
@@ -73,8 +74,13 @@
   </main>
 
   <main id="vistaGuardadas" hidden>
-    <h2 class="estado">Guardadas</h2>
-    <ul id="listaGuardadas" class="grilla"></ul>
+    <h2 class="oculto">Guardadas y compras</h2>
+    <div class="solapas solapas-dos" role="tablist" aria-label="Guardadas y compras">
+      <button type="button" role="tab" id="verGuardadas" aria-selected="true" aria-controls="listaGuardadas">Guardadas</button>
+      <button type="button" role="tab" id="verCompras" aria-selected="false" aria-controls="panelCompras">Mis compras</button>
+    </div>
+    <ul id="listaGuardadas" class="grilla" role="tabpanel" aria-labelledby="verGuardadas"></ul>
+    <section id="panelCompras" role="tabpanel" aria-labelledby="verCompras" hidden></section>
   </main>
 
   <footer>

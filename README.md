@@ -144,6 +144,7 @@ Para sumar un canal: agregarlo a `CANALES` en `src/ofertas.js`. Los grupos priva
 - **Cuenta opcional con Google** (Firebase, plan gratis): si entrás, el perfil se guarda también en Firestore para tenerlo en otros dispositivos. Firebase guarda además el nombre, mail y foto de la cuenta de Google. Con "Borrar mi cuenta" se elimina todo.
 - **`firestore.rules`:** cada persona accede solo a su perfil, y solo entran códigos de banco y números de día. Si se cambia el archivo hay que publicarlo en la consola de Firebase.
 - **Clave web de Firebase**: no está en el repo (secreto `FIREBASE_CONFIG`; en la PC, `firebase.local.json`), pero viaja al navegador por diseño y está limitada en Google Cloud a los dominios de la app. Para eso la web manda su dominio (`referrer: strict-origin`): con `no-referrer` el login deja de andar. En `localhost` el login no funciona.
+- **Historial de compras** (`public/historial.js`): vive solo en `localStorage` (`promos.compras`). No se sincroniza con la cuenta y `firestore.rules` tampoco lo dejaría entrar.
 - **Nunca se piden** números de tarjeta, claves ni montos.
 - **CSP:** solo se ejecuta el código del sitio y el SDK de Firebase, que se carga recién al abrir "Cuenta" en el perfil (o si ya habías entrado). No hay analytics.
 - **Links externos:** solo `http(s)`, sin avisarle al destino de dónde venís.

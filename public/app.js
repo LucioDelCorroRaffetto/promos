@@ -3,6 +3,7 @@ import { crearCuenta } from './cuenta.js';
 import { icono, tapaDe, marcaDe, rubroDeOferta } from './marcas.js';
 import { destinoDe } from './destinos.js';
 import { crearChat } from './chat.js';
+import { leerMontoGasto, nuevaCompra, recomendar, resumen, validarCompras } from './historial.js';
 
 const $ = (id) => document.getElementById(id);
 const CLAVE = 'promos.misBancos';
@@ -465,10 +466,13 @@ async function pintarPortada() {
   const verTodo = (attr) => `<button type="button" class="ver-todo" ${attr}>Ver todo${icono('derecha')}</button>`;
   const bienvenida = misBancos.size ? '' : `<section class="bienvenida"><span class="bienvenida-ico"><img class="rata" src="rata.svg" alt="" width="64" height="64"></span><div><h2>Bienvenida al Club de la Rata</h2>
     <p>Acá ser rata es un elogio. Marcá tus bancos y te mostramos solo lo que podés usar. Sin crear cuenta.</p></div><button type="button" class="boton-principal" id="bienvenidaBoton">Elegir</button></section>`;
+  // Según lo que compró y guardó. Se calcula acá: el historial no sale del dispositivo.
+  const yaEstan = new Set(r.mejores.map((x) => x.id));
+  const paraVos = recomendar([...(r.terminan ?? []), ...r.filas.flatMap((f) => f.items), ...r.mas].filter((x) => x.loTengo !== false && !yaEstan.has(x.id)), { compras, guardadas, hoy: fechaLocal() });
   const filas = r.filas.map((f) => fila(TITULO_FILA[f.rubro] ?? f.rubro, f.items, tarjeta, verTodo(`data-ir-rubro="${f.rubro}"`)));
   $('portada').innerHTML = r.mejores.length || r.mas.length
     ? (r.mejores.length ? fila(misBancos.size ? `Lo mejor para vos ${fecha === fechaLocal() ? 'hoy' : `el ${dia}`}` : `Lo mejor ${fecha === fechaLocal() ? 'de hoy' : `del ${dia}`}`, r.mejores, tarjeta) : '') +
-      bienvenida + (r.terminan?.length ? fila('Corré, rata: se terminan', r.terminan, tarjeta) : '') + filas.slice(0, 1).join('') + '<div id="filaOfertas"></div>' + filas.slice(1).join('') +
+      bienvenida + (paraVos.length >= 2 ? fila('Para vos, por lo que comprás', paraVos, tarjeta) : '') + (r.terminan?.length ? fila('Corré, rata: se terminan', r.terminan, tarjeta) : '') + filas.slice(0, 1).join('') + '<div id="filaOfertas"></div>' + filas.slice(1).join('') +
       '<section class="fila"><header><h2>Seguí hurgando</h2></header><ul class="grilla" id="mas"></ul><button id="verMasPortada" class="boton-secundario ver-mas" type="button" hidden>Ver más promos</button></section>'
     : `<ul class="grilla">${vacio(`No hay promos ${cuando.toLowerCase()}`, 'Probá con otro día.')}</ul>`;
   for (const ul of $('portada').querySelectorAll('.carril')) { animarLista(ul); ul.onscroll = () => ajustarFlecha(ul); ajustarFlecha(ul); }
@@ -646,6 +650,58 @@ function pintarGuardadas() {
     return tarjeta({ ...x, loTengo: null, estado: { hoy: empezo && dia, cuando: !empezo ? `Desde el ${fechaCorta(x.desde)}` : `Solo ${textoDias(x)}` } });
   } catch { return ''; /* una guardada rota no tapa al resto */ } }).join('') || vacio('Tu cueva está vacía', 'Tocá el corazón de una promo y guardala acá, como buena rata.', 'corazon');
 }
+
+// ---------- Mis compras (solo en este dispositivo) ----------
+const CLAVE_COMPRAS = 'promos.compras';
+let compras = validarCompras(leerGuardado(CLAVE_COMPRAS));
+const plata = (n) => `$${Number(n).toLocaleString('es-AR', { maximumFractionDigits: 0 })}`;
+function verMisCompras(si) {
+  $('listaGuardadas').hidden = si; $('panelCompras').hidden = !si;
+  $('verCompras').setAttribute('aria-selected', String(si)); $('verGuardadas').setAttribute('aria-selected', String(!si));
+  if (si) pintarCompras();
+}
+function pintarCompras() {
+  const r = resumen(compras, fechaLocal());
+  if (!compras.length) { $('panelCompras').innerHTML = `<ul class="grilla">${vacio('Todavía no anotaste compras', 'Abrí una promo y tocá “La usé”. Te mostramos cuánto ahorraste y te recomendamos promos parecidas.')}</ul>`; return; }
+  $('panelCompras').innerHTML = `<div class="ahorro"><img class="rata" src="rata.svg" alt="" width="64" height="64"><p>${r.ahorroMes ? `Este mes ahorraste <b>${plata(r.ahorroMes)}</b>` : `Este mes usaste <b>${r.delMes}</b> ${r.delMes === 1 ? 'promo' : 'promos'}`}
+      <small>${r.ahorroTotal > r.ahorroMes ? `${plata(r.ahorroTotal)} en total. ` : ''}Es un cálculo aproximado, con el tope de cada promo.</small></p></div>
+    <ul class="compras">${compras.map((c) => `<li><span><b>${esc(c.comercio)}</b><small>${esc([fechaCorta(c.fecha), c.beneficio, c.banco].filter(Boolean).join(' · '))}</small></span>
+      <span class="montos">${c.ahorro ? `<b>−${plata(c.ahorro)}</b>` : ''}${c.monto ? `<small>de ${plata(c.monto)}</small>` : ''}</span>
+      <button type="button" class="quitar" data-quitar="${esc(c.id)}" aria-label="Borrar la compra en ${esc(c.comercio)}">${icono('cerrar')}</button></li>`).join('')}</ul>
+    <p class="nota-ficha">Tus compras se guardan solo en este dispositivo: no se suben a tu cuenta ni las ve nadie más.</p>
+    <button type="button" class="enlace peligro" data-borrar-compras>Borrar todo el historial</button>`;
+}
+function guardarCompras(lista, mensaje) {
+  compras = validarCompras(lista);
+  avisar(guardar(CLAVE_COMPRAS, compras) ? mensaje : 'Tu navegador no deja guardar: se pierde al cerrar');
+}
+$('verGuardadas').addEventListener('click', () => verMisCompras(false));
+$('verCompras').addEventListener('click', () => verMisCompras(true));
+$('panelCompras').addEventListener('click', (ev) => {
+  const id = ev.target.closest('[data-quitar]')?.dataset.quitar;
+  if (id) { guardarCompras(compras.filter((c) => c.id !== id), 'Compra borrada'); pintarCompras(); }
+  else if (ev.target.closest('[data-borrar-compras]') && confirm('¿Borrar todas tus compras anotadas? No se puede deshacer.')) { guardarCompras([], 'Historial borrado'); pintarCompras(); }
+});
+/** Formulario corto dentro de la ficha: con tocar Guardar alcanza, el monto es opcional. */
+function formularioCompra() {
+  const hoy = fechaLocal();
+  return `<form class="la-use" id="laUse"><h3>¿Cuánto gastaste?</h3>
+    <label>Monto (opcional)<input name="monto" type="text" inputmode="decimal" autocomplete="off" maxlength="16" placeholder="$ 25.000"></label>
+    <label>Fecha<input name="fecha" type="date" value="${hoy}" max="${hoy}" required></label>
+    <p class="error" role="alert" hidden></p>
+    <button type="submit" class="boton-principal">Guardar compra</button></form>`;
+}
+function anotarCompra(form, x) {
+  const falla = (t) => { const e = form.querySelector('.error'); e.textContent = t; e.hidden = false; };
+  const texto = form.monto.value.trim(); const monto = texto ? leerMontoGasto(texto) : null;
+  if (texto && monto === null) return falla('Escribí solo el monto, por ejemplo 25.000.');
+  const fecha = form.fecha.value;
+  if (!fecha || fecha > fechaLocal() || fecha < '2020-01-01') return falla('Revisá la fecha: tiene que ser hoy o un día anterior.');
+  const c = nuevaCompra({ ...x, beneficio: `${beneficio(x)} ${detalleBeneficio(x)}`.trim() }, { fecha, monto });
+  guardarCompras([c, ...compras], c.ahorro ? `¡Bien ahí, rata! Ahorraste ${plata(c.ahorro)}` : 'Compra anotada');
+  $('detalle').close();
+  if (vista === 'guardadas') pintarCompras(); else if (vista === 'bancos' && !$('portada').hidden) pintarPortada();
+}
 let relojAviso;
 function avisar(t) { $('aviso').textContent = t; $('aviso').classList.add('ver'); clearTimeout(relojAviso); relojAviso = setTimeout(() => $('aviso').classList.remove('ver'), 2200); }
 
@@ -679,7 +735,7 @@ async function abrirDetalle(id) {
   $('detalleCuerpo').innerHTML = `${oferta ? (x.foto || x.logo || destino ? tapaOferta(x) : '') : tapa(x.comercio, x.rubro, '', x.logo)}<button type="button" class="cerrar" data-cerrar aria-label="Cerrar">${icono('cerrar')}</button>
     <div class="detalle-texto">${cuerpo}</div>
     <div class="acciones">${link ? `<a class="boton-principal" href="${link}" target="_blank" rel="noopener noreferrer">${oferta ? 'Ir a la oferta' : 'Ver en la página oficial'}${icono('afuera')}</a>` : ''}
-      ${oferta ? (urlSegura(x.post) ? `<a class="boton-secundario" href="${urlSegura(x.post)}" target="_blank" rel="noopener noreferrer">Ver en Telegram</a>` : '') : '<button type="button" class="boton-secundario" data-comercio>Más promos de este lugar</button>'}
+      ${oferta ? (urlSegura(x.post) ? `<a class="boton-secundario" href="${urlSegura(x.post)}" target="_blank" rel="noopener noreferrer">Ver en Telegram</a>` : '') : `<button type="button" class="boton-secundario" data-la-use>${icono('tilde')}La usé</button><button type="button" class="boton-secundario" data-comercio>Más de este lugar</button>`}
       <button type="button" class="boton-secundario" data-compartir>${icono('compartir')}Compartir</button></div>`;
   $('detalle').showModal();
   // La portada viene sin letra chica: se completa con la lista entera.
@@ -717,8 +773,13 @@ $('detalle').addEventListener('click', (ev) => {
   if (ev.target === $('detalle') || ev.target.closest('[data-cerrar]')) $('detalle').close();
   else if (ev.target.closest('[data-locales]')) { $('detalle').close(); chat.preguntar(`¿Qué locales de ${x.comercio} están adheridos con ${x.entidadNombre}?`); }
   else if (ev.target.closest('[data-compartir]')) compartir(x);
+  else if (ev.target.closest('[data-la-use]')) {
+    if (!$('laUse')) $('detalleCuerpo').querySelector('.detalle-texto').insertAdjacentHTML('beforeend', formularioCompra());
+    $('laUse').scrollIntoView({ block: 'center' }); $('laUse').monto.focus();
+  }
   else if (ev.target.closest('[data-comercio]')) { $('detalle').close(); $('asistente').close(); $('q').value = x.comercio; $('limpiar').hidden = false; rubroElegido = ''; pintarRubros(); cambiarVista('bancos', true); scrollTo(0, 0); }
 });
+$('detalle').addEventListener('submit', (ev) => { ev.preventDefault(); const x = items.get($('detalle').dataset.id); if (x) anotarCompra(ev.target, x); });
 document.addEventListener('click', (ev) => {
   const ficha = ev.target.closest('[data-ficha]');
   if (ficha) return abrirDetalle(ficha.dataset.ficha);
@@ -753,7 +814,7 @@ function cambiarVista(v, conservar = false) {
   }
   $('q').placeholder = v === 'ofertas' ? 'Buscá una oferta' : 'Buscá un comercio';
   if (otra) scrollTo(0, 0);
-  if (v === 'ofertas') mostrarOfertas(); else if (v === 'guardadas') pintarGuardadas(); else refrescar();
+  if (v === 'ofertas') mostrarOfertas(); else if (v === 'guardadas') { pintarGuardadas(); if (!$('panelCompras').hidden) pintarCompras(); } else refrescar();
 }
 
 async function mostrarOfertas() {
