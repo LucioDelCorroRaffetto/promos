@@ -226,3 +226,23 @@ test('quinto examen: banco negado, qué es el tope y lo que no sabe', async () =
   assert.match((await charla(['quien gano river o boca'])).texto, /partidos/);
   assert.match((await charla(['coto', 'vence cuando? tengo prueba de mate'])).texto, /último día|fecha de fin/);
 });
+
+test('escrito sin ñ, con faltas, con emojis y Navidad', async () => {
+  for (const [mal, bien] of [['kiero komprar sapatillas', 'zapatillas'], ['pizzaaaa', 'pizza'], ['🍔', 'hamburguesas'], ['amburgesas', 'hamburguesas']]) assert.equal((await charla([mal])).ctx.tema?.nombre, bien, mal);
+  assert.match((await charla(['quiero hacer la compra navidenia'])).ctx.tema.nombre, /navideña/);
+  assert.equal((await charla(['cumpleanios de mi novia'])).ctx.tema.nombre, 'regalos');
+  assert.equal((await charla(['regalos', 'de navidad'])).ctx.tema.nombre, 'regalos');
+  assert.match((await charla(['feliz navidad!'])).texto, /fiestas/);
+  assert.match((await charla(['sos una rata'])).texto, /elogio/);
+  assert.match((await charla(['holaaaa'])).texto, /^¡Hola!/);
+  assert.equal(leerFecha('la cena de nochebuena', '2026-12-25'), '');
+  assert.equal(leerFecha('la cena de nochebuena', '2026-12-20'), '2026-12-24');
+});
+
+test('un barrio dicho a medias', async () => {
+  const a = crearAsistente([{ id: 'x', comercio: 'Mostaza', entidad: 'galicia', rubro: 'gastronomia', titulo: '20%', descuentoPct: 20, dias: [], desde: '2026-01-01', hasta: '2027-12-31' }], ['Villa Martelli', 'General San Martin', 'Villa Maria']);
+  const r = await a.responder('mostaza por martelli', null, { hoy: '2026-12-25' });
+  assert.equal(r.ctx.zona, 'Villa Martelli');
+  assert.equal((await a.responder('por san martin', r.ctx, { hoy: '2026-12-25' })).ctx.zona, 'General San Martin');
+  assert.notEqual((await a.responder('mostaza cerca de maria', null, { hoy: '2026-12-25' })).ctx.zona, 'Villa Maria');
+});

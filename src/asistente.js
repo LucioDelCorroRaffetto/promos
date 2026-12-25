@@ -28,11 +28,11 @@ const ANTOJOS = [
   { re: /\b(?:cervezas?|cervecerias?|birras?|bar|bares|pub|tragos)\b/, nombre: 'cerveza y bares', com: /cervec|birra|\bpub\b|^antares|beer|\bbar\b/, solo: 'gastronomia', rubro: 'gastronomia' },
   { re: /\b(?:tortas?|postres?|algo dulce|facturas|panaderias?|pastelerias?)\b(?! de (?:luz|gas|agua|internet))/, nombre: 'panadería y cosas dulces', com: /pasteler|\btortas?\b|panader|postre/, solo: 'gastronomia', rubro: 'gastronomia' },
   { re: /\bvinos?\b|\bvinotecas?\b/, nombre: 'vinos', com: /\bvin[oa]|wine|bodega|vinoteca/, rubro: 'gastronomia' },
-  { re: /\b(?:comer|comida|comidas|cenar|cena|almorzar|almuerzo|restaurante?s?|resto|restos|hambre|gastronomia|algo rico|cita|aniversario|antojo)\b/, nombre: 'salir a comer', rubro: 'gastronomia' },
-  { re: /\b(?:super|supermercados?|mandados?|mayoristas?|alimentos|changuito)\b|\bcompras? del mes\b/, nombre: 'el súper', rubro: 'supermercados' },
+  { re: /\b(?:comer|comida|comidas|cenar|cena|almorzar|almuerzo|restaurante?s?|resto|restos|hambre|gastronomia|algo rico|cita|aniversario|antojo)\b/, no: /\b(?:perr|gat|mascota|cachorr)/, nombre: 'salir a comer', rubro: 'gastronomia' },
+  { re: /\b(?:super|supermercados?|mandados?|mayoristas?|alimentos|changuito|bebidas?|gaseosas?|fernet|champagne?|champan|sidras?|pan(?:es)? dulces?|turron(?:es)?|garrapinadas?|brindis|brindar|lacteos|leche|fiambres?|verduras?)\b|\bcompras? del mes\b/, nombre: 'el súper', rubro: 'supermercados' },
   { re: /\b(?:naftas?|combustible|gasoil|gnc|cargar el auto|llenar el tanque|estacion de servicio)\b/, nombre: 'nafta', rubro: 'combustible' },
   { re: /\bperfumes?\b|\bperfumerias?\b|\bmaquillaje\b|\blabial(?:es)?\b|\bcosmetic\w*/, nombre: 'perfumería y maquillaje', com: /perfum|parfum|^rouge|pigmento|juleriaque|get the look|cosmet|makeup|beauty/, rubro: 'belleza' },
-  { re: /\b(?:farmacias?|remedios?|medicamentos?|panales|ibuprofeno|salud)\b/, nombre: 'farmacia', rubro: 'farmacia' },
+  { re: /\b(?:farmacias?|remedios?|medicamentos?|panal(?:es)?|ibuprofeno|salud|protector(?:es)? solar(?:es)?|repelentes?)\b/, nombre: 'farmacia', rubro: 'farmacia' },
   { re: /\banteojos\b|\blentes\b|\bopticas?\b/, nombre: 'ópticas', com: /optic|vision/, rubro: 'farmacia' },
   { re: /\bzapatillas?\b|\bzapas\b|\bbotines\b/, nombre: 'zapatillas', com: /dexter|stock center|open sports|^moov|^nike|^adidas|^topper|^vans\b|^puma\b|^reebok|grid\b|sport|solo deportes|^fila\b/, solo: 'indumentaria', rubro: 'indumentaria' },
   { re: /\bzapatos?\b|\bzapaterias?\b|\bcalzados?\b|\bbotas\b|\bsandalias\b/, nombre: 'calzado', com: /calzad|zapat|shoes|^grimoldi|hush puppies|^viamo|^paruolo|^sarkany|^batistella/, rubro: 'indumentaria' },
@@ -41,7 +41,7 @@ const ANTOJOS = [
   { re: /\b(?:tele|teles|televisor(?:es)?|celular(?:es)?|celu|heladeras?|lavarropas|aires? acondicionados?|electrodomesticos?|electro|notebooks?|compu|computadoras?|macbooks?|ventilador(?:es)?|tecnologia|smart ?tv)\b/, nombre: 'electro y tecnología', com: /fravega|cetrogar|^naldo|musimundo|megatone|^on ?city|^samsung|^motorola|^sony|^bidcom|casa del audio|^castillo|^gadnic|newsan|^hisense|compra ?gamer|electro|^maxiconsumo electro/, rubro: 'hogar' },
   { re: /\bcolchon(?:es)?\b|\bsommiers?\b/, nombre: 'colchones', com: /colchon|sommier|simmons|cardeuse|springwall|cannon/, rubro: 'hogar' },
   { re: /\bpinturas?\b|\bpinturerias?\b/, nombre: 'pinturerías', com: /pintur|colorshop|^prestigio|^rex\b/, rubro: 'hogar' },
-  { re: /\b(?:muebles?|deco|decoracion|bazar|hogar|ferreterias?|sabanas)\b/, nombre: 'la casa', rubro: 'hogar' },
+  { re: /\b(?:arbol(?:ito)?|adornos?|luces|guirnaldas?|decoracion) (?:de |para )?(?:la )?navidad\b|\b(?:muebles?|deco|decoracion|bazar|hogar|ferreterias?|sabanas)\b/, nombre: 'la casa', rubro: 'hogar' },
   { re: /\b(?:taxis?|uber|cabify|didi|remis)\b/, nombre: 'taxis y autos por app', com: /cabify|\buber|didi|taxi|remis/, rubro: 'transporte' },
   { re: /\b(?:colectivos?|bondis?|subtes?|(?:la|tarjeta|cargar|con) sube|(?<=^)sube(?=$)|trenes|tren|transporte)\b/, nombre: 'el transporte', com: /transporte|\bsube\b|colectiv|subte|\btren/, rubro: 'transporte' },
   { re: /\b(?:cubiertas?|neumaticos?|gomeria|lubricentro|cambio de aceite|bateria del auto|repuestos)\b/, nombre: 'neumáticos y taller', com: /neumat|gomeria|pirelli|goodyear|michelin|bridgestone|lubricentro/, rubro: 'transporte' },
@@ -50,7 +50,7 @@ const ANTOJOS = [
   { re: /\bchocolates?\b|\bbombones\b/, nombre: 'chocolates', com: /chocolat|bombon/, solo: 'gastronomia', rubro: 'gastronomia' },
   { re: /\bpeajes?\b/, nombre: 'peajes', com: /peaje|telepase|autopista/, rubro: 'transporte' },
   { re: /\bhotel(?:es)?\b|\balojamientos?\b|\bhospedaje\b|\bcabanas?\b/, nombre: 'hoteles', com: /\bhotel|hosteria|\bposada\b|booking|\bcabanas\b|\bapart\b/, solo: 'viajes', rubro: 'viajes' },
-  { re: /\b(?:viajes?|viajar|vuelos?|vacaciones|pasajes?|volar|turismo|aereos?)\b/, nombre: 'viajes', com: /viaje|turismo|despegar|almundo|aerolin|hotel|assist|plataforma ?10|travel|flybondi|jetsmart|avantrip|^trip|chevallier|andesmar/, solo: 'viajes', rubro: 'viajes' },
+  { re: /\b(?:viajes?|viajar|vuelos?|vacaciones|pasajes?|volar|turismo|aereos?|playa)\b/, nombre: 'viajes', com: /viaje|turismo|despegar|almundo|aerolin|hotel|assist|plataforma ?10|travel|flybondi|jetsmart|avantrip|^trip|chevallier|andesmar/, solo: 'viajes', rubro: 'viajes' },
   { re: /\bcines?\b|\bpeliculas?\b/, nombre: 'el cine', com: /\bcine|hoyts|cinemark|cinepolis|showcase|multiplex/, rubro: 'entretenimiento' },
   { re: /\bteatros?\b|\brecital(?:es)?\b|\bentradas?\b/, nombre: 'teatro y recitales', com: /teatro|ticket|plateanet|\bentradas?\b|movistar arena/, solo: 'entretenimiento', rubro: 'entretenimiento' },
   { re: /\bgimnasios?\b|\bgym\b|\bentrenar\b/, nombre: 'gimnasios', com: /megatlon|\bgym|gimnas|sportclub|sport club|fitness|\bfiter\b|\bon ?fit\b/, rubro: 'entretenimiento' },
@@ -59,9 +59,12 @@ const ANTOJOS = [
   { re: /\blibros?\b|\blibrerias?\b|\butiles\b/, nombre: 'libros y librería', com: /librer|libro|cuspide|yenny|ateneo/, rubro: 'educacion' },
   { re: /\b(?:mascotas?|perros?|gatos?|veterinarias?|alimento balanceado)\b/, nombre: 'mascotas', rubro: 'mascotas' },
   { re: /\b(?:peluquerias?|peluquero|barberias?|spa|depilacion|belleza|unas)\b/, nombre: 'belleza', rubro: 'belleza' },
-  { re: /\bregal(?:os?|ar|arle)\b|\bdia de(?: la| el|l)? (?:madre|padre|nino|amigo)\b|\bcumple(?:anos)?\b/, nombre: 'regalos', rubro: 'shopping' },
+  { re: /\bregal(?:os?|ar|arle)\b|\bdia de(?: la| el|l)? (?:madre|padre|nino|amigo)\b|\bcumple(?:anos)?\b|\bpapa noel\b|\bamigo invisible\b/, nombre: 'regalos', rubro: 'shopping', chips: ['Juguetes', 'Perfume', 'Ropa'] },
   { re: /\bshoppings?\b/, nombre: 'shoppings', com: /shopping|\bmall\b|\bpaseo\b|galerias/, rubro: 'shopping' },
   { re: /\bfacturas? de (?:luz|gas|agua|internet)\b|\bpagar (?:la luz|el gas|servicios)\b|\binternet\b|\bservicios\b|\bstreaming\b/, nombre: 'servicios', com: /edenor|edesur|metrogas|naturgy|\baysa\b|servicio|factura|telecentro|movistar|^claro\b|^personal\b|flow\b/, rubro: 'servicios' },
+  // Al final: solo si no nombró otra cosa.
+  { re: /\bnavidad\b|\b(?:las|estas) fiestas\b/, nombre: 'la compra navideña en el súper', rubro: 'supermercados', chips: ['Regalos', 'Juguetes'] },
+  { re: /\bpara (?:mi|mis|un|una|el|la) (?:viej[oa]s?|mama|papa|madre|padre|novi[oa]|espos[oa]|marido|mujer|herman[oa]s?|hij[oa]s?|sobrin[oa]s?|abuel[oa]s?|suegr[oa]|amig[oa]s?|ti[oa]s?|cunad[oa]|ahijad[oa])\b/, nombre: 'regalos', rubro: 'shopping', chips: ['Juguetes', 'Perfume', 'Ropa'] },
 ];
 
 // Los primeros son una marca sola (se muestran todas sus promos); el resto, muchos comercios.
@@ -93,7 +96,15 @@ const VACIAS = new Set(`a al algo alguna algunas alguno algunos ahi ahora aca al
 
 // Cómo se escribe en el celular.
 const JERGA = [[/\b(?:q|k|ke)\b(?! ?\d)/g, 'que'], [/\b(?:xq|pq|porq)\b/g, 'porque'], [/\b(?:tngo|tng)\b/g, 'tengo'], [/\btmb\b/g, 'tambien'], [/\bdnd\b/g, 'donde'], [/\bpa\b/g, 'para'], [/\b(?:morfar|morfi|lastrar|papear)\b/g, 'comer'], [/\b(?:nah|naah|nop)\b/g, 'no'], [/\bfds\b/g, 'finde'], [/\b(?:dsp|dps)\b/g, 'despues'], [/\b(?:bco)\b/g, 'banco'], [/\b(?:tc)\b/g, 'tarjeta de credito'], [/\b(?:td)\b/g, 'tarjeta de debito']];
-const sinJerga = (t) => JERGA.reduce((x, [re, por]) => x.replace(re, por), t);
+// Escribir sin la tecla ñ ("anio", "ninios") y emojis que nombran lo que se busca.
+const SIN_ENIE = [[/\b(?:h?amburg|jamburg)\w*\b/g, 'hamburguesas'], [/\b(\d{1,2}) pagos\b/g, '$1 cuotas'], [/\bnavid(?!ad\b)[a-z]+\b/g, 'navidad'], [/\b(a|ni|ba|due|pequ?e|ma|compa|sue|cari|espa|monta|caba|pa|cumplea|u)ni(o|a|os|as|al|ales|ana|ero|era)\b/g, '$1n$2']];
+const EMOJIS = [[/🍕/gu, 'pizza'], [/🍔|🍟/gu, 'hamburguesa'], [/🍣/gu, 'sushi'], [/🍦|🍨|🍧/gu, 'helado'], [/☕/gu, 'cafe'], [/🍺|🍻/gu, 'cerveza'], [/🍷/gu, 'vino'], [/🥩/gu, 'asado'], [/🍽/gu, 'comer'], [/🛒/gu, 'supermercado'], [/⛽/gu, 'nafta'], [/💊/gu, 'farmacia'], [/👟/gu, 'zapatillas'], [/👕|👗|👖/gu, 'ropa'], [/🎁/gu, 'regalos'], [/🎄|🎅/gu, 'navidad'], [/🧸/gu, 'juguetes'], [/✈/gu, 'viaje'], [/🎬|🍿/gu, 'cine'], [/📱/gu, 'celular'], [/🐶|🐱|🐾/gu, 'mascotas'], [/💄/gu, 'maquillaje'], [/📚/gu, 'libros']];
+const conPalabras = (t) => EMOJIS.reduce((x, [re, por]) => x.replace(re, ` ${por} `), t);
+// Faltas de ortografía: se comparan por cómo suenan ("sapatillas", "eladera", "kiero").
+const suena = (w) => w.replace(/ch/g, '1').replace(/h/g, '').replace(/qu(?=[ei])|[kq]/g, 'k').replace(/c(?=[ei])|z/g, 's').replace(/c/g, 'k').replace(/v/g, 'b').replace(/ll/g, 'y').replace(/g(?=[ei])/g, 'j').replace(/x/g, 's').replace(/(.)\1+/g, '$1');
+const BIEN_ESCRITAS = 'quiero comprar necesito busco hacer hay hoy hola algo cerca barrio descuento descuentos promocion hamburguesa hamburguesas pizza pizzas helado helados cafe sushi empanadas asado carne carniceria cerveza cervezas bebidas vino restaurante restaurant comer cenar supermercado farmacia remedios medicamentos panales perfume maquillaje zapatillas zapatos calzado ropa vestido camisa campera remera celular celulares heladera lavarropas televisor ventilador acondicionado notebook computadora colchon muebles juguete juguetes libros libreria hotel vacaciones viaje viajes pasajes regalo regalos navidad cumpleanos gimnasio peluqueria veterinaria mascotas nafta cine teatro bicicleta anteojos chocolate manana viernes jueves miercoles sabado domingo tarjeta banco'.split(' ');
+const POR_SONIDO = new Map(BIEN_ESCRITAS.map((w) => [suena(w), w]));
+const sinJerga = (t) => [...JERGA, ...SIN_ENIE].reduce((x, [re, por]) => x.replace(re, por), t);
 
 // ---------- Leer la pregunta ----------
 const sumarDias = (iso, n) => new Date(Date.parse(`${iso}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
@@ -117,8 +128,8 @@ export function leerFecha(crudo, hoy) {
     return 'mal';
   }
   if (/\b(?:ayer|anteayer|semana pasada|mes pasado)\b/.test(t)) return 'mal';
-  const fija = /\bnochebuena\b/.test(t) ? '12-24' : /\b(?:fin de ano|noche vieja)\b/.test(t) ? '12-31' : /\bano nuevo\b/.test(t) ? '01-01' : /\b(?:dia de reyes|para reyes)\b/.test(t) ? '01-06' : '';
-  if (fija) { const a = Number(hoy.slice(0, 4)); return `${`${a}-${fija}` >= hoy ? a : a + 1}-${fija}`; }
+  const fija = /\bnochebuena\b/.test(t) ? '12-24' : /\ben navidad\b|\bdia de navidad\b/.test(t) ? '12-25' : /\b(?:fin de ano|noche vieja)\b/.test(t) ? '12-31' : /\bano nuevo\b/.test(t) ? '01-01' : /\b(?:dia de reyes|para reyes)\b/.test(t) ? '01-06' : '';
+  if (fija) { const a = Number(hoy.slice(0, 4)); const f = `${`${a}-${fija}` >= hoy ? a : a + 1}-${fija}`; return f <= sumarDias(hoy, 90) ? f : ''; }
   if (/\b(?:semana (?:que viene|proxima|siguiente)|(?:proxima|otra) semana)\b/.test(t)) return sumarDias(hoy, 8 - diaSemana(hoy));
   if (/\bpasado manana\b/.test(t)) return sumarDias(hoy, 2);
   if (/(?<!(?:la|esta|a la) )\bmanana\b/.test(t)) return sumarDias(hoy, 1);
@@ -182,6 +193,22 @@ export function crearAsistente(promos, zonas = []) {
   const fama = (p) => comercios.get(compacto(p.comercio))?.bancos.size ?? 1;
   const setZonas = new Map([...zonas, 'CABA', 'Capital', 'Capital Federal', 'Ciudad de Buenos Aires', 'Microcentro', 'Once', 'Congreso', 'Tribunales', 'Abasto', 'Barrio Norte', 'Las Cañitas', 'Núñez', 'Devoto', 'Urquiza', 'Belgrano R'].map((z) => [normalizar(z), z]));
 
+  const NOMBRES_PROPIOS = /^(?:maria|elisa|rosa|rita|angela|elena|luisa|nueva|real|union|mercedes|carmen|gloria|libertad|sol|flores|parque)$/;
+  const aMedias = new Map();
+  for (const z of setZonas.keys()) {
+    const m = /^(?:villa|general|gral|jose|presidente|ingeniero) ([a-z ]{4,})$/.exec(z)?.[1];
+    if (m && !setZonas.has(m) && !NOMBRES_PROPIOS.test(m) && !VACIAS.has(m) && !COMUNES.has(m)) aMedias.set(m, aMedias.has(m) ? '' : z);
+  }
+  /** Completa el barrio si lo dijo después de "en", "por"…, o si es toda la respuesta. */
+  const completarZona = (t, sola) => {
+    const entera = sola && aMedias.get(t);
+    return entera || t.replace(/\b((?:en|por|cerca de|zona de|zona|barrio|desde) )([a-z]+(?: [a-z]+)?)\b/g, (todo, pre, z) => {
+      if (aMedias.get(z)) return pre + aMedias.get(z);
+      const [uno, dos] = z.split(' ');
+      return aMedias.get(uno) ? `${pre}${aMedias.get(uno)}${dos ? ` ${dos}` : ''}` : todo;
+    });
+  };
+
   const temaComercio = (n, nombre) => ({ tipo: 'comercio', n, nombre });
   const temaAntojo = (a) => ({ tipo: 'antojo', i: ANTOJOS.indexOf(a), nombre: a.nombre });
   const antojoDe = (t) => ANTOJOS.find((a) => a.re.test(t) && !a.no?.test(t));
@@ -210,13 +237,25 @@ export function crearAsistente(promos, zonas = []) {
     return null;
   }
 
+  /** Corrige palabra por palabra lo que no es un comercio, un barrio ni algo que ya se entienda. */
+  const nombresSueltos = new Set([...comercios.values()].flatMap((c) => (c.bancos.size >= 3 ? c.n.split(' ') : [])));
+  function corregir(t) {
+    return t.split(' ').map((w) => {
+      const corta = w.replace(/([a-z])\1{2,}/g, '$1');
+      if (corta.length < 4 || VACIAS.has(corta) || comercios.has(corta) || nombresSueltos.has(corta) || setZonas.has(corta) || antojoDe(corta)) return corta;
+      const igual = POR_SONIDO.get(suena(corta));
+      if (igual) return igual;
+      return corta.length >= 7 ? BIEN_ESCRITAS.find((b) => b.length >= 7 && distancia(b, corta) <= 1) ?? corta : corta;
+    }).join(' ');
+  }
+
   /** "mcdonlads", "farmasity": errores de tipeo contra lo más conocido. */
   function parecido(palabras) {
     for (const [lista, extra] of [[conocidos, 0], [comercios, 1]]) for (const largo of [3, 2, 1]) for (let i = 0; i + largo <= palabras.length; i++) {
       const q = palabras.slice(i, i + largo).join('');
       if (q.length < 5 || q.length > 40) continue;
       if (extra && (largo !== palabras.length || q.length < 7)) continue; // los poco conocidos, solo si es todo lo que escribió
-      const tol = q.length >= 8 && !extra ? 2 : 1;
+      const tol = q.length >= 9 && !extra ? 2 : 1;
       let mejor = null;
       for (const [k, c] of lista) {
         if (Math.abs(k.length - q.length) > tol || k[0] !== q[0]) continue;
@@ -440,7 +479,7 @@ export function crearAsistente(promos, zonas = []) {
 
   async function responder(entrada, previo = null, opciones = {}) {
     const op = { bancos: [], ...opciones };
-    const crudo = String(entrada ?? '').slice(0, LARGO_MAX);
+    const crudo = conPalabras(String(entrada ?? '').slice(0, LARGO_MAX)).replace(/\bma(?:ni|ny)ana\b/gi, 'mañana').replace(/\b(?:por|en|cerca de|de) (?:mi (?:barrio|zona|casa)|aca cerca|aca)\b|\bpor aca\b/gi, 'cerca mio');
     const ctx = { ...nuevoCtx(), ...(previo ?? {}) };
     const fin = (r) => ({ ...r, ctx });
     if (pareceTarjeta(crudo)) return fin(simple('Eso parece un número de tarjeta o de cuenta. **No me lo pases**: no lo necesito y no lo guardé. Decime solo el nombre del banco.', ['Promos con Galicia', 'Promos con Mercado Pago']));
@@ -451,7 +490,7 @@ export function crearAsistente(promos, zonas = []) {
     limpio = limpio.replace(/\b(?:porque |pq |pero )?(?:el|los) (?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bados?|domingos?) no (?:puedo|voy|me sirve|me queda)(?: bien)?/gi, ' ');
     limpio = limpio.replace(/\b(?:pero )?no (?:de|para|es) (?:el |la )?delivery\b|\b(?:en vez|en lugar) del? [\p{L}]+/giu, ' ').replace(/\b(descuentos?|promos?|beneficios?|los|las) de (?:la )?provincia\b/gi, '$1 con banco provincia');
     if (normalizar(crudo) && !normalizar(limpio)) return fin(simple('Dale, eso no. ¿Qué buscás entonces?'));
-    let t = sinJerga(normalizar(limpio)).replace(/^(?:que onda|pero|sino|mejor|prefiero|no) (?=\w)(?!tengo|uso|mas|gracias|me|es|era|entend|sab|serv|en |hay)/, '');
+    let t = completarZona(corregir(sinJerga(normalizar(limpio))), Boolean(previo?.pidioZona)).replace(/^(?:que onda|pero|sino|mejor|prefiero|no) (?=\w)(?!tengo|uso|mas|gracias|me|es|era|entend|sab|serv|en |hay)/, '');
     if (!t) return fin(simple(/\S/.test(crudo) ? 'No te entendí. Escribime qué querés comprar o a dónde vas.' : 'Contame qué querés comprar o a dónde vas.'));
 
     // ---- Charla ----
@@ -468,7 +507,10 @@ export function crearAsistente(promos, zonas = []) {
     if (/\b(?:numero|telefono)\b.*\b(?:atencion|banco|contacto)\b|\b0800\b/.test(t)) return fin(simple('No tengo los teléfonos de los bancos. El número está al dorso de tu tarjeta y en la página oficial. No uses uno que encuentres en redes o te manden por mensaje: es una estafa común.', []));
     if (/\bboludeando\b|\b(?:respondeme|contestame)\b.*\b(?:pregunt\w+|algo)\b|\bno me (?:respondes|contestas)\b/.test(t) && !leerTema(t)) return fin(simple('Perdón. Yo solo sé de descuentos de bancos y billeteras: de otras cosas no tengo información y prefiero decírtelo antes que inventar.'));
     if (/\bferiados?\b/.test(t) && !leerFecha(crudo, op.hoy) && !leerTema(t)) return fin(simple('No tengo el calendario de feriados. Decime la fecha, por ejemplo “el 1/1”, y te muestro lo de ese día.', ['¿Y mañana?', '¿Qué hay de bueno hoy?']));
+    if (/\bno (?:anda|funciona|carga|me carga|abre|me abre)\b/.test(t) && !leerTema(t)) return fin(simple('¿Es la app o una promo? Si es la app, cerrala y volvé a abrirla. Si una promo no te la tomaron, fijate el día, el tope y si te aparece en la app del banco.', previas ? ['¿Qué condiciones tiene?', '¿Hasta cuándo?'] : SUGERENCIAS));
     if (/^(?:cancelar?|volver|reiniciar|menu|inicio|empezar (?:de nuevo|de cero|otra vez)|empecemos de nuevo|nueva (?:charla|busqueda))$/.test(t)) { Object.assign(ctx, nuevoCtx(), { mios: ctx.mios, nunca: ctx.nunca }); return fin(simple('Listo, empezamos de nuevo. ¿Qué querés comprar o a dónde vas?')); }
+    if (/\bfeli(?:z|ces) (?:navidad|fiestas|ano|reyes)\b/.test(t) && t.split(' ').length <= 5) return fin(simple('¡Felices fiestas! 🐀 ¿Te busco alguna promo?', ['Compra navideña', 'Regalos', 'Salir a comer']));
+    if (/\bratas?\b/.test(t) && !leerTema(t)) return fin(simple('¡Gracias! Acá ser rata es un elogio: es quien no regala la plata. ¿Qué querés comprar?'));
     if (/^(?:ja|je|ji){2,}\w*$/.test(t)) return fin(simple('😄 ¿Te busco alguna promo?'));
     if (/^(?:si|sip|claro|obvio|de una)$/.test(t)) return fin(simple(ctx.pidioZona ? 'Decime el barrio o la localidad, o tocá “Usar mi ubicación”.' : 'Dale. Contame qué querés comprar o a dónde vas.', ctx.pidioZona ? [{ texto: 'Usar mi ubicación', accion: 'ubicacion' }] : SUGERENCIAS));
     if (/^(?:no|nop|nah|ninguna|nada|nada mas)(?: gracias)?$/.test(t)) return fin(simple('Listo. Si necesitás otra promo, escribime.', previas ? ['¿Qué hay de bueno hoy?'] : SUGERENCIAS));
@@ -549,7 +591,7 @@ export function crearAsistente(promos, zonas = []) {
     let dicha = null;
     for (const m of sinFechas.matchAll(/\b(?:en|por|zona de|barrio de|barrio|desde|cerca de|(?:voy|vamos|salgo) (?:\w+ )?(?:a|para)) (?=[a-z])/g)) {
       const resto = sinFechas.slice(m.index + m[0].length).split(' ');
-      for (let n = Math.min(4, resto.length); n && !dicha; n--) { const z = resto.slice(0, n).join(' '); if (setZonas.has(z) && !(comercios.get(z.replace(/ /g, ''))?.bancos.size >= 3)) dicha = { z: setZonas.get(z), resto: '' , corte: [m.index, m.index + m[0].length + z.length] }; }
+      for (let n = Math.min(4, resto.length); n && !dicha; n--) { const z = resto.slice(0, n).join(' '); if (setZonas.has(z) && !(/^en /.test(m[0]) && comercios.get(z.replace(/ /g, ''))?.bancos.size >= 3)) dicha = { z: setZonas.get(z), resto: '' , corte: [m.index, m.index + m[0].length + z.length] }; }
       if (dicha) break;
     }
     if (dicha) sinFechas = `${sinFechas.slice(0, dicha.corte[0])}${sinFechas.slice(dicha.corte[1])}`.replace(/ {2,}/g, ' ').trim();
@@ -573,6 +615,7 @@ export function crearAsistente(promos, zonas = []) {
     const respuestaZona = dicha || monto || filtra ? null : ctx.pidioZona || sigue ? leerZona(sinFechas.replace(/^(?:y )?(?:(?:estoy|vivo|ando|soy) )?(?:en|por|de|cerca de) /, ''), false) : null;
     const soloZona = respuestaZona && !respuestaZona.resto.trim();
     let tema = soloZona ? null : enDia ? { ...temaComercio('dia', 'Día'), usado: 'dia' } : leerTema(sinFechas);
+    if (sigue && ctx.tema && /^la compra navide/.test(tema?.nombre ?? '') && /^(?:y )?(?:pero )?(?:de|para) (?:la )?(?:navidad|las fiestas)$/.test(t)) tema = { ...ctx.tema };
     // La zona se busca en lo que no es el comercio.
     let zona = dicha ?? (soloZona ? respuestaZona : leerZona(tema?.usado ? sinFechas.replace(tema.usado, ' ').replace(/ {2,}/g, ' ').trim() : sinFechas, Boolean(tema || ctx.tema)));
     if (descarta && (!tema || tema.nombre === ctx.tema?.nombre)) { tema = null; ctx.vistos = [ctx.foco ?? ctx.ids[0]]; }
@@ -757,6 +800,7 @@ export function crearAsistente(promos, zonas = []) {
     const chips = [];
     if (locales?.pedirZona) chips.push({ texto: 'Usar mi ubicación', accion: 'ubicacion' });
     else if (!mirarLocales && !locales && r.unico && r.todas.some((x) => x.p.locales)) chips.push('¿Qué locales?');
+    if (ctx.tema?.tipo === 'antojo' && !mirarLocales) chips.push(...(ANTOJOS[ctx.tema.i]?.chips ?? []));
     if (nuevas.length > tanda.length) chips.push('Ver más');
     if (ctx.fecha === op.hoy) chips.push('¿Y mañana?');
     if (!misBancos.length && !ctx.con.length) chips.push({ texto: 'Elegir mis bancos', accion: 'bancos' });
