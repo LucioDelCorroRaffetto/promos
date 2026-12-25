@@ -281,3 +281,12 @@ test('octavo examen: "ni pizza ni...", cuotas entre bancos, tope más alto y que
   assert.match((await charla(['pizza', 'y cual queda mas cerca de la plaza serrano?'])).texto, /distancias/);
   assert.match((await charla(['pizza', 'buscame otra opcion con mas tope'])).texto, /tope/);
 });
+
+test('en una charla larga no pierde el banco ni el día al volver a nombrar lo mismo', async () => {
+  const r = await charla(['pizza con galicia el sabado', 'yo siempre voy a la pizzeria de la esquina, no se si la pizza de ahi entra']);
+  assert.deepEqual(r.ctx.con, ['galicia']);
+  assert.equal(r.ctx.fecha, (await charla(['pizza el sabado'])).ctx.fecha);
+  assert.deepEqual((await charla(['pizza con galicia', 'y pizza con otros bancos?'])).ctx.con, []);
+  assert.ok(!(await charla(['pizza con galicia', 'pizza con santander'])).ctx.con.includes('galicia')); // manda el último banco que nombra
+  assert.deepEqual((await charla(['pizza con galicia', 'quiero un helado'])).ctx.con, []);
+});
