@@ -1,6 +1,6 @@
 {
-  "name": "Promos — la app de las ratas con orgullo",
-  "short_name": "Promos",
+  "name": "El Club de la Rata",
+  "short_name": "Club Rata",
   "description": "Descuentos de bancos y billeteras, al día. Para ratas con orgullo.",
   "lang": "es-AR",
   "start_url": "./",

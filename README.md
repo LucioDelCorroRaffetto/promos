@@ -1,4 +1,4 @@
-# Promos
+# El Club de la Rata
 
 Junta las promos y descuentos bancarios de Argentina (banco, comercio, % de descuento, tope,
 días y vigencia), las mantiene al día solas y te dice, para un comercio, **si la promo es para

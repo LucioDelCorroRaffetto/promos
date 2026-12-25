@@ -463,8 +463,8 @@ async function pintarPortada() {
   const fila = (titulo, lista, dibujar, extra = '') => `<section class="fila"><header><h2>${esc(titulo)}</h2>${extra}</header>
     <div class="riel"><ul class="carril">${lista.map(dibujar).join('')}</ul><button type="button" class="flecha" aria-label="Ver más de ${esc(titulo)}">${icono('derecha')}</button></div></section>`;
   const verTodo = (attr) => `<button type="button" class="ver-todo" ${attr}>Ver todo${icono('derecha')}</button>`;
-  const bienvenida = misBancos.size ? '' : `<section class="bienvenida"><span class="bienvenida-ico"><img class="rata" src="rata.svg" alt="" width="64" height="64"></span><div><h2>Bienvenida al club, rata</h2>
-    <p>Acá es un elogio. Marcá tus bancos y te mostramos solo lo que podés usar. Sin crear cuenta.</p></div><button type="button" class="boton-principal" id="bienvenidaBoton">Elegir</button></section>`;
+  const bienvenida = misBancos.size ? '' : `<section class="bienvenida"><span class="bienvenida-ico"><img class="rata" src="rata.svg" alt="" width="64" height="64"></span><div><h2>Bienvenida al Club de la Rata</h2>
+    <p>Acá ser rata es un elogio. Marcá tus bancos y te mostramos solo lo que podés usar. Sin crear cuenta.</p></div><button type="button" class="boton-principal" id="bienvenidaBoton">Elegir</button></section>`;
   const filas = r.filas.map((f) => fila(TITULO_FILA[f.rubro] ?? f.rubro, f.items, tarjeta, verTodo(`data-ir-rubro="${f.rubro}"`)));
   $('portada').innerHTML = r.mejores.length || r.mas.length
     ? (r.mejores.length ? fila(misBancos.size ? `Lo mejor para vos ${fecha === fechaLocal() ? 'hoy' : `el ${dia}`}` : `Lo mejor ${fecha === fechaLocal() ? 'de hoy' : `del ${dia}`}`, r.mejores, tarjeta) : '') +
@@ -708,7 +708,7 @@ async function compartir(x) {
   const texto = x.canal ? sinEmojis(x.titulo) : `${beneficio(x)} ${detalleBeneficio(x)} en ${x.comercio} con ${x.entidadNombre} (${textoDias(x)})`.replace(/ {2,}/g, ' ');
   const url = x.url || x.post;
   try {
-    if (navigator.share) await navigator.share({ title: 'Promos', text: texto, url });
+    if (navigator.share) await navigator.share({ title: 'El Club de la Rata', text: texto, url });
     else { await navigator.clipboard.writeText(`${texto} ${url}`); avisar('Copiado para pegar donde quieras'); }
   } catch (e) { if (e.name !== 'AbortError') avisar('No se pudo compartir'); }
 }
