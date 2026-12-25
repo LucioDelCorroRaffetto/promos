@@ -1,7 +1,7 @@
 // Asistente de promos: entiende preguntas en castellano ("quiero comer un mac", "¿y mañana?", "¿qué
 // locales de Palermo?") y contesta con las promos que ya están en la app. Corre en el dispositivo:
 // ni la pregunta, ni los bancos, ni la ubicación salen de ahí.
-import { estado, loTengo, presentar, claveVisible } from './consulta.js';
+import { estado, loTengo, presentar, claveVisible, soloBancos } from './consulta.js';
 import { ENTIDADES, RUBROS } from './modelo.js';
 import { compacto, diaSemana, distancia, normalizar, ultimoDia, DIAS_LARGOS } from './texto.js';
 
@@ -85,11 +85,6 @@ const SIEMPRE = { provincia: ['cuenta dni', 'bapro', 'provincia net'] };
 const SIN_BANCO = 'todos';
 // Medios que no necesitan tarjeta de crédito.
 const SIN_CREDITO = /^(?:debito|maestro|dinero-en-cuenta|cuenta-dni|buepp|prepaga|qr-mercadopago)$/;
-/** Los bancos que pide una promo de MODO: "solo Banco Ciudad", "solo Macro o Galicia", "solo algunos bancos"; '' si vale con todos. */
-export function soloBancos(p) {
-  const b = p.entidad === 'modo' ? (p.meta?.bancos ?? []).filter((x) => ENTIDADES.some((e) => e.id === x)) : [];
-  return !b.length ? '' : b.length > 3 ? 'solo algunos bancos' : `solo ${b.map(nombreDe).join(', ').replace(/, ([^,]+)$/, ' o $1')}`;
-}
 const entre = (s) => (s ? ` (${s})` : '');
 const quienDe = (p) => nombreDe(p.entidad) + entre(soloBancos(p));
 const nombreDe = (id) => (id === SIN_BANCO ? 'cualquier medio de pago' : null) ?? ENTIDADES.find((e) => e.id === id)?.nombre ?? id;
@@ -352,7 +347,7 @@ export function crearAsistente(promos, zonas = []) {
     return { lista: promos.filter((p) => p.rubro === a.rubro && viva(p)), aprox: Boolean(a.com) };
   }
 
-  const aceptaBanco = (p, ids) => ids.some((id) => loTengo(p, new Set([id])) && (p.entidad !== 'modo' || id === 'modo' || (p.meta?.bancos ?? []).includes(id)));
+  const aceptaBanco = (p, ids) => ids.some((id) => (id === p.entidad || loTengo(p, new Set([id]))) && (p.entidad !== 'modo' || id === 'modo' || (p.meta?.bancos ?? []).includes(id)));
 
   /** Primer día (desde `fecha`) en que se puede usar. */
   function proxima(p, fecha) {
@@ -419,7 +414,7 @@ export function crearAsistente(promos, zonas = []) {
   // ---------- Contestar ----------
   const cuandoTxt = (f, hoy) => (f === hoy ? 'hoy' : f === sumarDias(hoy, 1) ? 'mañana' : `el ${DIAS_LARGOS[diaSemana(f) - 1]} ${fechaCorta(f)}`);
   const que = (p) => (p.descuentoPct === 100 ? 'gratis' : [p.descuentoPct ? `${p.descuentoPct}%` : '', p.cuotas ? `${p.cuotas} cuotas sin interés` : ''].filter(Boolean).join(' y ')) || p.titulo;
-  const mostrar = (x) => ({ ...presentar({ p: x.p, est: x.est, tengo: x.tengo }), ...(x.dia ? { usarEl: x.dia } : {}), ...(soloBancos(x.p) ? { soloBancos: soloBancos(x.p) } : {}) });
+  const mostrar = (x) => ({ ...presentar({ p: x.p, est: x.est, tengo: x.tengo }), ...(x.dia ? { usarEl: x.dia } : {}) });
   const enTema = (tema) => (!tema ? '' : esMarca(tema) ? ` en ${tema.nombre}` : ` para ${tema.nombre.toLowerCase()}`);
   const listar = (ids) => ids.map(nombreDe).join(', ').replace(/, ([^,]+)$/, ' y $1');
   const urlOk = (u) => /^https?:\/\//.test(u ?? '');

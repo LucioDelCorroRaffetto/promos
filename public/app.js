@@ -574,23 +574,24 @@ function textoVence(x) {
 }
 const CORTO = { nuevos: 'Clientes nuevos', sueldo: 'Plan sueldo', jubilados: 'Jubilados', codigo: 'Con código', activar: 'Hay que activarla', online: 'Solo online', local: 'Solo en el local', stock: 'Hasta agotar stock' };
 const textoCorto = (r) => CORTO[r.tipo] ?? r.texto.replace('Solo clientes o tarjetas ', 'Solo ').replace('Compra mínima ', 'Mínimo ');
-/** Debajo de la tarjeta: si está por vencer y lo que más limita. El resto va en la ficha. */
+const mayuscula = (t) => (t ? t[0].toUpperCase() + t.slice(1) : '');
+/** Debajo de la tarjeta: qué banco pide (las de MODO), si está por vencer y lo que más limita. El resto va en la ficha. */
 function avisosTarjeta(x) {
   const v = textoVence(x); const r = x.requisitos?.[0];
-  return v || r ? `<span class="avisos">${v ? `<span class="vence">${icono('reloj')}${esc(v)}</span>` : ''}${r ? `<span class="pide">${esc(textoCorto(r))}</span>` : ''}</span>` : '';
+  return v || r || x.soloBancos ? `<span class="avisos">${x.soloBancos ? `<span class="pide">${esc(mayuscula(x.soloBancos))}</span>` : ''}${v ? `<span class="vence">${icono('reloj')}${esc(v)}</span>` : ''}${r ? `<span class="pide">${esc(textoCorto(r))}</span>` : ''}</span>` : '';
 }
 /** En la ficha: todo lo que pide, en una lista. */
 function bloquePide(x) {
   const v = textoVence(x);
   return (v ? `<p class="ficha-vence">${icono('reloj')}${esc(v)}</p>` : '') +
-    (x.requisitos?.length ? `<section class="ficha-pide"><h3>Para usarla</h3><ul>${x.requisitos.map((r) => `<li>${icono('tilde')}<span>${esc(r.texto)}</span></li>`).join('')}</ul></section>` : '');
+    (x.requisitos?.length || x.soloBancos ? `<section class="ficha-pide"><h3>Para usarla</h3><ul>${[...(x.soloBancos ? [{ texto: x.soloBancos === 'solo algunos bancos' ? 'Solo con algunos bancos: fijate en la página oficial si está el tuyo' : `${mayuscula(x.soloBancos)}, pagando desde MODO o la app del banco` }] : []), ...(x.requisitos ?? [])].map((r) => `<li>${icono('tilde')}<span>${esc(r.texto)}</span></li>`).join('')}</ul></section>` : '');
 }
 
 function tarjeta(x) {
   items.set(x.id, x);
   const e = estadoPromo(x);
   return `<li class="tarjeta ${e && e[0] !== 'si' ? 'apagada' : ''}" data-id="${esc(x.id)}">
-    <button type="button" class="abrir" aria-label="${esc(`${beneficio(x)} en ${x.comercio} con ${x.entidadNombre}`)}">
+    <button type="button" class="abrir" aria-label="${esc(`${beneficio(x)} en ${x.comercio} con ${x.entidadNombre}${x.soloBancos ? `, ${x.soloBancos}` : ''}`)}">
       ${tapa(x.comercio, x.rubro, e ? `<span class="marca-estado ${e[0]}">${e[0] === 'si' ? icono('tilde') : ''}${esc(e[1])}</span>` : '', x.logo)}
       <span class="precio">${esc(beneficio(x))} <small>${esc(detalleBeneficio(x))}</small></span>
       <span class="donde">${esc(x.comercio)}</span>
@@ -757,12 +758,12 @@ const chat = crearChat({
     const cuando = x.usarEl && x.usarEl !== fechaLocal() ? (x.usarEl === fechaLocal(1) ? 'Mañana' : `${DIAS_CORTOS[diaSemana(x.usarEl) - 1]} ${fechaCorta(x.usarEl)}`) : textoDias(x);
     return `<li><button type="button" class="ficha-chat" data-ficha="${esc(x.id)}">${tapa(x.comercio, x.rubro, '', x.logo)}
       <span><b>${esc(beneficio(x))} <small>${esc(detalleBeneficio(x))}</small></b><span class="donde">${esc(x.comercio)}</span>
-      ${sello(x.entidad, x.entidadNombre)}<span class="pie">${esc([x.soloBancos?.replace(/^s/, 'S'), cuando, textoTope(x)].filter(Boolean).join(' · '))}</span>${avisosTarjeta(x)}</span></button></li>`;
+      ${sello(x.entidad, x.entidadNombre)}<span class="pie">${esc([cuando, textoTope(x)].filter(Boolean).join(' · '))}</span>${avisosTarjeta(x)}</span></button></li>`;
   }).join(''),
 });
 
 async function compartir(x) {
-  const texto = x.canal ? sinEmojis(x.titulo) : `${beneficio(x)} ${detalleBeneficio(x)} en ${x.comercio} con ${x.entidadNombre} (${textoDias(x)})`.replace(/ {2,}/g, ' ');
+  const texto = x.canal ? sinEmojis(x.titulo) : `${beneficio(x)} ${detalleBeneficio(x)} en ${x.comercio} con ${x.entidadNombre}${x.soloBancos ? `, ${x.soloBancos}` : ''} (${textoDias(x)})`.replace(/ {2,}/g, ' ');
   const url = x.url || x.post;
   try {
     if (navigator.share) await navigator.share({ title: 'El Club de la Rata', text: texto, url });

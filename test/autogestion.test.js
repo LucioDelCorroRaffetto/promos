@@ -46,6 +46,12 @@ test('lo tengo: MODO por banco nombrado o cualquier banco', async () => {
   assert.equal(loTengo({ entidad: 'modo', meta: { bancos: ['macro'] } }, mios), false);
   assert.equal(loTengo({ entidad: 'modo', meta: { bancos: ['galicia', 'macro'] } }, mios), true);
   assert.equal(loTengo({ entidad: 'modo', meta: { bancos: [] } }, mios), true);
+  const deMacro = { entidad: 'modo', meta: { bancos: ['macro'] } };
+  assert.equal(loTengo(deMacro, new Set(['modo', 'galicia'])), false); // tiene MODO, pero de otro banco
+  assert.equal(loTengo(deMacro, new Set(['modo', 'macro'])), true);
+  assert.equal(loTengo(deMacro, new Set(['modo'])), null); // no dijo de qué banco es
+  assert.equal(loTengo(deMacro, new Set(['modo', 'uala'])), null);
+  assert.equal(loTengo({ entidad: 'modo' }, new Set(['modo'])), true);
   assert.equal(loTengo({ entidad: 'modo' }, new Set(['binance'])), false);
   assert.equal(loTengo({ entidad: 'x' }, new Set()), null);
 });

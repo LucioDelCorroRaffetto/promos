@@ -5,20 +5,25 @@ import { ENTIDADES, RUBROS } from './modelo.js';
 const BANCOS = new Set(ENTIDADES.filter((e) => e.tipo === 'banco').map((e) => e.id));
 
 /**
- * ¿Tenés esta promo? Por entidad; las de MODO se pagan desde la app de cada banco: las tenés si
- * marcaste MODO, o si tenés alguno de los bancos que nombra, o (si no nombra ninguno) cualquier banco.
+ * ¿Tenés esta promo? Por entidad. Las de MODO se pagan desde la app de cada banco: si nombra bancos,
+ * hace falta tener uno de esos (null = no se sabe, porque marcaste solo MODO); si no, MODO o cualquier banco.
  */
 export function loTengo(p, mios) {
   if (!mios.size) return null;
-  if (mios.has(p.entidad) || p.entidad === 'todos') return true; // "todos los medios": la tiene cualquiera
-  if (p.entidad === 'modo') {
-    const bancos = p.meta?.bancos ?? [];
-    return bancos.length ? bancos.some((b) => mios.has(b)) : [...mios].some((id) => BANCOS.has(id));
+  if (p.entidad === 'modo' && p.meta?.bancos?.length) {
+    if (p.meta.bancos.some((b) => mios.has(b))) return true;
+    return mios.has('modo') && ![...mios].some((id) => BANCOS.has(id)) ? null : false;
   }
-  return false;
+  if (mios.has(p.entidad) || p.entidad === 'todos') return true; // "todos los medios": la tiene cualquiera
+  return p.entidad === 'modo' && [...mios].some((id) => BANCOS.has(id));
 }
 
 const nombreEntidad = (id) => ENTIDADES.find((e) => e.id === id)?.nombre ?? id;
+/** Los bancos que pide una promo de MODO: "solo Banco Ciudad", "solo Macro o Galicia", "solo algunos bancos"; '' si vale con todos. */
+export function soloBancos(p) {
+  const b = p.entidad === 'modo' ? (p.meta?.bancos ?? []).filter((x) => ENTIDADES.some((e) => e.id === x)) : [];
+  return !b.length ? '' : b.length > 3 ? 'solo algunos bancos' : `solo ${b.map(nombreEntidad).join(', ').replace(/, ([^,]+)$/, ' o $1')}`;
+}
 const nombreRubro = (id) => RUBROS.find((r) => r.id === id)?.nombre ?? id;
 
 // Textos normalizados de cada promo, calculados una sola vez (con 50 mil promos importa).
@@ -75,7 +80,7 @@ export function estado(promo, fecha) {
 }
 
 /** Promo lista para mostrar, con nombres y estado. */
-export const presentar = ({ p, est, tengo }) => ({ ...p, titulo: sinCss(p.titulo), condiciones: sinCss(p.condiciones), meta: undefined, ultimo: ultimoDia(p), entidadNombre: nombreEntidad(p.entidad), rubroNombre: nombreRubro(p.rubro), estado: est, loTengo: tengo });
+export const presentar = ({ p, est, tengo }) => ({ ...p, titulo: sinCss(p.titulo), condiciones: sinCss(p.condiciones), meta: undefined, ultimo: ultimoDia(p), entidadNombre: nombreEntidad(p.entidad), rubroNombre: nombreRubro(p.rubro), estado: est, loTengo: tengo, ...(soloBancos(p) ? { soloBancos: soloBancos(p) } : {}) });
 
 function candidatos(promos, { q, fecha, mios, rubro, soloHoy, soloMios }, tipeo) {
   const res = [];
@@ -136,7 +141,7 @@ export function resumen(promos, op, r = buscar(promos, { ...op, limite: 50 })) {
   const describir = (r) => {
     const que = [r.descuentoPct ? `${r.descuentoPct}%` : null, r.cuotas ? `${r.cuotas} cuotas sin interés` : null].filter(Boolean).join(' y ') || r.titulo;
     const tope = r.tope?.monto ? ` (tope $${r.tope.monto.toLocaleString('es-AR')})` : '';
-    return `${r.comercio}: ${que} con ${r.entidadNombre}${tope}`;
+    return `${r.comercio}: ${que} con ${r.entidadNombre}${r.soloBancos ? ` (${r.soloBancos})` : ''}${tope}`;
   };
   if (hoyMias.length) {
     const n = r.hoyTuyas ?? hoyMias.length;
