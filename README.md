@@ -170,6 +170,9 @@ escribe. El link al banco aparece solo si lo piden o si no hay otra forma de sab
 Los locales adheridos los publican Galicia (por marca) y Banco Ciudad (por promo). Los lee
 `src/locales.js`, de a 400 marcas por día, y las repasa cada 30 días.
 
+Para probarlo con charlas enteras y los datos publicados: `node scripts/charlar.mjs < charlas.json`, con
+`[{ "bancos": ["galicia"], "mensajes": ["quiero un mac", "¿y mañana?"] }]`. Devuelve cada respuesta en JSON.
+
 ## API (para Mandarin u otros)
 
 ```

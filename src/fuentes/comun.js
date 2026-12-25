@@ -6,7 +6,7 @@ export function leerPorcentaje(texto = '') {
 }
 
 export function leerCuotas(texto = '') {
-  const m = /(\d{1,2})\s*cuotas/i.exec(texto);
+  const m = /(\d{1,2})\s*(?:cuotas|csi\b)/i.exec(texto);
   return m ? Number(m[1]) : null;
 }
 

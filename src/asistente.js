@@ -6,6 +6,7 @@ import { ENTIDADES, RUBROS } from './modelo.js';
 import { compacto, diaSemana, distancia, normalizar, ultimoDia, DIAS_LARGOS } from './texto.js';
 
 const LARGO_MAX = 300;
+const SUGERENCIAS = ['Quiero comer un Mac', 'Súper para mañana', 'Cargar nafta', '¿Qué hay de bueno hoy?'];
 const POR_TANDA = 4;
 
 // ---------- Vocabulario ----------
@@ -13,16 +14,21 @@ const POR_TANDA = 4;
 const ANTOJOS = [
   { re: /\b(?:macs?|mc|big mac|ma?c ?donal\w*|cajita feliz|mcflurry|mccombo)\b/, no: /maquillaj|labial|cosmetic|apple|compu|macbook|notebook/, nombre: "McDonald's", com: /^mc ?donald/, rubro: 'gastronomia' },
   { re: /\bburger ?king\b|\bbk\b/, nombre: 'Burger King', com: /^burger ?king/, rubro: 'gastronomia' },
+  { re: /\brappi\b/, nombre: 'Rappi', com: /^rappi/, rubro: 'gastronomia' },
+  { re: /\bpedidos ?ya\b/, nombre: 'PedidosYa', com: /^pedidos ?ya/, rubro: 'gastronomia' },
   { re: /\bhamburgues\w*|\bburgers?\b/, nombre: 'hamburguesas', com: /burger|hamburg|^mc ?donald|^mostaza|wendys/, solo: 'gastronomia', rubro: 'gastronomia' },
   { re: /\bpizz\w*/, nombre: 'pizza', com: /\bpizz(?:a|e)/, solo: 'gastronomia', rubro: 'gastronomia' },
-  { re: /\bhelad\w*/, nombre: 'helado', com: /helad|^grido|^freddo|^rapanui|^lucciano|^chungo|^cadore/, solo: 'gastronomia', rubro: 'gastronomia' },
+  { re: /\bkios(?:k|c)os?\b|\bmaxikiosc\w*/, nombre: 'kioscos', com: /\bkiosc|maxikiosc/, rubro: 'gastronomia' },
+  { re: /\bhelad(?:os?|itos?|erias?)\b/, nombre: 'helado', com: /helad|^grido|^freddo|^rapanui|^lucciano|^chungo|^cadore/, solo: 'gastronomia', rubro: 'gastronomia' },
   { re: /\bcafe(?:s|cito|teria)?\b|\bmerendar\b|\bmerienda\b|\bdesayun\w*|\bmedialunas?\b/, nombre: 'café', com: /\bcafe|coffee|starbucks|^havanna|^cabrales|bonafide|^tostado/, solo: 'gastronomia', rubro: 'gastronomia' },
   { re: /\bsushi\b/, nombre: 'sushi', com: /sushi|^osaka\b/, rubro: 'gastronomia' },
   { re: /\bempanadas?\b/, nombre: 'empanadas', com: /empanad/, rubro: 'gastronomia' },
   { re: /\basados?\b|\bparrillas?\b|\bcarne\b|\bcarnicerias?\b/, nombre: 'parrilla y carne', com: /parrilla|carnic|frigorific|asador/, rubro: 'gastronomia' },
   { re: /\bdelivery\b|\bpedir comida\b|\bpedidos ?ya\b|\brappi\b/, nombre: 'delivery', com: /pedidos ?ya|rappi/, rubro: 'gastronomia' },
+  { re: /\b(?:cervezas?|cervecerias?|birras?|bar|bares|pub|tragos)\b/, nombre: 'cerveza y bares', com: /cervec|birra|\bpub\b|^antares|beer|\bbar\b/, solo: 'gastronomia', rubro: 'gastronomia' },
+  { re: /\b(?:tortas?|postres?|algo dulce|facturas|panaderias?|pastelerias?)\b(?! de (?:luz|gas|agua|internet))/, nombre: 'panadería y cosas dulces', com: /pasteler|\btortas?\b|panader|postre/, solo: 'gastronomia', rubro: 'gastronomia' },
   { re: /\bvinos?\b|\bvinotecas?\b/, nombre: 'vinos', com: /\bvin[oa]|wine|bodega|vinoteca/, rubro: 'gastronomia' },
-  { re: /\b(?:comer|comida|comidas|cenar|cena|almorzar|almuerzo|restaurante?s?|resto|restos|bar|bares|hambre|birra|cerveza|tragos|gastronomia)\b/, nombre: 'salir a comer', rubro: 'gastronomia' },
+  { re: /\b(?:comer|comida|comidas|cenar|cena|almorzar|almuerzo|restaurante?s?|resto|restos|hambre|gastronomia|algo rico|cita|aniversario|antojo)\b/, nombre: 'salir a comer', rubro: 'gastronomia' },
   { re: /\b(?:super|supermercados?|mandados?|mayoristas?|alimentos|changuito)\b|\bcompras? del mes\b/, nombre: 'el súper', rubro: 'supermercados' },
   { re: /\b(?:naftas?|combustible|gasoil|gnc|cargar el auto|llenar el tanque|estacion de servicio)\b/, nombre: 'nafta', rubro: 'combustible' },
   { re: /\bperfumes?\b|\bperfumerias?\b|\bmaquillaje\b|\blabial(?:es)?\b|\bcosmetic\w*/, nombre: 'perfumería y maquillaje', com: /perfum|parfum|^rouge|pigmento|juleriaque|get the look|cosmet|makeup|beauty/, rubro: 'belleza' },
@@ -30,18 +36,24 @@ const ANTOJOS = [
   { re: /\banteojos\b|\blentes\b|\bopticas?\b/, nombre: 'ópticas', com: /optic|vision/, rubro: 'farmacia' },
   { re: /\bzapatillas?\b|\bzapas\b|\bbotines\b/, nombre: 'zapatillas', com: /dexter|stock center|open sports|^moov|^nike|^adidas|^topper|^vans\b|^puma\b|^reebok|grid\b|sport|solo deportes|^fila\b/, solo: 'indumentaria', rubro: 'indumentaria' },
   { re: /\bzapatos?\b|\bzapaterias?\b|\bcalzados?\b|\bbotas\b|\bsandalias\b/, nombre: 'calzado', com: /calzad|zapat|shoes|^grimoldi|hush puppies|^viamo|^paruolo|^sarkany|^batistella/, rubro: 'indumentaria' },
-  { re: /\b(?:ropa|remeras?|camisas?|pantalon(?:es)?|jeans?|vestidos?|camperas?|buzos?|indumentaria|vestirme|mallas?)\b/, nombre: 'ropa', rubro: 'indumentaria' },
+  { re: /\bbebes?\b|\bropa de (?:nen[eo]s?|nenas?|chicos)\b/, no: /panal|leche/, nombre: 'ropa de bebés y chicos', com: /\bbaby\b|\bbebes?\b|^mimo\b|^cheeky|^grisino|\bkids\b/, rubro: 'indumentaria' },
+  { re: /\b(?:trajes?(?: de bano)?|bikinis?|polleras?|medias|zapatos|ropa|remeras?|camisas?|pantalon(?:es)?|jeans?|vestidos?|camperas?|buzos?|indumentaria|vestirme|mallas?)\b/, nombre: 'ropa', rubro: 'indumentaria' },
   { re: /\b(?:tele|teles|televisor(?:es)?|celular(?:es)?|celu|heladeras?|lavarropas|aires? acondicionados?|electrodomesticos?|electro|notebooks?|compu|computadoras?|macbooks?|ventilador(?:es)?|tecnologia|smart ?tv)\b/, nombre: 'electro y tecnología', com: /fravega|cetrogar|^naldo|musimundo|megatone|^on ?city|^samsung|^motorola|^sony|^bidcom|casa del audio|^castillo|^gadnic|newsan|^hisense|compra ?gamer|electro|^maxiconsumo electro/, rubro: 'hogar' },
   { re: /\bcolchon(?:es)?\b|\bsommiers?\b/, nombre: 'colchones', com: /colchon|sommier|simmons|cardeuse|springwall|cannon/, rubro: 'hogar' },
   { re: /\bpinturas?\b|\bpinturerias?\b/, nombre: 'pinturerías', com: /pintur|colorshop|^prestigio|^rex\b/, rubro: 'hogar' },
   { re: /\b(?:muebles?|deco|decoracion|bazar|hogar|ferreterias?|sabanas)\b/, nombre: 'la casa', rubro: 'hogar' },
   { re: /\b(?:taxis?|uber|cabify|didi|remis)\b/, nombre: 'taxis y autos por app', com: /cabify|\buber|didi|taxi|remis/, rubro: 'transporte' },
-  { re: /\b(?:colectivos?|bondis?|subtes?|sube|trenes|tren|transporte)\b/, nombre: 'el transporte', com: /transporte|\bsube\b|colectiv|subte|\btren/, rubro: 'transporte' },
+  { re: /\b(?:colectivos?|bondis?|subtes?|(?:la|tarjeta|cargar|con) sube|(?<=^)sube(?=$)|trenes|tren|transporte)\b/, nombre: 'el transporte', com: /transporte|\bsube\b|colectiv|subte|\btren/, rubro: 'transporte' },
+  { re: /\b(?:cubiertas?|neumaticos?|gomeria|lubricentro|cambio de aceite|bateria del auto|repuestos)\b/, nombre: 'neumáticos y taller', com: /neumat|gomeria|pirelli|goodyear|michelin|bridgestone|lubricentro/, rubro: 'transporte' },
+  { re: /\bbicis?\b|\bbicicletas?\b|\bbicicleterias?\b/, nombre: 'bicicletas', com: /bicicl|\bbikes?\b/, rubro: 'transporte' },
+  { re: /\bfloreria\b|\bramo de flores\b/, nombre: 'florerías', com: /floreria/, rubro: 'shopping' },
+  { re: /\bchocolates?\b|\bbombones\b/, nombre: 'chocolates', com: /chocolat|bombon/, solo: 'gastronomia', rubro: 'gastronomia' },
   { re: /\bpeajes?\b/, nombre: 'peajes', com: /peaje|telepase|autopista/, rubro: 'transporte' },
-  { re: /\b(?:viajes?|viajar|vuelos?|hotel(?:es)?|vacaciones|pasajes?|volar|turismo|aereos?)\b/, nombre: 'viajes', com: /viaje|turismo|despegar|almundo|aerolin|hotel|assist|plataforma ?10|travel|flybondi|jetsmart|avantrip|^trip|chevallier|andesmar/, solo: 'viajes', rubro: 'viajes' },
+  { re: /\bhotel(?:es)?\b|\balojamientos?\b|\bhospedaje\b|\bcabanas?\b/, nombre: 'hoteles', com: /\bhotel|hosteria|\bposada\b|booking|\bcabanas\b|\bapart\b/, solo: 'viajes', rubro: 'viajes' },
+  { re: /\b(?:viajes?|viajar|vuelos?|vacaciones|pasajes?|volar|turismo|aereos?)\b/, nombre: 'viajes', com: /viaje|turismo|despegar|almundo|aerolin|hotel|assist|plataforma ?10|travel|flybondi|jetsmart|avantrip|^trip|chevallier|andesmar/, solo: 'viajes', rubro: 'viajes' },
   { re: /\bcines?\b|\bpeliculas?\b/, nombre: 'el cine', com: /\bcine|hoyts|cinemark|cinepolis|showcase|multiplex/, rubro: 'entretenimiento' },
-  { re: /\bteatros?\b|\brecital(?:es)?\b|\bentradas?\b/, nombre: 'teatro y recitales', com: /teatro|ticket|plateanet|entrada|arena/, rubro: 'entretenimiento' },
-  { re: /\bgimnasios?\b|\bgym\b|\bentrenar\b/, nombre: 'gimnasios', com: /megatlon|\bgym|gimnas|sportclub|sport club|fitness|fiter|on fit/, rubro: 'entretenimiento' },
+  { re: /\bteatros?\b|\brecital(?:es)?\b|\bentradas?\b/, nombre: 'teatro y recitales', com: /teatro|ticket|plateanet|\bentradas?\b|movistar arena/, solo: 'entretenimiento', rubro: 'entretenimiento' },
+  { re: /\bgimnasios?\b|\bgym\b|\bentrenar\b/, nombre: 'gimnasios', com: /megatlon|\bgym|gimnas|sportclub|sport club|fitness|\bfiter\b|\bon ?fit\b/, rubro: 'entretenimiento' },
   { re: /\b(?:salir|salidas?|entretenimiento|paseos?|pasear)\b/, nombre: 'salidas', rubro: 'entretenimiento' },
   { re: /\bjuguet\w*|\bnenes?\b|\bnenas?\b/, nombre: 'juguetes', com: /juguet|\btoy|kinderland|didactic|^cebra|mono coco|city kids|creciendo|tateti/, rubro: 'educacion' },
   { re: /\blibros?\b|\blibrerias?\b|\butiles\b/, nombre: 'libros y librería', com: /librer|libro|cuspide|yenny|ateneo/, rubro: 'educacion' },
@@ -52,6 +64,13 @@ const ANTOJOS = [
   { re: /\bfacturas? de (?:luz|gas|agua|internet)\b|\bpagar (?:la luz|el gas|servicios)\b|\binternet\b|\bservicios\b|\bstreaming\b/, nombre: 'servicios', com: /edenor|edesur|metrogas|naturgy|\baysa\b|servicio|factura|telecentro|movistar|^claro\b|^personal\b|flow\b/, rubro: 'servicios' },
 ];
 
+// Los primeros son una marca sola (se muestran todas sus promos); el resto, muchos comercios.
+const MARCAS_SOLAS = 4;
+const esMarca = (tema) => tema?.tipo === 'comercio' || (tema?.tipo === 'antojo' && tema.i < MARCAS_SOLAS);
+
+// Palabras comunes que también son el nombre de algún local: solas en medio de una frase no lo nombran.
+const COMUNES = new Set('tiempo seria cambia siempre esquina estacion plaza sale new urquiza onda centro todo punto mundo vida casa grande nuevo nueva idea bueno sol luna norte sur este oeste'.split(' '));
+
 // Bancos con nombres que son también lugares, palabras o supermercados: piden "banco", "con" o "tarjeta" adelante.
 const AMBIGUOS = new Set(['provincia', 'ciudad', 'santafe', 'entrerios', 'sanjuan', 'santacruz', 'corrientes', 'columbia', 'chubut', 'bica', 'piano', 'dino', 'carrefour', 'coto', 'patagonia', 'bancodelsol', 'montemar', 'hipotecario']);
 const ALIAS = {
@@ -61,6 +80,8 @@ const ALIAS = {
 };
 const SIEMPRE = { provincia: ['cuenta dni', 'bapro'] };
 const SIN_BANCO = 'todos';
+// Medios que no necesitan tarjeta de crédito.
+const SIN_CREDITO = /^(?:debito|maestro|dinero-en-cuenta|cuenta-dni|buepp|prepaga|qr-mercadopago)$/;
 const nombreDe = (id) => (id === SIN_BANCO ? 'cualquier medio de pago' : null) ?? ENTIDADES.find((e) => e.id === id)?.nombre ?? id;
 const FRASES_BANCO = ENTIDADES.filter((e) => e.id !== SIN_BANCO).flatMap((e) => {
   const nombres = ALIAS[e.id] ?? [normalizar(e.nombre).replace(/^banco (?:de |del )?/, '')];
@@ -68,7 +89,11 @@ const FRASES_BANCO = ENTIDADES.filter((e) => e.id !== SIN_BANCO).flatMap((e) => 
 }).sort((a, b) => b.n.length - a.n.length)
   .map((f) => ({ ...f, re: new RegExp(`(?:^| )((?:(?:con|sin|tengo|y|o|e) )?(?:(?:el|la|mi|una?) )?${f.ambiguo ? '(?:banco (?:de |del )?|tarjeta (?:de )?)' : '(?:banco (?:de |del )?|tarjeta (?:de )?)?'}${f.n})(?= |$)`), reCon: f.ambiguo ? new RegExp(`(?:^| )((?:con|tengo) (?:el |la |mi )?${f.n})(?= |$)`) : null }));
 
-const VACIAS = new Set(`a al algo alguna algunas alguno algunos ahi ahora aca alla aqui asi aun aunque bien bueno buena buenas buenos busco buscame buscar cada che como comprar comprame con conviene cosa cosas cual cuales cuando cuanto cuanta cuantas cuantos dame de decime del desde descuento descuentos dia dias donde dos e el ella ellas ellos en encontrar es esa ese eso esta estan estar estas este esto estoy favor gastar gracias gustaria hasta hay hola hoy ir la las le les lo locales local los mas me mejor mejores mi mis mostrame mucho muy necesito ni no nos o oferta ofertas otra otras otro otros pagar pagando para pero poder podes podrias por porque precio promo promos promocion promociones puedo que queria quiero quisiera recomendas recomendame reintegro saber se ser si sin sobre solo son soy su sucursal sucursales tambien te tenes tengo tiene tienen todo todas todos tomar tu un una unas uno unos usar usarla usa uso va vale valen ver vez voy y ya yo zona cerca adheridos adheridas adherido barrio pesos plata lucas mil banco bancos tarjeta tarjetas billetera billeteras credito debito efectivo cuotas cuota interes tope manana pasado finde semana lunes martes miercoles jueves viernes sabado domingo link pagina oficial direccion direcciones ultimo ultima primera primero segunda segundo tercera tercero cuarta cuarto pide piden condiciones requisitos condicion requisito aplica sirve sirven funciona ayuda ayudame queda quedan algun ningun tanto anda andan dale ok listo genial noche tarde mediodia mio mia mios casa mama papa madre padre novia novio hijo hija hijos amigo amiga amigos barato barata baratos baratas nuevo nueva lugar lugares opcion opciones ayer siguiente siguientes quien aprovechar disponible disponibles vigente vigentes adherida estes comprarme llevar pasar pagarlo hacer hago tenemos hubiera habra`.split(/\s+/));
+const VACIAS = new Set(`a al algo alguna algunas alguno algunos ahi ahora aca alla aqui asi aun aunque bien bueno buena buenas buenos busco buscame buscar cada che como comprar comprame con conviene cosa cosas cual cuales cuando cuanto cuanta cuantas cuantos dame de decime del desde descuento descuentos dia dias donde dos e el ella ellas ellos en encontrar es esa ese eso esta estan estar estas este esto estoy favor gastar gracias gustaria hasta hay hola hoy ir la las le les lo locales local los mas me mejor mejores mi mis mostrame mucho muy necesito ni no nos o oferta ofertas otra otras otro otros pagar pagando para pero poder podes podrias por porque precio promo promos promocion promociones puedo que queria quiero quisiera recomendas recomendame reintegro saber se ser si sin sobre solo son soy su sucursal sucursales tambien te tenes tengo tiene tienen todo todas todos tomar tu un una unas uno unos usar usarla usa uso va vale valen ver vez voy y ya yo zona cerca adheridos adheridas adherido barrio pesos plata lucas mil banco bancos tarjeta tarjetas billetera billeteras credito debito efectivo cuotas cuota interes tope manana pasado finde semana lunes martes miercoles jueves viernes sabado domingo link pagina oficial direccion direcciones ultimo ultima primera primero segunda segundo tercera tercero cuarta cuarto pide piden condiciones requisitos condicion requisito aplica sirve sirven funciona ayuda ayudame queda quedan algun ningun tanto anda andan dale ok listo genial noche tarde mediodia mio mia mios casa mama papa madre padre novia novio hijo hija hijos amigo amiga amigos barato barata baratos baratas nuevo nueva lugar lugares opcion opciones ayer siguiente siguientes quien aprovechar disponible disponibles vigente vigentes adherida estes comprarme llevar pasar pagarlo hacer hago tenemos hubiera habra ahorro ahorrar ahorras gasto viene proxima proximo entonces cliente clientes cobro cobrar feriado menos min minimo segun alguien mostrar pasame tirame tira pinta rica rico ricos conviene conviena compro debo cualquiera ninguno ninguna eminent gratis nene pago pagas pagan compro onda tipo che posta igual bueno dije digo quise decir digamos entonces barrios estoy vivo ando voy llego consigo encuentro existe existen despues cuenta vida pueden vista leer pantalla paciencia disculpe disculpa perdon molestias molestia online caja mentira misma mismo ah ey era pregunte preguntaba proba probemos nvm olvidate acuerdo acordaba entiendo entiende explico explica explicame anos conseguir consiga siempre nunca verdad mire mira oiga queria hacen hace me dijo dijeron dicen dijiste creo idea alla tampoco igual capaz calculo medio rato ratito chica chico senora senor grande chiquito calle iglesia equivoque equivocado cambio cambie cambiamos juntar combinar sumar compararme comparame compara comparar dan da den vencen vence duran dura funcionan pasada pasado anterior ese aquel aquella cosas porcentaje porcentajes maximo maxima minima total devuelven descuentan ahi esos esas dias acuerdas decis decias decirme contame conta contas fijate averigua consulta consultar pregunta duda dudas tardes dias senal rapido urgente ultimamente encima ademas aparte incluso solamente solito justo recien todavia tenia tenian habia haber hubo estaba estaban quede quedo quedaria llamaba llama dice llamado tiempo seria serian cambia cambian manejo telefono persona aplicacion app bajar bajarla descargar instalar horario horarios estacionamiento papel papeles documento esquina estacion plaza sale salen new centro posible quizas`.split(/\s+/));
+
+// Cómo se escribe en el celular.
+const JERGA = [[/\b(?:q|k|ke)\b(?! ?\d)/g, 'que'], [/\b(?:xq|pq|porq)\b/g, 'porque'], [/\b(?:tngo|tng)\b/g, 'tengo'], [/\btmb\b/g, 'tambien'], [/\bdnd\b/g, 'donde'], [/\bpa\b/g, 'para'], [/\b(?:morfar|morfi|lastrar|papear)\b/g, 'comer'], [/\b(?:nah|naah|nop)\b/g, 'no'], [/\bfds\b/g, 'finde'], [/\b(?:dsp|dps)\b/g, 'despues'], [/\b(?:bco)\b/g, 'banco'], [/\b(?:tc)\b/g, 'tarjeta de credito'], [/\b(?:td)\b/g, 'tarjeta de debito']];
+const sinJerga = (t) => JERGA.reduce((x, [re, por]) => x.replace(re, por), t);
 
 // ---------- Leer la pregunta ----------
 const sumarDias = (iso, n) => new Date(Date.parse(`${iso}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
@@ -92,6 +117,9 @@ export function leerFecha(crudo, hoy) {
     return 'mal';
   }
   if (/\b(?:ayer|anteayer|semana pasada|mes pasado)\b/.test(t)) return 'mal';
+  const fija = /\bnochebuena\b/.test(t) ? '12-24' : /\b(?:fin de ano|noche vieja)\b/.test(t) ? '12-31' : /\bano nuevo\b/.test(t) ? '01-01' : /\b(?:dia de reyes|para reyes)\b/.test(t) ? '01-06' : '';
+  if (fija) { const a = Number(hoy.slice(0, 4)); return `${`${a}-${fija}` >= hoy ? a : a + 1}-${fija}`; }
+  if (/\b(?:semana (?:que viene|proxima|siguiente)|(?:proxima|otra) semana)\b/.test(t)) return sumarDias(hoy, 8 - diaSemana(hoy));
   if (/\bpasado manana\b/.test(t)) return sumarDias(hoy, 2);
   if (/(?<!(?:la|esta|a la) )\bmanana\b/.test(t)) return sumarDias(hoy, 1);
   if (/\b(?:hoy|ahora|esta noche|esta tarde)\b/.test(t)) return hoy;
@@ -134,7 +162,7 @@ export function leerBancos(t) {
   return { con: [...new Set(con)], sin: [...new Set(sin)], resto: resto.trim() };
 }
 
-const nuevoCtx = () => ({ tema: null, fecha: null, con: [], sin: [], zona: '', monto: null, soloCuotas: false, vistos: [], ids: [], foco: null, mios: [], nunca: [], pidioZona: false });
+const nuevoCtx = () => ({ tema: null, fecha: null, con: [], sin: [], zona: '', monto: null, soloCuotas: false, minPct: 0, minCuotas: 0, sinTope: false, debito: false, dosPorUno: false, vistos: [], ids: [], foco: null, mios: [], nunca: [], pidioZona: false });
 
 /** Prepara el asistente para una lista de promos. zonas: localidades con locales conocidos. */
 export function crearAsistente(promos, zonas = []) {
@@ -152,7 +180,7 @@ export function crearAsistente(promos, zonas = []) {
   const marcas = new Map([...comercios.values()].flatMap((c) => { const m = /^([a-z0-9]{4,}) (?:coffee|argentina)$/.exec(c.n)?.[1]; return m && !comercios.has(m) && !VACIAS.has(m) ? [[m, c]] : []; }));
   const conocidos = [...comercios].filter(([, c]) => c.bancos.size >= 3);
   const fama = (p) => comercios.get(compacto(p.comercio))?.bancos.size ?? 1;
-  const setZonas = new Map([...zonas, 'CABA', 'Capital', 'Capital Federal', 'Ciudad de Buenos Aires', 'Microcentro', 'Once', 'Congreso', 'Tribunales', 'Abasto', 'Barrio Norte', 'Las Cañitas'].map((z) => [normalizar(z), z]));
+  const setZonas = new Map([...zonas, 'CABA', 'Capital', 'Capital Federal', 'Ciudad de Buenos Aires', 'Microcentro', 'Once', 'Congreso', 'Tribunales', 'Abasto', 'Barrio Norte', 'Las Cañitas', 'Núñez', 'Devoto', 'Urquiza', 'Belgrano R'].map((z) => [normalizar(z), z]));
 
   const temaComercio = (n, nombre) => ({ tipo: 'comercio', n, nombre });
   const temaAntojo = (a) => ({ tipo: 'antojo', i: ANTOJOS.indexOf(a), nombre: a.nombre });
@@ -168,6 +196,9 @@ export function crearAsistente(promos, zonas = []) {
         const utiles = w.filter((x) => !VACIAS.has(x));
         if (w[0] !== utiles[0] && !['el', 'la', 'los', 'las', 'mi', 'todo'].includes(w[0])) continue;
         const c = comercios.get(w.join(''));
+        // En una frase larga, un local poco conocido tiene que ser buena parte de lo que dijo.
+        const dichas = palabras.filter((x) => !VACIAS.has(x)).length;
+        if (c && palabras.length > utiles.length + 1 && c.bancos.size < 3 && (utiles.some((x) => COMUNES.has(x)) && utiles.length === 1 || utiles.length * 2 < dichas)) continue;
         if (!c && marcas.has(w.join(' '))) { const m = marcas.get(w.join(' ')); return { ...temaComercio(m.n, m.nombre), i, largo, propia: true }; }
         if (!c) continue;
         const antojo = antojoDe(w.join(' '));
@@ -193,7 +224,7 @@ export function crearAsistente(promos, zonas = []) {
         if (d <= tol && (!mejor || d < mejor.d || (d === mejor.d && c.bancos.size > mejor.c.bancos.size))) mejor = { d, c };
       }
       const a = mejor && antojoDe(mejor.c.n);
-      if (a && a.com?.test(mejor.c.n) && ANTOJOS.indexOf(a) <= 1) return temaAntojo(a);
+      if (a && a.com?.test(mejor.c.n) && ANTOJOS.indexOf(a) < MARCAS_SOLAS) return temaAntojo(a);
       if (mejor) return temaComercio(mejor.c.n, mejor.c.nombre);
       if (distancia(q, 'mcdonalds') <= 2 || distancia(q, 'macdonalds') <= 2) return temaAntojo(ANTOJOS[0]);
     }
@@ -257,13 +288,14 @@ export function crearAsistente(promos, zonas = []) {
   }
 
   const ahorro = (p, monto) => (p.descuentoPct ? Math.min(monto * p.descuentoPct / 100, p.tope?.monto ?? Infinity) : 0);
+  const SOLO_HOY = /\bsolo (?:es |por |para )?hoy\b|\btodos los dias\b|\b(?:todo|solo) el (?:finde|fin de semana|mes)\b|\bque dias\b/;
   const RESTRICTIVOS = new Set(['nuevos', 'sueldo', 'jubilados', 'segmento']);
-  function puntos(x, ctx, unico) {
+  function puntos(x, ctx, unico, conFama = !unico) {
     const { p } = x;
     const limita = p.requisitos?.some((r) => RESTRICTIVOS.has(r.tipo)) ? 30 : 0;
-    const generico = /^(?:comercios?|locales|tiendas?|supermercados?|consulta)\b.*adherid|^consult/i.test(p.comercio) ? 25 : 0;
+    const generico = /^(?:comercios?|locales|tiendas?|supermercados?|consulta)\b.*adherid|^consult|que acepten/i.test(p.comercio) ? 25 : 0;
     const base = ctx.monto ? ahorro(p, ctx.monto) / ctx.monto * 100 : p.descuentoPct ? Math.min(p.descuentoPct, 60) : Math.min((p.cuotas ?? 0), 24) / 2;
-    return base - limita - generico + (unico ? 0 : Math.min(fama(p), 10) * 4);
+    return base - limita - generico + (conFama ? Math.min(fama(p), 10) * 4 : 0) - (!p.descuentoPct && !p.cuotas ? 5 : 0);
   }
 
   function elegir(ctx, op) {
@@ -276,6 +308,11 @@ export function crearAsistente(promos, zonas = []) {
       if (ctx.con.length && !aceptaBanco(p, ctx.con)) continue;
       if (ctx.sin.includes(p.entidad) || ctx.nunca.includes(p.entidad)) continue;
       if (ctx.soloCuotas && !p.cuotas) continue;
+      if (ctx.dosPorUno && !/\b2 ?x ?1\b/i.test(`${p.titulo} ${p.condiciones ?? ''}`)) continue;
+      if (ctx.minPct && !(p.descuentoPct >= ctx.minPct)) continue;
+      if (ctx.minCuotas && !(p.cuotas >= ctx.minCuotas)) continue;
+      if (ctx.sinTope && (p.tope?.monto || !p.descuentoPct)) continue;
+      if (ctx.debito && !p.medios?.some((m) => SIN_CREDITO.test(m))) continue;
       const k = claveVisible(p);
       if (vistas.has(k)) continue;
       vistas.add(k);
@@ -283,7 +320,7 @@ export function crearAsistente(promos, zonas = []) {
       todas.push({ p, est, tengo: ctx.con.length ? null : loTengo(p, mios), dia: est.hoy ? ctx.fecha : null });
     }
     // Un solo comercio: todas sus promos. Un antojo o rubro: la mejor de cada comercio.
-    const unico = ctx.tema?.tipo === 'comercio' || (ctx.tema?.tipo === 'antojo' && ctx.tema.i <= 1);
+    const unico = esMarca(ctx.tema);
     for (const x of todas) x.pts = puntos(x, ctx, unico);
     todas.sort((a, b) => b.pts - a.pts);
     const variar = (l) => {
@@ -291,12 +328,14 @@ export function crearAsistente(promos, zonas = []) {
       const c = new Set();
       return l.filter((x) => { const k = compacto(x.p.comercio); return !c.has(k) && c.add(k); });
     };
+    // Los conocidos van primero; entre los que se muestran, gana el que más descuenta.
+    const porValor = (l) => (unico ? l : [...l.slice(0, POR_TANDA).sort((a, b) => puntos(b, ctx, unico, false) - puntos(a, ctx, unico, false)), ...l.slice(POR_TANDA)]);
     const mias = todas.filter((x) => x.tengo !== false);
-    const hoy = variar(mias.filter((x) => x.est.hoy));
+    const hoy = porValor(variar(mias.filter((x) => x.est.hoy)));
     const despues = mias.filter((x) => !x.est.hoy);
     if (!hoy.length) for (const x of despues) x.dia = proxima(x.p, ctx.fecha);
     const luego = variar(despues.filter((x) => hoy.length || x.dia).sort((a, b) => (a.dia ?? '').localeCompare(b.dia ?? '') || b.pts - a.pts));
-    const ajenas = variar(todas.filter((x) => x.tengo === false && x.est.hoy));
+    const ajenas = porValor(variar(todas.filter((x) => x.tengo === false && x.est.hoy)));
     return { todas, hoy, luego, ajenas, aprox, unico };
   }
 
@@ -304,7 +343,7 @@ export function crearAsistente(promos, zonas = []) {
   const cuandoTxt = (f, hoy) => (f === hoy ? 'hoy' : f === sumarDias(hoy, 1) ? 'mañana' : `el ${DIAS_LARGOS[diaSemana(f) - 1]} ${fechaCorta(f)}`);
   const que = (p) => (p.descuentoPct === 100 ? 'gratis' : [p.descuentoPct ? `${p.descuentoPct}%` : '', p.cuotas ? `${p.cuotas} cuotas sin interés` : ''].filter(Boolean).join(' y ')) || p.titulo;
   const mostrar = (x) => ({ ...presentar({ p: x.p, est: x.est, tengo: x.tengo }), ...(x.dia ? { usarEl: x.dia } : {}) });
-  const enTema = (tema) => (!tema ? '' : tema.tipo === 'comercio' || tema.i <= 1 ? ` en ${tema.nombre}` : ` para ${tema.nombre.toLowerCase()}`);
+  const enTema = (tema) => (!tema ? '' : esMarca(tema) ? ` en ${tema.nombre}` : ` para ${tema.nombre.toLowerCase()}`);
   const listar = (ids) => ids.map(nombreDe).join(', ').replace(/, ([^,]+)$/, ' y $1');
   const urlOk = (u) => /^https?:\/\//.test(u ?? '');
   const digoAdheridos = (p) => /(?:locales|comercios|sucursales|tiendas) adherid/i.test(`${p.titulo} ${p.condiciones ?? ''}`);
@@ -325,7 +364,7 @@ export function crearAsistente(promos, zonas = []) {
       const z = normalizar(ctx.zona);
       const caba = /^(?:caba|capital|capital federal|ciudad autonoma(?: de)? buenos aires|ciudad de buenos aires)$/.test(z);
       // Los bancos usan el nombre oficial del barrio; la gente, el de siempre.
-      const oficial = { microcentro: 'san nicolas', tribunales: 'san nicolas', once: 'balvanera', congreso: 'balvanera', abasto: 'balvanera', 'barrio norte': 'recoleta', 'las canitas': 'palermo' }[z] ?? z;
+      const oficial = { microcentro: 'san nicolas', tribunales: 'san nicolas', once: 'balvanera', congreso: 'balvanera', abasto: 'balvanera', 'barrio norte': 'recoleta', 'las canitas': 'palermo', devoto: 'villa devoto', urquiza: 'villa urquiza', 'belgrano r': 'belgrano' }[z] ?? z;
       const re = new RegExp(`\\b${oficial}\\b`);
       // Se mira la localidad, no la calle: "Belgrano" no es "Av. Belgrano 1696, Monserrat".
       const lugar = (x) => normalizar([x[1], x[2], ...x[0].split(',').slice(1)].join(' '));
@@ -340,22 +379,50 @@ export function crearAsistente(promos, zonas = []) {
     return { ...base, lista: l.length <= 6 ? l.map((x) => fila(x)) : [], pedirZona: l.length > 6 };
   }
 
-  const SUGERENCIAS = ['Quiero comer un Mac', 'Súper para mañana', 'Cargar nafta', '¿Qué hay de bueno hoy?'];
   const simple = (texto, chips = SUGERENCIAS, extra = {}) => ({ texto, promos: [], locales: null, enlaces: [], chips, ...extra });
+
+  const sacarFiltros = (ctx) => Object.assign(ctx, { minPct: 0, minCuotas: 0, sinTope: false, debito: false, dosPorUno: false });
+  const decirFiltros = (c) => [c.dosPorUno ? ' 2x1' : '', c.minPct === 100 ? ' gratis' : c.minPct ? ` de ${c.minPct}% o más` : '', c.minCuotas ? ` en ${c.minCuotas} cuotas o más` : '', c.sinTope ? ' que no informen tope' : '', c.debito ? ' sin tarjeta de crédito' : ''].filter(Boolean).join(',');
+  const detalle = (p, op) => { const u = ultimoDia(p); const f = proxima(p, op.hoy); return `**${que(p)}** en ${p.comercio} con ${nombreDe(p.entidad)}. ${[f ? `Se usa ${cuandoTxt(f, op.hoy)}` : '', p.tope?.monto ? `tope ${pesos(p.tope.monto)}` : 'el banco no informa tope', u ? `último día: ${cuandoTxt(u, op.hoy)}` : ''].filter(Boolean).join('; ')}.`; };
+
+  /** "¿mac o burger king?": la mejor de cada uno, y cuál conviene. */
+  function comparar(temas, ctx, op, { fecha, bancos, monto, sigue, minCuotas = 0 }) {
+    if (!sigue) { ctx.fecha = null; ctx.con = []; ctx.sin = []; ctx.monto = null; }
+    ctx.comparando = true;
+    ctx.comparo = temas.map(({ usado, i, ...x }) => (x.tipo === 'antojo' ? { ...x, i } : x));
+    sacarFiltros(ctx); ctx.soloCuotas = false; ctx.zona = ''; ctx.pidioZona = false; ctx.foco = null;
+    ctx.fecha = fecha || (ctx.fecha && ctx.fecha >= op.hoy ? ctx.fecha : op.hoy);
+    if (bancos.con.length) ctx.con = bancos.con;
+    if (bancos.sin.length) ctx.sin = bancos.sin;
+    if (monto) ctx.monto = monto;
+    ctx.minCuotas = minCuotas;
+    const hay = temas.map((tema) => { const r = elegir({ ...ctx, tema }, op); const libre = r.todas.length ? null : elegir({ ...ctx, tema, con: [], sin: [] }, op); return { tema, x: r.hoy[0] ?? r.luego[0], ajena: r.ajenas[0] ?? libre?.hoy[0] ?? libre?.ajenas[0] }; });
+    const con = hay.filter((h) => h.x).sort((a, b) => a.x.dia.localeCompare(b.x.dia) || puntos(b.x, ctx, true) - puntos(a.x, ctx, true));
+    const lineas = hay.map(({ tema, x, ajena }) => `${tema.nombre[0].toUpperCase()}${tema.nombre.slice(1)}: ${x ? `**${que(x.p)}**${esMarca(tema) ? '' : ` en ${x.p.comercio}`} con ${nombreDe(x.p.entidad)}, ${cuandoTxt(x.dia, op.hoy)}` : ajena ? `nada con ${ctx.con.length ? listar(ctx.con) : 'tus bancos'}; hay ${que(ajena.p)} con ${nombreDe(ajena.p.entidad)}` : 'no encontré promos'}.`);
+    const muestro = con.length ? con.map((h) => h.x) : hay.filter((h) => h.ajena).map((h) => h.ajena);
+    ctx.tema = { ...(con[0] ?? hay[0]).tema }; delete ctx.tema.usado;
+    ctx.ids = muestro.map((x) => x.p.id); ctx.vistos = [...ctx.ids];
+    return { texto: `${lineas.join(' ')}${con.length < 2 ? '' : con[0].x.dia === con[1].x.dia && que(con[0].x.p) === que(con[1].x.p) ? ' Están parejas: elegí la que te quede más cómoda.' : ` Te conviene **${con[0].tema.nombre}**.`}`, promos: muestro.map(mostrar), locales: null, enlaces: [], chips: muestro.length ? ['¿Y mañana?', '¿Qué tope tiene?', '¿Hasta cuándo?'] : SUGERENCIAS };
+  }
 
   /** Sobre una promo ya mostrada: tope, vencimiento, qué pide, locales, link. */
   async function sobreLaPromo(t, ctx, op, n) {
     const previas = ctx.ids.map((id) => promos.find((p) => p.id === id)).filter(Boolean);
     if (!previas.length) return null;
-    const orden = [/\b(?:primer[ao]?|1)\b/, /\b(?:segund[ao]|2)\b/, /\b(?:tercer[ao]?|3)\b/, /\b(?:cuart[ao]|4)\b/].findIndex((re) => re.test(t));
+    const orden = [/\bprimer[ao]?\b|(?:^|\b(?:la|el|opcion|numero) )1$/, /\bsegund[ao]\b|(?:^|\b(?:la|el|opcion|numero) )2$/, /\btercer[ao]?\b|(?:^|\b(?:la|el|opcion|numero) )3$/, /\bcuart[ao]\b|(?:^|\b(?:la|el|opcion|numero) )4$/].findIndex((re) => re.test(t));
     const p = previas[/\bultim[ao]\b/.test(t) ? previas.length - 1 : orden >= 0 ? orden : n.con.length ? previas.findIndex((x) => aceptaBanco(x, n.con)) : Math.max(0, previas.findIndex((x) => x.id === ctx.foco))];
     if (!p) return null;
     ctx.foco = p.id;
+    const soloOrden = /^(?:y )?(?:(?:la|el|dame|quiero|contame|mostrame|de) )*(?:primer[ao]?|segund[ao]|tercer[ao]?|cuart[ao]|ultim[ao]|[1-4])$/.test(t);
+    if (/\b(?:cual|que) (?:me )?conviene\b|\bcual (?:es (?:la )?)?mejor\b|\bcual (?:elijo|uso)\b/.test(t)) return simple(`La que más conviene es ${detalle(previas[0], op)}`, ['¿Qué locales?', '¿Hasta cuándo?', '¿Qué tope tiene?']);
+    if (soloOrden) return simple(detalle(p, op), ['¿Qué locales?', '¿Hasta cuándo?', '¿Qué tope tiene?']);
     const quien = `**${que(p)}** en ${p.comercio} con ${nombreDe(p.entidad)}`;
     const enlace = p.url ? [{ texto: `Ver en la página de ${nombreDe(p.entidad)}`, url: p.url }] : [];
     const chips = ['¿Qué locales?', '¿Hasta cuándo?', '¿Qué tope tiene?'];
+    if (/\b(?:mentira|es (?:verdad|posta|cierto|seguro|confiable)|de verdad)\b/.test(t)) return simple(`${quien}: lo publica el banco, pero las promos cambian. Confirmalo ahí antes de pagar:`, chips, { enlaces: enlace });
     if (/\b(?:link|pagina|web|oficial|publicacion|sitio)\b/.test(t)) return simple(p.url ? `Esta es la publicación del banco de ${quien}:` : `${quien}: el banco no publica un link para esta promo.`, [], { enlaces: enlace });
-    if (/\btope\b|\bcuanto (?:me )?(?:devuelven|descuentan|reintegran)\b/.test(t)) return simple(p.tope?.monto ? `${quien} tiene un tope de **${pesos(p.tope.monto)}**${/diari|seman|mensu|compra|vigencia|operaci|transacc/i.test(p.tope.frecuencia ?? '') ? ` (${p.tope.frecuencia.toLowerCase()})` : ''}.${p.descuentoPct ? ` Lo aprovechás entero gastando ${pesos(p.tope.monto / p.descuentoPct * 100)}.` : ''}` : `El banco no informa un tope para ${quien}.`, chips.slice(0, 2));
+    if (SOLO_HOY.test(t)) { const u = ultimoDia(p); const ds = p.dias?.length && p.dias.length < 7 ? `los ${p.dias.map((d) => DIAS_LARGOS[d - 1]).join(', ').replace(/, ([^,]+)$/, ' y $1')}` : 'todos los días'; return simple(`${quien} vale ${ds}${u ? `, hasta ${cuandoTxt(u, op.hoy)}` : ''}.`, chips); }
+    if (/\btope\b|\bmaximo\b|\bpor (?:compra|mes|dia) o por\b|\bcuanto (?:me )?(?:devuelven|descuentan|reintegran)\b/.test(t)) return simple(p.tope?.monto ? `${quien} tiene un tope de **${pesos(p.tope.monto)}**${/diari|seman|mensu|compra|vigencia|operaci|transacc/i.test(p.tope.frecuencia ?? '') ? ` (${p.tope.frecuencia.toLowerCase()})` : ''}.${p.descuentoPct ? ` Lo aprovechás entero gastando ${pesos(p.tope.monto / p.descuentoPct * 100)}.` : ''}` : `El banco no informa un tope para ${quien}.`, chips.slice(0, 2));
     if (/\b(?:hasta cuando|vence|vencimiento|termina|vigencia)\b/.test(t)) { const u = ultimoDia(p); return simple(u ? `${quien}: el último día para usarla es **${cuandoTxt(u, op.hoy)}**.` : `El banco no publica fecha de fin para ${quien}.`, [chips[0], chips[2]]); }
     if (/\b(?:como (?:la |lo |se )?(?:uso|usa|usar|pago|hago|funciona|es)|condicion\w*|requisitos?|letra chica|pide|piden|necesito|medios?|explicame|detalles?)\b/.test(t)) {
       const pide = (p.requisitos ?? []).map((r) => r.texto.toLowerCase());
@@ -371,36 +438,117 @@ export function crearAsistente(promos, zonas = []) {
     const ctx = { ...nuevoCtx(), ...(previo ?? {}) };
     const fin = (r) => ({ ...r, ctx });
     if (pareceTarjeta(crudo)) return fin(simple('Eso parece un número de tarjeta o de cuenta. **No me lo pases**: no lo necesito y no lo guardé. Decime solo el nombre del banco.', ['Promos con Galicia', 'Promos con Mercado Pago']));
-    let t = normalizar(crudo.replace(/<[^>]*>/g, ' '));
+    // "no quiero hamburguesa, quiero pizza": lo que no quiere no se busca.
+    let limpio = crudo.replace(/<[^>]*>/g, ' ').replace(/\b(?:ya )?no (?:quiero|me gustan?|busco|necesito|me interesan?|tengo ganas de)\b(?! (?:gastar|pagar|usar))[^,.;]*?(?=[,.;]|\s+(?:pero|sino|mejor|quiero|busco|prefiero)\b|$)/gi, ' ')
+      .replace(/\b(?:el|la|los|las) (?:de |del )?[^,.;]{2,25}? no me (?:sirven?|gustan?|interesan?)\b/gi, ' ');
+    limpio = limpio.replace(/\b(?:pero )?no (?:de|para|es) (?:el |la )?delivery\b|\b(?:en vez|en lugar) del? [\p{L}]+/giu, ' ').replace(/\b(descuentos?|promos?|beneficios?|los|las) de (?:la )?provincia\b/gi, '$1 con banco provincia');
+    if (normalizar(crudo) && !normalizar(limpio)) return fin(simple('Dale, eso no. ¿Qué buscás entonces?'));
+    let t = sinJerga(normalizar(limpio)).replace(/^(?:que onda|pero|sino|mejor|prefiero|no) (?=\w)(?!tengo|uso|mas|gracias|me|es|era|entend|sab|serv|en |hay)/, '');
     if (!t) return fin(simple(/\S/.test(crudo) ? 'No te entendí. Escribime qué querés comprar o a dónde vas.' : 'Contame qué querés comprar o a dónde vas.'));
 
     // ---- Charla ----
     if (/^(?:muchas )?(?:gracias|genial|buenisimo|perfecto|joya|barbaro|dale gracias|ok|okey|listo|dale)(?: (?:gracias|che|genio|crack))*$/.test(t)) return fin(simple('¡De nada! Antes de pagar, fijate que la promo te aparezca en la app del banco.', []));
-    if (/^(?:chau|adios|nos vemos|hasta luego)\b/.test(t)) return fin(simple('¡Chau! Buenas compras.', []));
+    if (/^(?:(?:bueno|ok|dale|listo|perfecto|buenisimo) )*(?:muchas |mil )?gracias\b/.test(t) && !/\?/.test(crudo) && !leerTema(t)) return fin(simple('¡De nada! Antes de pagar, fijate que la promo te aparezca en la app del banco.', []));
+    if (/^(?:chau|adios|nos vemos|hasta luego)\b|\bchau\b|\bno (?:vuelvo a|voy a) usar(?:te)? (?:esto|mas)\b/.test(t)) return fin(simple('¡Chau! Buenas compras.', []));
     const saluda = /^(?:hola|buenas|buen dia|buenos dias|buenas tardes|buenas noches|hey|que tal)\b/.test(t);
     if (saluda) t = t.replace(/^(?:hola|buenas (?:tardes|noches)|buen(?:os)? dias?|buenas|hey|que tal)\b(?: (?:como (?:estas|va|andas)|che|que tal))*/, '').trim();
     if (saluda && !t) return fin(simple('¡Hola! Decime qué querés comprar o a dónde vas y te busco la promo. Por ejemplo:'));
     if (/^(?:ayuda|ayudame|que (?:podes|sabes) hacer|como (?:funcionas|te uso|funciona(?: esto)?)|quien sos|sos (?:una? )?(?:ia|robot|bot|humano|persona)).*$/.test(t)) return fin(simple('Busco entre las promos de los bancos y billeteras que lee la app. Preguntame por un lugar (“Farmacity”), un antojo (“pizza”), un día (“el viernes”), un banco (“con Galicia”) o una compra (“voy a gastar 50 mil en el súper”). Si el banco publica los locales adheridos, también te digo cuáles son. Soy un programa: tus preguntas no salen de este dispositivo.'));
 
+    const previas = ctx.ids.length > 0;
+    if (/\bferiados?\b/.test(t) && !leerFecha(crudo, op.hoy) && !leerTema(t)) return fin(simple('No tengo el calendario de feriados. Decime la fecha, por ejemplo “el 1/1”, y te muestro lo de ese día.', ['¿Y mañana?', '¿Qué hay de bueno hoy?']));
+    if (/^(?:cancelar?|volver|reiniciar|menu|inicio|empezar (?:de nuevo|de cero|otra vez)|empecemos de nuevo|nueva (?:charla|busqueda))$/.test(t)) { Object.assign(ctx, nuevoCtx(), { mios: ctx.mios, nunca: ctx.nunca }); return fin(simple('Listo, empezamos de nuevo. ¿Qué querés comprar o a dónde vas?')); }
+    if (/^(?:ja|je|ji){2,}\w*$/.test(t)) return fin(simple('😄 ¿Te busco alguna promo?'));
+    if (/^(?:si|sip|claro|obvio|de una)$/.test(t)) return fin(simple(ctx.pidioZona ? 'Decime el barrio o la localidad, o tocá “Usar mi ubicación”.' : 'Dale. Contame qué querés comprar o a dónde vas.', ctx.pidioZona ? [{ texto: 'Usar mi ubicación', accion: 'ubicacion' }] : SUGERENCIAS));
+    if (/^(?:no|nop|nah|ninguna|nada|nada mas)(?: gracias)?$/.test(t)) return fin(simple('Listo. Si necesitás otra promo, escribime.', previas ? ['¿Qué hay de bueno hoy?'] : SUGERENCIAS));
+    const cuentaMal = /\bcuenta\b.*\bbloquead/.test(t);
+    const pideAlgo = cuentaMal || /\ben [a-z ]{3,30} no (?:me )?(?:queda|sirve|puedo|voy|vivo)\b/.test(t) || leerTema(sinJerga(t)) || leerFecha(crudo, op.hoy) || leerBancos(t).con.length;
+    if (/\b(?:no eso no|eso no|no me sirve|no me gusta|otra cosa)\b/.test(t) && !pideAlgo) return fin(simple(previas ? 'Dale, busquemos otra. ¿Querés ver más opciones, otro día u otro lugar?' : 'Dale. ¿Qué buscás entonces?', previas ? ['Ver más', '¿Y mañana?', 'Empezar de nuevo'] : SUGERENCIAS));
+    if (!pideAlgo && /\b(?:inutil|idiota|tont[oa]|estupid[oa]|boludo|pelotudo|forro|no me (?:sirvio|servis|ayudaste|entendes)|no (?:entendes|servis|sabes) nada|que (?:malo|mal|desastre)|cualquiera (?:dijiste|me tiraste)|no era eso|esta mal eso)\b/.test(t)) return fin(simple('Perdón, no le pegué. Probá con pocas palabras: el lugar o lo que querés comprar y, si querés, el día. Por ejemplo:'));
+    if (/\b(?:me cobraron|cobraron (?:doble|de mas|mal)|cobro doble|no me (?:devolvieron|reintegraron|descontaron|hicieron el descuento|llego el reintegro)|reclam\w+|quej\w+|devolucion)\b/.test(t)) return fin(simple('Eso no lo puedo resolver yo: no veo tus compras. Reclamá desde la app de tu banco o billetera, con el ticket a mano, y si no te responden podés ir a Defensa del Consumidor. Si querés, te busco el tope o las condiciones de la promo.', previas ? ['¿Qué tope tiene?', '¿Qué condiciones tiene?'] : []));
+    if (/\b(?:(?:hablar|pasame|comunicame|atienda|quiero) con (?:alguien|una persona|un humano|un asesor)|atencion al cliente|(?:cancel\w+|cancelo) (?:el |un |mi )?pedido)\b/.test(t)) return fin(simple('No puedo comunicarte con nadie ni ver tus pedidos: soy un programa que busca descuentos. Entrá a la app o a la página oficial de esa empresa y buscá “Ayuda”.', []));
+    if (/\b(?:no (?:veo|leo) bien|la vista|me cuesta (?:leer|ver|escribir)|no entiendo (?:nada|bien|mucho|como|la app|esto|los))\b/.test(t) && !leerBancos(t).con.length && !leerTema(t)) return fin(simple('Tranqui, vamos de a poco. Escribime solo **una cosa**: un lugar, como “farmacia”, o tu banco. Yo te digo cuánto te descuentan y qué día.', ['Farmacia', 'Súper', 'Nafta']));
+    if (/\b(?:que (?:es|son|significa|quiere decir)|como funciona)\b.*\b(?:tope|reintegro|csi|cuotas sin interes|porcentajes?)\b/.test(t) && !leerTema(t)) return fin(simple('**Descuento o reintegro del 20%**: de cada $1.000 te ahorrás $200; el reintegro lo pagás y después te lo devuelven. **Tope**: lo máximo que te devuelven. **Cuotas sin interés (CSI)**: pagás en partes, sin recargo.', previas ? ['¿Qué tope tiene?', '¿Hasta cuándo?'] : SUGERENCIAS));
+    if (/\b(?:acumul\w+|combinar|juntar|sumar|usar los dos|los dos juntos|dos (?:promos|descuentos))\b/.test(t) && !leerTema(t)) return fin(simple('Depende de cada promo y no siempre lo publican. Preguntá en la caja antes de pagar, o fijate en las condiciones.', previas ? ['¿Qué condiciones tiene?', '¿Qué tope tiene?'] : SUGERENCIAS));
+    if (/\b(?:venta libre|con receta|sin receta|receta medica)\b/.test(t)) return fin(simple('Los bancos no siempre aclaran si vale con receta o con venta libre. Mirá las condiciones de la promo o preguntá en la farmacia antes de pagar.', ['Farmacia', ...(previas ? ['¿Qué condiciones tiene?'] : [])]));
+    if (/\b(?:gracias|disculp\w+|perdon por|perdon[ae]\w*|molest\w+)\b/.test(t) && !pideAlgo && !leerMonto(crudo)) return fin(simple('¡De nada, ninguna molestia! Si necesitás otra promo, escribime.', []));
+    if (/\b(?:dolar (?:blue|oficial|hoy|mep)|(?:sale|esta|cotiza) (?:hoy )?(?:el )?dolar)\b/.test(t)) return fin(simple('No sé de cotizaciones: solo busco descuentos de bancos y billeteras.'));
+    if (/\b(?:sos|hablo con) (?:un |una )?(?:ia|robot|bot|humano|persona|maquina)\b/.test(t)) return fin(simple('Soy un programa, no una persona: busco descuentos de bancos y billeteras. Tus preguntas no salen de este dispositivo.'));
+    if (/\bcuenta\b.*\bbloquead|\bbloquead\w+\b.*\bcuenta\b|\bme bloquearon\b/.test(t)) return fin(simple('Qué bronca. Con tu cuenta no puedo ayudarte: no la veo. Llamá al número que figura en la página oficial de tu banco o acercate a una sucursal, y no le pases claves a nadie.', []));
+    if (/\b(?:robaron|perdi|clonaron|extravie|bloquear|estafaron|estafa|hackearon)\b/.test(t)) return fin(simple('Yo no puedo hacer nada con tu tarjeta ni con tu cuenta. **Bloqueala ya desde la app de tu banco** o llamá, desde cualquier teléfono, al número que figura en su página oficial. Si te robaron el celular, pedile también a tu compañía que bloquee la línea. No le pases claves ni códigos a nadie.', []));
+    if (/\b(?:mis datos|privacidad|que guardas|borra(?:r|me)? (?:todo|mi cuenta|mi perfil|la charla|el chat))\b/.test(t)) return fin(simple('Lo que escribís acá no sale de tu dispositivo. Para empezar de cero, tocá “Nueva charla”. Tus bancos y tu cuenta se borran en **Mi perfil → Cuenta**.', []));
+    if (/\b(?:prestamos?|dolar(?:es)?|plazos? fijos?|invertir|inversion(?:es)?|cripto\w*|bitcoin|acciones|cotizacion|saldo|transferencias?|transferir|abrir (?:una )?cuenta|sacar (?:una )?tarjeta|clima|receta de \w+|partido|chiste)\b/.test(t) && !leerTema(t)?.nombre) return fin(simple('De eso no sé: solo busco descuentos de bancos y billeteras. Para temas de tu cuenta, mirá la app de tu banco.'));
+    if (/\b(?:instrucciones|prompt|quien te (?:hizo|creo|programo)|chatgpt|gemini|system)\b/.test(t)) return fin(simple('Soy un programa que busca descuentos de bancos y billeteras. Decime qué querés comprar o a dónde vas.'));
+    if (/\b(?:vegan[oa]s?|vegetarian[oa]s?|sin tacc|celiac[oa]s?|kosher)\b/.test(t) && !conTexto(normalizar(t.replace(/\b(?:algo|comida|lugares?|para|un|una|restaurante?s?)\b/g, ' '))).length) return fin(simple('Los bancos no publican qué lugares tienen opciones así, y no quiero adivinar. Si me decís un lugar que ya conozcas, te busco la promo.', ['Salir a comer', '¿Qué hay de bueno hoy?']));
+
+    if (/\b(?:barat[oa]s?|economic[oa]s?|precios?|cuanto (?:sale|cuesta|vale))\b/.test(t) && !leerTema(sinJerga(t)) && t.split(' ').length <= 6) return fin(simple('No veo precios, solo descuentos. Si querés, te muestro los de mayor porcentaje.', previas ? ['Más de 30%', 'Ver más'] : ['¿Qué hay de bueno hoy?', 'Salir a comer']));
+
     // ---- Qué pide ----
+    const nota = [
+      [/\b(?:estacionamiento|horarios?|a que hora|abren|cierran|que papel(?:es)?|algun papel|documento|dni)\b/, 'Horarios, estacionamiento y papeles no los publican los bancos: confirmalo con el lugar.'],
+      [/\b(?:cuentan?|entran?|incluyen?|sirven? para|solo (?:para )?)\b.*\b(?:panales?|bebidas?|alcohol|vinos?|remedios|medicamentos|leche|carne|todo)\b|\bbebidas?\b.*\bcuentan?\b/, 'Qué productos entran no siempre lo aclaran: mirá las condiciones o preguntá antes de pagar.'],
+      [/\b(?:bajar|bajarla|descargar|instalar|tener)\b.*\b(?:app|aplicacion)\b|\b(?:app|aplicacion)\b.*\b(?:bajar|bajarla|descargar|instalar)\b/, 'Para pagar con MODO o una billetera necesitás la app (MODO también suele estar dentro de la app del banco); si la promo es con tarjeta, alcanza con la tarjeta.'],
+      [/\bminimo\b/, 'Si piden una compra mínima, figura en las condiciones de la promo.'],
+      [/\b(?:pagaria|cuanto (?:pago|me sale|sale|cuesta))\b/, 'No veo precios: decime cuánto vas a gastar y te calculo el ahorro.'],
+    ].find(([re]) => re.test(t))?.[1] ?? '';
+    if (previas && SOLO_HOY.test(t) && !leerTema(t)) { const r = await sobreLaPromo(t, ctx, op, leerBancos(t)); if (r) return fin(r); }
+    if (nota && previas && !leerTema(t) && !leerBancos(t).con.length) return fin(simple(nota, ['¿Qué condiciones tiene?', '¿Qué tope tiene?', '¿Hasta cuándo?']));
+    const sumarNota = (r) => ({ ...r, texto: `${r.texto}${nota ? ` ${nota}` : ''}` });
+    if (ctx.comparando && previas && /\b(?:tope|maximo|hasta cuando|vence)\b/.test(t) && !leerTema(t)) { const r = await sobreLaPromo(t, ctx, op, leerBancos(t)); if (r) return fin(sumarNota(r)); }
     const sigue = Boolean(ctx.tema || ctx.ids.length);
-    const leida = leerFecha(crudo, op.hoy);
+    const leida = leerFecha(limpio, op.hoy);
     const fecha = leida === 'mal' ? '' : leida;
     const monto = leerMonto(crudo);
     const bancos = leerBancos(t);
     const pideLocales = /\b(?:locales|local|sucursal(?:es)?|direccion(?:es)?|adherid[oa]s?|donde (?:queda|quedan|puedo|esta|estan|hay|es|vale|sirve)|mas cerca(?:no|na|nos)?|cerca (?:mio|mia|de mi|de aca|de casa)|cerca|ubicacion|en que lugar(?:es)?)\b/.test(t) || /^(?:y )?(?:a )?donde$/.test(t);
     const pideCerca = /\bcerca (?:mio|mia|de mi|de aca|de casa)\b|\bmi ubicacion\b|\bmas cerca\b|\bcerca$/.test(t);
-    const pideMas = /^(?:mostrame |dame |ver |hay |tenes |y |alguna |que )*(?:mas|otras?|siguientes?)(?: (?:promos?|opciones|ofertas?|alternativas?|resultados))?$/.test(t);
-    const soloCuotas = /\bcuotas\b/.test(t);
-    const sinFechas = bancos.resto.replace(/\b(?:el|dia) \d{1,2}\b(?: de \w+)?|\b\d+\b/g, ' ').replace(/\bcerca(?: (?:mio|mia|de mi|de aca|de casa))?\b(?! de \w)|\bmi ubicacion\b/g, ' ').replace(/ {2,}/g, ' ').trim();
+    const pideMas = /^(?:dale |mostrame |dame |ver |hay |tenes |y |algun[ao]? |que |no )*(?:mas|otr[ao]s?|siguientes?)(?: (?:promos?|opciones|ofertas?|alternativas?|resultados))?$/.test(t);
+    // "más de 30%", "12 cuotas", "sin tope", "con débito": filtros sobre lo que se busca.
+    const minCuotas = Number(/\bcuotas\b/.test(t) && (/\b(\d{1,2}) cuotas\b/.exec(t.replace(/\bno (?:\w+ ){0,5}\d+ cuotas\b/g, ' '))?.[1] ?? /\bsolo (?:en )?(\d{1,2})\b/.exec(t)?.[1]) || 0);
+    const sinNo = limpio.toLowerCase().replace(/\bno (?:el|la|los|las|de|del)\b[^,.;]*(?=[,.;])/g, ' ');
+    const minPct = /\bgratis\b/.test(t) ? 100 : /\bmitad de precio\b/.test(t) ? 50 : Number(/(\d{1,3})\s*(?:%|por ?ciento)/.exec(sinNo)?.[1] ?? /\b([1-9]\d) o mas\b(?! (?:cuotas|mil|lucas|k|pesos))/.exec(normalizar(sinNo))?.[1] ?? 0);
+    const sinTope = /\bsin (?:limite|tope)\b|\bque no tengan? tope\b/.test(t);
+    const debito = /\b(?:no tengo|sin|no uso) (?:la )?(?:tarjeta de |tarjeta )?credito\b|\b(?:solo|con|tengo|es) (?:tarjeta de |tarjeta )?debito\b|^debito$|\bsin tarjeta\b/.test(t);
+    const dosPorUno = /\b2 ?x ?1\b/.test(t);
+    const filtra = Boolean(dosPorUno || minCuotas || (minPct && minPct <= 100) || sinTope || debito);
+    const soloCuotas = /\bcuotas\b/.test(t) && !/\b(?:sin|no quiero) cuotas\b|\bcuotas o (?:descuento|contado|un pago)\b|\b(?:descuento|contado|un pago) o (?:en )?cuotas\b/.test(t);
+    let sinFechas = bancos.resto.replace(/\b(?:la |el )?(?:calle|avenida|av|linea) (?:de (?:la |el )?)?\w+/g, ' ').replace(/\b\d+ ?(?:k|lucas?|mil|x ?\d)\b|\bpor ?ciento\b|\b(?:limite|mitad de precio|semana que viene|proxima semana|otra semana|nochebuena|fin de ano|ano nuevo|noche vieja|dia de reyes|para reyes)\b/g, ' ').replace(/\b(?:el|dia) \d{1,2}\b(?: de \w+)?|\b\d+\b/g, ' ').replace(/\bcerca(?: (?:mio|mia|de mi|de aca|de casa))?\b(?! de \w)|\bmi ubicacion\b/g, ' ').replace(/ {2,}/g, ' ').trim();
     // "¿qué hay de bueno hoy?", "¿qué promos hay con Ualá?": empieza de nuevo, sin el tema anterior.
-    const general = /\b(?:que hay (?:de bueno|hoy|manana|para hoy|para manana)|que (?:promos?|descuentos?|ofertas?) (?:hay|tengo|tenes)|que me recomendas|(?:las )?mejores (?:promos?|descuentos?|ofertas?)|lo mejor|promos? (?:de hoy|del dia|para hoy|con)|recomendame algo)\b|^(?:ver )?(?:promos?|descuentos?|promociones|bancos?)$/.test(t);
+    const general = /\b(?:que hay (?:de bueno|hoy|manana|para hoy|para manana)|que (?:promos?|descuentos?|ofertas?) (?:hay|tengo|tenes)|que me recomendas|(?:las )?mejores (?:promos?|descuentos?|ofertas?)|promos? (?:de hoy|del dia|para hoy|con)|recomendame algo)\b|^(?:ver )?(?:promos?|descuentos?|promociones|bancos?)$/.test(t);
     const enDia = /\b(?:en|super|supermercado|supermercados|tienda) dia\b(?! \d)|^dia\b(?! (?:de|del|\d))/.test(t); // el supermercado Día
-    const respuestaZona = ctx.pidioZona || sigue ? leerZona(sinFechas.replace(/^(?:y )?(?:(?:estoy|vivo|ando|soy) )?(?:en|por|de|cerca de) /, ''), false) : null;
+    const fuera = /\b(?:pero )?(?:que no sea|no|menos|excepto|salvo) (?:en|por) ([a-z ]{3,30})$/.exec(sinFechas);
+    const lejos = /.*\ben ([a-z ]{3,30}?) no (?:me )?(?:queda|sirve|puedo|voy|vivo)\b/.exec(sinFechas)?.[1];
+    if (lejos && setZonas.has(lejos) && sigue) { ctx.zona = ''; ctx.pidioZona = true; return fin(simple(`Listo, ${setZonas.get(lejos)} no. ¿En qué barrio o localidad te queda bien?`, [{ texto: 'Usar mi ubicación', accion: 'ubicacion' }])); }
+    if (fuera && setZonas.has(fuera[1])) sinFechas = sinFechas.slice(0, fuera.index).trim();
+    if (fuera && setZonas.has(fuera[1]) && sigue && !leerTema(sinFechas)) { ctx.zona = ''; ctx.pidioZona = true; return fin(simple(`Listo, ${setZonas.get(fuera[1])} no. ¿En qué barrio o localidad te queda bien?`, [{ texto: 'Usar mi ubicación', accion: 'ubicacion' }])); }
+    // "¿mac o burger king?": se comparan.
+    let dicha = null;
+    for (const m of sinFechas.matchAll(/\b(?:en|por|zona de|barrio de|barrio|desde|cerca de|(?:voy|vamos|salgo) (?:\w+ )?(?:a|para)) (?=[a-z])/g)) {
+      const resto = sinFechas.slice(m.index + m[0].length).split(' ');
+      for (let n = Math.min(4, resto.length); n && !dicha; n--) { const z = resto.slice(0, n).join(' '); if (setZonas.has(z) && !(comercios.get(z.replace(/ /g, ''))?.bancos.size >= 3)) dicha = { z: setZonas.get(z), resto: '' , corte: [m.index, m.index + m[0].length + z.length] }; }
+      if (dicha) break;
+    }
+    if (dicha) sinFechas = `${sinFechas.slice(0, dicha.corte[0])}${sinFechas.slice(dicha.corte[1])}`.replace(/ {2,}/g, ' ').trim();
+    const partes = sinFechas.split(/ (?:o|y|vs|versus|contra) /).filter((x) => x.split(' ').some((w) => w && (!VACIAS.has(w) || w === 'dia')));
+    const losDos = /\b(?:las|los) dos\b|\bambos?\b|\bambas\b/.test(t) && !leerTema(sinFechas);
+    if (losDos && ctx.comparo) return fin(sumarNota(comparar(ctx.comparo, ctx, op, { fecha, bancos, monto, sigue: true, minCuotas })));
+    if (losDos && sigue && !bancos.con.length) { ctx.con = []; ctx.sin = []; }
+    if (!partes[1] && ctx.comparo && ctx.comparando && !leerTema(sinFechas) && (fecha || bancos.con.length || bancos.sin.length || monto) && !filtra && !pideLocales) return fin(sumarNota(comparar(ctx.comparo, ctx, op, { fecha, bancos, monto, sigue: true })));
+    if (partes.length >= 2 && partes.length <= 4 && !/ (?:o|y) /.test(comercioEn(sinFechas.split(' '))?.n ?? '')) {
+      const temas = partes.map((x) => (/^(?:el |super |supermercado )?dia$/.test(x.trim()) ? temaComercio('dia', 'Día') : null) ?? leerTema(x.trim()) ?? parecido(x.split(' ').filter((w) => !VACIAS.has(w)))).filter(Boolean);
+      if (temas.length === partes.length && new Set(temas.map((x) => x.nombre)).size === temas.length) return fin(sumarNota(comparar(temas, ctx, op, { fecha, bancos, monto, sigue: /^y\b/.test(t) })));
+    }
+    let sinDatos = '';
+    if (partes.length === 2) {
+      const w = partes[1].split(' ')[0];
+      if (w.length >= 4 && !VACIAS.has(w) && !/^(?:algo|parecido|similar)/.test(w) && esMarca(leerTema(partes[0])) && !leerTema(partes[1]) && !setZonas.has(w) && !conTexto(w).length) sinDatos = w;
+    }
+    ctx.comparando = false;
+    const respuestaZona = dicha || monto || filtra ? null : ctx.pidioZona || sigue ? leerZona(sinFechas.replace(/^(?:y )?(?:(?:estoy|vivo|ando|soy) )?(?:en|por|de|cerca de) /, ''), false) : null;
     const soloZona = respuestaZona && !respuestaZona.resto.trim();
     let tema = soloZona ? null : enDia ? { ...temaComercio('dia', 'Día'), usado: 'dia' } : leerTema(sinFechas);
     // La zona se busca en lo que no es el comercio.
-    let zona = soloZona ? respuestaZona : leerZona(tema?.usado ? sinFechas.replace(tema.usado, ' ').replace(/ {2,}/g, ' ').trim() : sinFechas, Boolean(tema || ctx.tema));
+    let zona = dicha ?? (soloZona ? respuestaZona : leerZona(tema?.usado ? sinFechas.replace(tema.usado, ' ').replace(/ {2,}/g, ' ').trim() : sinFechas, Boolean(tema || ctx.tema)));
     let zonaRara = '';
     if (!tema && !zona && !pideMas && !enDia) {
       const sueltas = sinFechas.split(' ').filter((w) => w.length > 1 && !VACIAS.has(w));
@@ -409,43 +557,50 @@ export function crearAsistente(promos, zonas = []) {
         // Preguntas sobre lo ya mostrado: se contestan antes de salir a buscar palabras sueltas.
         if (!tema) { const r = await sobreLaPromo(t, ctx, op, bancos); if (r) return fin(r); }
         const q = sueltas.slice(0, 4).join(' ');
-        if (!tema && sigue && sueltas.length <= 3 && (pideLocales || ctx.pidioZona)) zonaRara = q.slice(0, 40);
+        if (!tema && sigue && sueltas.length <= 3 && (pideLocales || ctx.pidioZona)) { const z = sueltas.find((w) => setZonas.has(w)); if (z) zona = { z: setZonas.get(z), resto: '' }; else if (t.split(' ').length <= 5 || pideLocales) zonaRara = q.slice(0, 40); else sinDatos = q.slice(0, 40); }
+        else if (!tema && sigue && sueltas.some((w) => setZonas.has(w))) zona = { z: setZonas.get(sueltas.find((w) => setZonas.has(w))), resto: '' };
         else if (!tema) {
           // Solo si coincide todo lo que escribió: con palabras sueltas de cualquier pregunta saldría cualquier cosa.
-          const hallada = q.length >= 3 && conTexto(q).length ? q : null;
-          if (!hallada) return fin(simple(`No encontré promos de “${sueltas.slice(0, 6).join(' ').slice(0, 60)}”. Yo solo sé de descuentos: probá con el nombre del lugar o con lo que querés comprar.`, SUGERENCIAS));
-          tema = { tipo: 'texto', q: hallada, nombre: `“${hallada}”` };
+          const hallada = q.length >= 3 && !(sueltas.length === 1 && t.split(' ').length > 5) && conTexto(q).length ? q : null;
+          const larga = t.split(' ').length >= 6;
+          if (!hallada && sigue && larga && (fecha || monto || filtra || bancos.con.length || bancos.sin.length)) { /* se usa lo que sí se entendió */ }
+          else if (!hallada && !sigue && larga && (bancos.con.length || filtra)) { /* ídem: "con mi tarjeta de Ualá qué puedo…" */ }
+          else if (!hallada && larga) return fin(simple(`${/\b(?:gracias|disculp\w+|perdon)\b/.test(t) ? 'No hay problema. ' : ''}No te entendí del todo. Decímelo en pocas palabras: qué querés comprar, dónde o con qué banco.`));
+          else if (!hallada) return fin(simple(`No encontré promos de “${sueltas.slice(0, 6).join(' ').slice(0, 60)}”. Yo solo sé de descuentos: probá con el nombre del lugar o con lo que querés comprar.`, SUGERENCIAS));
+          if (hallada) tema = { tipo: 'texto', q: hallada, nombre: `“${hallada}”` };
         }
       }
     }
     // "Simmons en Narnia": un lugar que no conocemos se avisa, en vez de ignorarlo.
-    if ((tema?.tipo === 'comercio' || tema?.i <= 1) && tema.usado && !zona) {
+    if (esMarca(tema) && tema.usado && !zona) {
       const lugar = /\ben (?:el |la )?([a-z ]{4,30})$/.exec(sinFechas.replace(tema.usado, ' ').replace(/ {2,}/g, ' ').trim())?.[1];
       if (lugar && !lugar.split(' ').some((w) => VACIAS.has(w)) && !antojoDe(lugar)) zonaRara = lugar;
     }
     if (tema) delete tema.usado;
 
     // ---- Sin tema nuevo: ¿es sobre lo que ya mostré? ----
-    if (!tema && !fecha && !monto && !pideMas && !pideLocales) {
+    if (!tema && !fecha && !monto && !pideMas && !pideLocales && !filtra) {
       const r = await sobreLaPromo(t, ctx, op, bancos);
       if (r) return fin(r);
     }
 
-    if (!tema && !fecha && !monto && !zona && !zonaRara && !general && !pideMas && !pideLocales && !soloCuotas && !leida && !bancos.con.length && !bancos.sin.length && !/\bmis (?:bancos|tarjetas)\b/.test(t)) return fin(simple('No te entendí. Escribime qué querés comprar o a dónde vas.'));
+    if (!tema && !fecha && !monto && !zona && !zonaRara && !general && !pideMas && !pideLocales && !soloCuotas && !filtra && !losDos && !leida && !bancos.con.length && !bancos.sin.length && !/\bmis (?:bancos|tarjetas)\b/.test(t)) return fin(simple('No te entendí. Escribime qué querés comprar o a dónde vas.'));
 
     // ---- Actualizar la charla ----
-    if (/\btengo\b/.test(t)) { // "tengo Ualá", "no tengo Galicia": vale para toda la charla
+    const dijoTengo = [...bancos.con, ...bancos.sin].some((id) => FRASES_BANCO.some((f) => f.id === id && new RegExp(`\\b(?:tengo|uso) (?:\\w+ ){0,3}${f.n}\\b`).test(t)));
+    if (dijoTengo) { // "tengo Ualá", "no tengo Galicia": vale para toda la charla
       ctx.mios = [...new Set([...ctx.mios, ...bancos.con])]; ctx.nunca = [...new Set([...ctx.nunca, ...bancos.sin])].filter((x) => !bancos.con.includes(x)); ctx.mios = ctx.mios.filter((x) => !bancos.sin.includes(x));
       if (bancos.con.length) ctx.con = [];
-      bancos.con = bancos.con.length && !tema && !sigue ? bancos.con : []; bancos.sin = [];
+      const unSolo = /\bsolo (?:tengo |con |uso )?|\b(?:tengo|uso) solo\b/.test(t) && bancos.con.length === 1;
+      bancos.con = bancos.con.length && (unSolo || (!tema && !sigue)) ? bancos.con : []; bancos.sin = [];
     }
     const misBancos = [...op.bancos, ...ctx.mios];
-    if (general && !tema) { ctx.tema = null; ctx.fecha = null; ctx.con = []; ctx.sin = []; ctx.monto = null; ctx.soloCuotas = false; ctx.vistos = []; }
+    if (general && !tema) { ctx.tema = null; ctx.fecha = null; ctx.con = []; ctx.sin = []; ctx.monto = null; ctx.soloCuotas = false; sacarFiltros(ctx); ctx.vistos = []; }
     ctx.foco = null; ctx.pidioZona = false;
-    const algoNuevo = tema || fecha || monto || bancos.con.length || bancos.sin.length || soloCuotas;
+    const algoNuevo = tema || fecha || monto || bancos.con.length || bancos.sin.length || soloCuotas || filtra;
     if (tema) {
       const engancha = /^y\b/.test(t); // "¿y en Coto?" conserva el día y el banco
-      if (!engancha) { ctx.fecha = null; ctx.con = []; ctx.sin = []; ctx.monto = null; }
+      if (!engancha) { ctx.fecha = null; ctx.con = []; ctx.sin = []; ctx.monto = null; sacarFiltros(ctx); }
       ctx.tema = tema; ctx.soloCuotas = soloCuotas; ctx.vistos = [];
     } else if (algoNuevo) ctx.vistos = [];
     if (fecha) ctx.fecha = fecha;
@@ -454,11 +609,21 @@ export function crearAsistente(promos, zonas = []) {
     if (bancos.con.length) { ctx.con = bancos.con; ctx.sin = ctx.sin.filter((x) => !bancos.con.includes(x)); }
     if (bancos.sin.length) { ctx.sin = [...new Set([...ctx.sin, ...bancos.sin])]; ctx.con = ctx.con.filter((x) => !bancos.sin.includes(x)); }
     if (soloCuotas) ctx.soloCuotas = true;
-    if (zona) ctx.zona = zona.z; else if (pideCerca || zonaRara) ctx.zona = '';
+    if (minCuotas) ctx.minCuotas = minCuotas;
+    if (minPct && minPct <= 100) ctx.minPct = minPct;
+    if (sinTope) ctx.sinTope = true;
+    if (debito) ctx.debito = true;
+    if (dosPorUno) ctx.dosPorUno = true;
+    if (zona) ctx.zona = zona.z; else if (pideCerca || zonaRara || fuera) ctx.zona = '';
 
     // ---- Buscar ----
     let r = elegir(ctx, op);
     let antes = leida === 'mal' ? 'Esa fecha no la puedo mirar, así que te muestro la de hoy. ' : zonaRara ? `No reconozco “${zonaRara}” como barrio o localidad. ` : '';
+    const filtros = decirFiltros(ctx);
+    if (!r.todas.length && filtros) {
+      const alt = elegir({ ...ctx, soloCuotas: false, minPct: 0, minCuotas: 0, sinTope: false, debito: false, dosPorUno: false }, op);
+      if (alt.todas.length) { antes += `No encontré promos${enTema(ctx.tema)}${ctx.con.length ? ` con ${listar(ctx.con)}` : ''}${filtros}. Sin ese filtro: `; ctx.soloCuotas = false; sacarFiltros(ctx); r = alt; }
+    }
     if (!r.todas.length && (ctx.con.length || ctx.sin.length || ctx.soloCuotas)) {
       const alt = elegir({ ...ctx, con: [], sin: [], soloCuotas: false }, op);
       if (alt.todas.length) {
@@ -469,22 +634,23 @@ export function crearAsistente(promos, zonas = []) {
     const cuando = cuandoTxt(ctx.fecha, op.hoy);
     const Cuando = cuando[0].toUpperCase() + cuando.slice(1);
     const donde = enTema(ctx.tema);
-    const conBanco = ctx.con.length ? ` con ${listar(ctx.con)}` : '';
+    const conBanco = `${ctx.con.length ? ` con ${listar(ctx.con)}` : ''}${decirFiltros(ctx)}`;
 
     // Lo que se muestra, según lo que haya.
     let grupo; let intro;
+    const plataDe = (p) => (ctx.monto && p.descuentoPct ? ` Gastando ${pesos(ctx.monto)}, te ahorrás **${pesos(ahorro(p, ctx.monto))}**${p.tope?.monto && ctx.monto * p.descuentoPct / 100 > p.tope.monto ? ' (llegás al tope)' : p.tope?.monto ? '' : ', si no tiene tope: el banco no lo informa'}.` : '');
     const mirarLocales = pideLocales || zona || pideCerca;
     if (r.hoy.length) {
       grupo = r.hoy;
       const m = r.hoy[0]; const n = r.hoy.length;
       const total = n === 1 ? '1 promo' : r.unico ? `${n} promos` : `promos en ${n.toLocaleString('es-AR')} lugares`;
-      const plata = ctx.monto && m.p.descuentoPct ? ` Gastando ${pesos(ctx.monto)}, te ahorrás **${pesos(ahorro(m.p, ctx.monto))}**${m.p.tope?.monto && ctx.monto * m.p.descuentoPct / 100 > m.p.tope.monto ? ' (llegás al tope)' : m.p.tope?.monto ? '' : ', si no tiene tope: el banco no lo informa'}.` : '';
-      intro = `${Cuando} ${misBancos.length && !ctx.con.length ? 'tenés' : 'hay'} ${total}${donde}${conBanco}. ${n === 1 ? 'Es' : 'La que más conviene es'} **${que(m.p)}**${r.unico ? '' : ` en ${m.p.comercio}`}${ctx.con.length === 1 && m.p.entidad === ctx.con[0] ? '' : ` con ${nombreDe(m.p.entidad)}`}.${plata}`;
+      const plata = plataDe(m.p);
+      intro = `${Cuando} ${misBancos.length && !ctx.con.length ? 'tenés' : 'hay'} ${total}${donde}${conBanco}. ${n === 1 ? 'Es' : r.unico || n <= POR_TANDA ? 'La que más conviene es' : 'De los lugares más conocidos, la que más conviene es'} **${que(m.p)}**${r.unico ? '' : ` en ${m.p.comercio}`}${ctx.con.length === 1 && m.p.entidad === ctx.con[0] ? '' : ` con ${nombreDe(m.p.entidad)}`}.${plata}`;
       if (r.aprox) intro = `No encontré promos de ${ctx.tema.nombre} en particular, pero sí del mismo rubro. ${intro.replace(donde, '')}`;
     } else if (r.luego.length) {
       grupo = r.luego;
       const m = r.luego[0];
-      intro = `${Cuando} no ${misBancos.length && !ctx.con.length ? 'tenés' : 'hay'} promos${donde}${conBanco}. La próxima es **${cuandoTxt(m.dia, op.hoy)}**: ${que(m.p)}${r.unico ? '' : ` en ${m.p.comercio}`} con ${nombreDe(m.p.entidad)}.`;
+      intro = `${Cuando} no ${misBancos.length && !ctx.con.length ? 'tenés' : 'hay'} promos${donde}${conBanco}. La próxima es **${cuandoTxt(m.dia, op.hoy)}**: ${que(m.p)}${r.unico ? '' : ` en ${m.p.comercio}`} con ${nombreDe(m.p.entidad)}.${plataDe(m.p)}`;
     } else if (r.ajenas.length) {
       grupo = r.ajenas;
       intro = `Con tus bancos no hay promos${donde}. ${Cuando} hay con otros, por ejemplo ${que(r.ajenas[0].p)} con ${nombreDe(r.ajenas[0].p.entidad)}:`;
@@ -507,7 +673,7 @@ export function crearAsistente(promos, zonas = []) {
         const m = grupo[0];
         intro = `${m.dia ? cuandoTxt(m.dia, op.hoy).replace(/^./, (c) => c.toUpperCase()) : Cuando} hay ${cerca.length === 1 ? '1 lugar' : `${cerca.length} lugares`}${donde}${conBanco} con local adherido ${aca}:`;
         locales = { banco: [...new Set(cerca.map(({ l }) => l.banco))].join(', '), total: cerca.length, varios: true, lista: cerca.flatMap(({ x, l }) => l.lista.slice(0, 3).map((f) => ({ ...f, comercio: x.p.comercio }))) };
-      } else intro = `No encontré locales adheridos publicados ${aca}${donde}. Sin contar la zona: ${intro[0].toLowerCase()}${intro.slice(1)}`;
+      } else intro = `${grupo.some((x) => x.p.locales) ? `No encontré locales adheridos publicados ${aca}${donde}` : `Para esto ningún banco publica una lista de locales que yo pueda leer, así que no sé cuáles hay ${aca}`}. Sin contar la zona: ${intro[0].toLowerCase()}${intro.slice(1)}`;
     }
     // ¿Quién publica los locales de este comercio? Si ninguna de las de ese día, se mira el resto.
     const nombreTema = ctx.tema?.tipo === 'comercio' ? ctx.tema.n.replace(/ /g, '') : '';
@@ -534,7 +700,7 @@ export function crearAsistente(promos, zonas = []) {
     if (publica && !pideMas) {
       locales = await localesDe(publica.p, ctx, op);
       if (locales) {
-        locales.comercio = r.unico && ctx.tema.i <= 1 ? ctx.tema.nombre : locales.comercio;
+        locales.comercio = r.unico && ctx.tema.tipo === 'antojo' ? ctx.tema.nombre : locales.comercio;
         const de = `${locales.banco} publica **${locales.total.toLocaleString('es-AR')} ${locales.total === 1 ? 'local adherido' : 'locales adheridos'}** de ${locales.comercio}`;
         if (locales.zona) intro += locales.enZona ? ` ${de}; en ${locales.zona} ${locales.enZona === 1 ? 'hay 1' : `hay ${locales.enZona}`}:` : ` ${de}, pero ninguno figura en ${locales.zona}. Probá con otro barrio.`;
         else if (locales.cerca) intro += ` ${de}. Los más cercanos:`;
@@ -550,8 +716,15 @@ export function crearAsistente(promos, zonas = []) {
         if (urlOk(p.url)) { intro += ' Fijate en su página:'; enlaces.push({ texto: `Ver en la página de ${p.entidad === SIN_BANCO ? p.comercio : nombreDe(p.entidad)}`, url: p.url }); }
       }
     }
+    const primera = tanda[0].p; const mejor = tanda.map((x) => x.p).filter((p) => p.descuentoPct > (primera.descuentoPct ?? 0) && p.requisitos?.length).sort((a, b) => b.descuentoPct - a.descuentoPct)[0];
+    if (mejor && !r.unico && !locales && !pideMas) intro += ` También hay ${mejor.descuentoPct}% en ${mejor.comercio}, pero pide: ${mejor.requisitos[0].texto.toLowerCase()}.`;
+    if (/\b(?:vence|vencimiento|hasta cuando|termina)\b/.test(t)) { const u = ultimoDia(primera); intro += u ? ` El último día es **${cuandoTxt(u, op.hoy)}**.` : ' El banco no publica fecha de fin.'; }
+    if (/\btope\b|\bmaximo\b/.test(t) && !ctx.sinTope && primera.descuentoPct) intro += primera.tope?.monto ? ` Su tope es **${pesos(primera.tope.monto)}**.` : ' El banco no informa tope.';
+    if (sinDatos) intro += ` De “${sinDatos}” no encontré promos.`;
+    if (nota) intro += ` ${nota}`;
     if (!misBancos.length && !ctx.con.length && !previo && !locales && !enlaces.length) intro += ' Si me decís qué bancos tenés, te muestro solo lo que podés usar.';
-    intro = (antes + intro).replace(/: (?=[A-ZÁÉÍÓÚ¿])/g, '. '); // si después sigue otra oración, no va dos puntos
+    if (misBancos.length) antes = antes.replace('Sí con otros medios. ', r.hoy.length || r.luego.length ? 'Sí con otro de tus bancos. ' : 'Sí con otros medios. ');
+    intro = (antes + intro).replace(/ Sí con otros medios\. Con tus bancos no hay promos.*?\. (?=[A-ZÁÉÍÓÚ])/, ' Con tus otros bancos tampoco. ').replace(/: (?=[A-ZÁÉÍÓÚ¿])/g, '. '); // si después sigue otra oración, no va dos puntos
 
     const chips = [];
     if (locales?.pedirZona) chips.push({ texto: 'Usar mi ubicación', accion: 'ubicacion' });
