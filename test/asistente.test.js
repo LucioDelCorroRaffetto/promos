@@ -259,3 +259,15 @@ test('sexto examen: porcentaje dicho como número, clima, distancias y correccio
   assert.match((await charla(['pizza', 'si pago en 12 cuotas es el mismo precio o sube algo?'])).texto, /mismo total/);
   assert.doesNotMatch((await charla(['pizza', 'gracias, y hay algo para jubilados?'])).texto, /^¡De nada/);
 });
+
+test('séptimo examen: mensajes largos, exclusiones y lo que no puede saber', async () => {
+  const largo = 'Hola buenas tardes disculpe que le escribo a esta hora pero mi nieta me dijo que este asistente sabe de descuentos y yo nunca use nada de eso '.repeat(2);
+  assert.equal((await charla([`${largo} quisiera una pizza`])).ctx.tema?.nombre, 'pizza');
+  assert.equal((await charla(['pizza', 'el sabado no puedo, tengo q ir al cumple de mi sobri, sirve el viernes?'])).ctx.tema.nombre, 'pizza');
+  assert.match((await charla(['cuanto me queda de limite en la tarjeta de credito?'])).texto, /límite/);
+  assert.match((await charla(['quien te programo? sos del banco galicia o de otro?'])).texto, /ningún banco/);
+  assert.match((await charla(['cuanto cobra un mecanico en mendoza hoy'])).texto, /No sé precios/);
+  assert.match((await charla(['pizza', 'y si no llego a usarlo lo pierdo o queda?'])).texto, /no se guarde/);
+  assert.equal((await charla(['pizza', 'algo que no sea 2x1 ni tope de 5 mil'])).ctx.dosPorUno, false);
+  assert.deepEqual(leerBancos('la de macro no ahi no tengo tarjeta mejor algo de sushi con bbva').sin, ['macro']);
+});

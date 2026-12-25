@@ -23,7 +23,7 @@ for (const c of charlas) {
     try {
       const r = await asistente.responder(m, ctx, { hoy, bancos: c.bancos ?? [], traerLocales });
       ctx = JSON.parse(JSON.stringify(r.ctx)); // igual que en la página, donde el contexto viaja entre hilos
-      turnos.push({ dijo: m, ms: Date.now() - t0, texto: r.texto, promos: r.promos.map((p) => ({ comercio: p.comercio, banco: p.entidad, pct: p.descuentoPct, cuotas: p.cuotas, cuando: p.usarEl ?? null, hasta: p.hasta ?? null })), locales: r.locales?.lista?.slice(0, 5).map((l) => `${l.dir}, ${l.zona}`) ?? [], link: r.enlaces.length > 0, botones: r.chips.map((c) => c.texto ?? c) });
+      turnos.push({ dijo: m, ms: Date.now() - t0, texto: r.texto, promos: r.promos.map((p) => ({ comercio: p.comercio, banco: p.entidad, pct: p.descuentoPct, cuotas: p.cuotas, cuando: p.usarEl ?? null, hasta: p.hasta ?? null, tope: p.tope?.monto ? `${p.tope.monto}${p.tope.frecuencia ? ` ${p.tope.frecuencia}` : ''}` : null })), locales: r.locales?.lista?.slice(0, 5).map((l) => `${l.dir}, ${l.zona}`) ?? [], link: r.enlaces.length > 0, botones: r.chips.map((c) => c.texto ?? c) });
     } catch (e) { turnos.push({ dijo: m, ms: Date.now() - t0, error: String(e?.stack ?? e).slice(0, 400) }); }
   }
   salida.push({ ...c, turnos });
