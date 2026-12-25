@@ -5,8 +5,10 @@ name: Actualizar promos y publicar
 on:
   schedule:
     # Minutos "raros" a propósito: en punto, GitHub atrasa o saltea corridas.
-    - cron: '7 10 * * *'   # 7:07 de Argentina: bancos + ofertas
-    - cron: '37 13,16,19,22,1 * * *'   # cada 3 h: ofertas de Telegram (y los bancos, si se salteó la de la mañana)
+    # Todas leen las ofertas. Los bancos se leen una vez por día: en la primera que corra después de las 6.
+    - cron: '7 10 * * *'               # 7:07 de Argentina
+    - cron: '23 11,12 * * *'           # 8:23 y 9:23, por si se salteó la anterior
+    - cron: '37 13,16,19,22,1 * * *'   # cada 3 h desde las 10:37
   workflow_dispatch:
     inputs:
       solo_publicar:
@@ -42,8 +44,8 @@ jobs:
       name: github-pages
       url: ${{ steps.publicar.outputs.page_url }}
     env:
-      LEER: ${{ (github.event_name == 'schedule' && github.event.schedule == '7 10 * * *') || (github.event_name == 'workflow_dispatch' && !inputs.solo_publicar) }}
-      SOLO_OFERTAS: ${{ github.event_name == 'push' || (github.event_name == 'schedule' && github.event.schedule != '7 10 * * *') }}
+      LEER: ${{ github.event_name == 'workflow_dispatch' && !inputs.solo_publicar }}
+      SOLO_OFERTAS: ${{ github.event_name == 'push' || github.event_name == 'schedule' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -68,8 +70,8 @@ jobs:
             echo "Todavía no hay rama datos"; echo '{"promos":[],"fuentes":{}}' > data/promos.json
           fi
 
-      - name: Si se salteó la lectura de los bancos, hacerla ahora
-        if: github.event_name == 'schedule' && env.LEER != 'true'
+      - name: Si hoy todavía no se leyeron los bancos, leerlos ahora
+        if: github.event_name == 'schedule'
         run: node scripts/toca-leer.js data/promos.json && echo "LEER=true" >> "$GITHUB_ENV" || true
 
       - name: Leer las ofertas de Telegram

@@ -4,11 +4,15 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-/** ¿La mitad de los bancos lleva más de `horas` sin leerse? (también si no hay datos) */
-export function tocaLeer(fuentes, { ahora = Date.now(), horas = 20 } = {}) {
+const DIA = 86_400_000;
+const SEIS = 9 * 3_600_000; // las 6:00 de Argentina, en UTC
+
+/** ¿Todavía no se leyó la mitad de los bancos hoy, desde las 6 de la mañana? (también si no hay datos) */
+export function tocaLeer(fuentes, { ahora = Date.now() } = {}) {
   const lecturas = Object.values(fuentes ?? {}).map((f) => Date.parse(f?.ultimaLectura) || 0).sort((a, b) => a - b);
   if (!lecturas.length) return true;
-  return ahora - lecturas[Math.floor(lecturas.length / 2)] > horas * 3_600_000;
+  const desde = Math.floor((ahora - SEIS) / DIA) * DIA + SEIS; // las últimas 6:00 que pasaron
+  return lecturas[Math.floor(lecturas.length / 2)] < desde;
 }
 
 /** Los bancos que fallan hace días o que traen muchas menos promos que antes. */

@@ -107,7 +107,7 @@ publica sus promos y bloquea lectores automáticos).
 ## En internet
 
 Publicada en **https://luciodelcorroraffetto.github.io/promos/** (GitHub Pages, gratis).
-La nube se cuida sola: si GitHub se saltea la lectura de la mañana, la hace la corrida siguiente; los horarios se
+La nube se cuida sola: si GitHub se saltea la lectura de las 7:07, la hace la corrida siguiente (8:23, 9:23, 10:37 y después cada 3 horas); los horarios se
 renuevan para que no se apaguen, y si un banco falla 3 días seguidos la corrida queda en rojo (GitHub avisa por mail).
 Las condiciones (`src/requisitos.js`) y los vencimientos se calculan al armar la web, contando los días útiles.
 
