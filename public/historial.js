@@ -23,6 +23,16 @@ export function ahorroDe(promo, monto) {
   return Math.round(promo.tope?.monto > 0 ? Math.min(bruto, promo.tope.monto) : bruto);
 }
 
+/**
+ * Naranja X le cambia el código a cada comercio casi todos los días: el nuestro se arma con el nombre
+ * del comercio y el plan. Pasa los códigos viejos al nuevo; los demás quedan igual.
+ */
+export const codigoNaranja = (comercio, plan) => `naranjax:${encodeURIComponent(String(comercio).trim().toLowerCase().toWellFormed?.() ?? String(comercio).trim().toLowerCase())}-${plan}`;
+export function idEstable({ id, comercio }) {
+  const plan = /^naranjax:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}-([0-9a-f]{10})$/.exec(id ?? '')?.[1];
+  return plan && comercio ? codigoNaranja(comercio, plan) : id;
+}
+
 export function nuevaCompra(promo, { fecha, monto = null }) {
   return { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, fecha, promo: corto(promo.id), comercio: corto(promo.comercio), rubro: corto(promo.rubro, 30),
     banco: corto(promo.entidadNombre, 40), beneficio: corto(promo.beneficio, 40), monto, ahorro: ahorroDe(promo, monto) };

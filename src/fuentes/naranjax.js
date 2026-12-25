@@ -11,6 +11,7 @@ import { getJSON, esperar } from './http.js';
 import { leerPorcentaje, leerCuotas, montoONull } from './comun.js';
 import { inferirRubro } from '../modelo.js';
 import { fechaDMY } from '../texto.js';
+import { codigoNaranja } from '../../public/historial.js';
 
 const BASE = 'https://public-promotions.apinaranja.com/promotions-site-bff/api';
 const UA = 'PromosAR/0.1 (lector personal de promociones publicas; uso no comercial)';
@@ -105,7 +106,7 @@ export function convertir(x, plan = x.plans?.[0] ?? {}) {
   for (const c of plan.captureMethods ?? []) if (CAPTURA[c.key]) medios.add(CAPTURA[c.key]);
   const cat = x.category ?? {};
   return {
-    id: `naranjax:${x.id}-${idPlan(plan)}`,
+    id: codigoNaranja(comercio, idPlan(plan)), // x.id no sirve: cambia de un día para el otro
     entidad: 'naranjax',
     comercio,
     rubro: inferirRubro(RUBRO_POR_CATEGORIA[cat.key] ?? cat.name ?? '', cat.subcategory?.name ?? '', comercio),

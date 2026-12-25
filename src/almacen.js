@@ -2,6 +2,7 @@
 import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { idEstable } from '../public/historial.js';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const ARCHIVO = process.env.PROMOS_DATA ?? join(RAIZ, 'data', 'promos.json');
@@ -9,7 +10,9 @@ export const ARCHIVO = process.env.PROMOS_DATA ?? join(RAIZ, 'data', 'promos.jso
 /** @returns {Promise<{actualizadoEl: string|null, fuentes: Record<string, any>, promos: any[]}>} */
 export async function cargar(archivo = ARCHIVO) {
   try {
-    return JSON.parse(await readFile(archivo, 'utf8'));
+    const datos = JSON.parse(await readFile(archivo, 'utf8'));
+    for (const p of datos.promos ?? []) p.id = idEstable(p); // códigos viejos de Naranja X
+    return datos;
   } catch (e) {
     if (e.code === 'ENOENT') return { actualizadoEl: null, fuentes: {}, promos: [] };
     throw e;

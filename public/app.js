@@ -3,7 +3,7 @@ import { crearCuenta } from './cuenta.js';
 import { icono, tapaDe, marcaDe, rubroDeOferta } from './marcas.js';
 import { destinoDe } from './destinos.js';
 import { crearChat } from './chat.js';
-import { leerMontoGasto, nuevaCompra, recomendar, resumen, validarCompras } from './historial.js';
+import { idEstable, leerMontoGasto, nuevaCompra, recomendar, resumen, validarCompras } from './historial.js';
 
 const $ = (id) => document.getElementById(id);
 const CLAVE = 'promos.misBancos';
@@ -630,7 +630,8 @@ const sinEmojis = (s) => String(s ?? '').replace(/[\p{Extended_Pictographic}\u{1
 // ---------- Guardadas (solo en este dispositivo) ----------
 const CLAVE_GUARDADAS = 'promos.guardadas';
 const vigente = (x) => (x.canal ? (!x.vence || x.vence >= fechaLocal()) && Date.now() - Date.parse(x.fecha) < 7 * 86_400_000 : !x.hasta || (x.ultimo ?? x.hasta) >= fechaLocal());
-let guardadas = (Array.isArray(leerGuardado(CLAVE_GUARDADAS)) ? leerGuardado(CLAVE_GUARDADAS) : []).filter((x) => x && typeof x.id === 'string' && (x.canal || x.comercio) && vigente(x)).slice(0, 100);
+let guardadas = (Array.isArray(leerGuardado(CLAVE_GUARDADAS)) ? leerGuardado(CLAVE_GUARDADAS) : []).filter((x) => x && typeof x.id === 'string' && (x.canal || x.comercio) && vigente(x))
+  .map((x) => ({ ...x, id: idEstable(x) })).filter((x, i, l) => l.findIndex((y) => y.id === x.id) === i).slice(0, 100);
 const estaGuardada = (id) => guardadas.some((x) => x.id === id);
 const botonGuardar = (id) => `<button type="button" class="guardar ${estaGuardada(id) ? 'activo' : ''}" aria-pressed="${estaGuardada(id)}" aria-label="Guardar">${icono('corazon')}</button>`;
 function alternarGuardada(id) {

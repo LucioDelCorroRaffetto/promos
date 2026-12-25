@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { convertir, convertirComercio, leerDias, leerTope, info } from '../src/fuentes/naranjax.js';
+import { idEstable } from '../public/historial.js';
 
 // Recortes reales de /promotions-site-bff/api/binder/filter (dic-2026), sin imágenes.
 const changomas = {
@@ -79,7 +80,7 @@ test('naranjax: un comercio con tres planes -> tres promos', () => {
   assert.equal(ps.length, 3);
   assert.equal(new Set(ps.map((p) => p.id)).size, 3);
   for (const p of ps) {
-    assert.match(p.id, /^naranjax:accc2ebb-96ed-48fd-884c-ed381792ac0f-[0-9a-f]{10}$/);
+    assert.match(p.id, /^naranjax:[a-z0-9%.~_-]+-[0-9a-f]{10}$/i);
     assert.equal(p.comercio, 'Changomas');
     assert.equal(p.rubro, 'supermercados');
     assert.equal(p.entidad, 'naranjax');
@@ -109,6 +110,16 @@ test('naranjax: el id del plan es estable aunque cambie la vigencia', () => {
   const b = convertir(changomas, { ...changomas.plans[1], days: { ...changomas.plans[1].days, dateTo: '31/01/2027' } });
   assert.equal(a.id, b.id);
   assert.notEqual(a.hasta, b.hasta);
+});
+
+test('naranjax: el id no depende del código del comercio, que cambia todos los días', () => {
+  const a = convertir(changomas, changomas.plans[1]);
+  const b = convertir({ ...changomas, id: '11111111-2222-4333-8444-555555555555' }, changomas.plans[1]);
+  assert.equal(a.id, b.id);
+  const viejo = `naranjax:${changomas.id}-${a.id.slice(-10)}`;
+  assert.equal(idEstable({ id: viejo, comercio: a.comercio }), a.id); // los guardados con el código viejo se pasan
+  assert.equal(idEstable(a), a.id);
+  assert.equal(idEstable({ id: 'bbva:123', comercio: 'Coto' }), 'bbva:123');
 });
 
 test('naranjax: QR en transporte (dinero en cuenta por la app)', () => {
