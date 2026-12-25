@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { crearAsistente, leerBancos, leerFecha, leerMonto } from '../src/asistente.js';
+import { crearAsistente, leerBancos, leerFecha, leerMonto, partirCompras } from '../src/asistente.js';
 
 const HOY = '2026-12-24'; // jueves
 const p = (id, entidad, comercio, x = {}) => ({ id: `${entidad}:${id}`, entidad, comercio, rubro: 'gastronomia', titulo: `${x.descuentoPct ?? ''}% de ahorro`, descuentoPct: null, cuotas: null, tope: null, dias: [], desde: null, hasta: '2026-12-31', medios: [], condiciones: '', url: `https://banco.test/${id}`, ...x });
@@ -302,4 +302,26 @@ test('noveno examen: teléfono al pasar, cerrar la charla, súper Día y bancos 
   assert.equal((await charla(['pizza', 'es para mi y mi flaca la de cordoba, el sabado'])).ctx.zona, '');
   assert.ok(!(await charla(['pizza con santander', 'ahora proba con galicia, el santander lo di de baja hace un mes'])).ctx.con.includes('santander'));
   assert.deepEqual((await charla(['pizza', 'y galicia tiene algo o solo santander?'])).ctx.con.filter((x) => x === 'santander'), []);
+});
+
+test('partirCompras: un monto por compra', () => {
+  const m = (q) => partirCompras(q).map((x) => x.monto);
+  assert.deepEqual(m('30 mil en el super y 8 mil en la farmacia'), [30000, 8000]);
+  assert.deepEqual(m('gasto $30.000 en coto, $8.000 en farmacity y 15 lucas en nafta'), [30000, 8000, 15000]);
+  assert.deepEqual(m('30 en el super y 8 mil en la farmacia'), [30000, 8000]);
+  assert.deepEqual(m('30 mil super 8 mil farmacia'), [30000, 8000]);
+  assert.deepEqual(m('super 200 mil farmacia 50 mil'), [200000, 50000]);
+  assert.deepEqual(m('entre 30 mil y 50 mil en el super'), []);
+  assert.deepEqual(m('50 mil en el super el 30 de diciembre y farmacia'), []);
+  assert.deepEqual(m('tengo 40 mil, pizza o sushi?'), []);
+});
+
+test('dos montos en un mensaje: cada compra con el suyo, y después uno para todas', async () => {
+  const uno = await charla(['gasto 30 mil en pizza y 10 mil en havanna']);
+  assert.match(uno.texto, /Pizza:.*gastando \$30\.000, ahorrás \$7\.500/);
+  assert.match(uno.texto, /Havanna:.*gastando \$10\.000, ahorrás \$2\.500/);
+  assert.match(uno.texto, /En total ahorrás \*\*\$10\.000/);
+  const dos = await charla(['gasto 30 mil en pizza y 10 mil en havanna', 'y si gasto 20 mil?']);
+  assert.equal(dos.texto.match(/gastando \$20\.000/g)?.length, 2);
+  assert.doesNotMatch(dos.texto, /30\.000/);
 });

@@ -141,16 +141,42 @@ export function leerFecha(crudo, hoy) {
 }
 
 /** "gastar 50 lucas", "$50.000", "80 mil" -> pesos; null si no habla de plata. */
-export function leerMonto(crudo) {
-  const t = String(crudo).toLowerCase();
+export const leerMonto = (crudo) => leerMontos(crudo)[0]?.v ?? null;
+
+/** Todos los montos del texto, con el lugar donde están. */
+export function leerMontos(crudo) {
+  const t = String(crudo).toLowerCase(); const lista = [];
   const m = /(\$\s*)?(\d{1,3}(?:\.\d{3})+|\d+(?:,\d+)?)\s*(mil(?:lon(?:es)?)?|lucas?|k|palos?|pesos)?(?![\d%/])/g;
   for (const x of t.matchAll(m)) {
     const n = Number(x[2].replace(/\./g, '').replace(',', '.'));
     const u = x[3] ?? '';
     const v = n * (/^mil$|^luca|^k$/.test(u) ? 1000 : /^palo|^millon/.test(u) ? 1e6 : 1);
-    if ((x[1] || u || v >= 1000) && v >= 100 && v <= 1e8) return v;
+    if ((x[1] || u || v >= 1000) && v >= 100 && v <= 1e8) lista.push({ v, i: x.index, f: x.index + x[0].length, miles: /^mil$|^luca|^k$/.test(u) });
   }
-  return null;
+  return lista;
+}
+
+/**
+ * "30 mil en el súper y 8 mil en la farmacia" -> un pedazo de texto por compra, con su monto.
+ * Si no hay un monto por pedazo, [] (por ejemplo "entre 30 y 50 mil en el súper").
+ */
+export function partirCompras(crudo) {
+  const t = String(crudo).toLowerCase();
+  const montos = leerMontos(t);
+  if (!montos.length || montos.length > 4 || /\bentre \$?\s*\d/.test(t)) return [];
+  const miles = montos.some((m) => m.miles);
+  const trozo = (x) => {
+    const m = leerMontos(x);
+    if (m.length) return m.length === 1 ? { texto: x, monto: m[0].v } : null;
+    // "30 en el súper y 8 mil en la farmacia": el 30 también son miles.
+    const suelto = miles && /(?:^|\s)(\d{1,3})(?= (?:en|para|de|a) (?!cada)\p{L})(?! de (?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|sep\w*|octubre|noviembre|diciembre))/u.exec(x)?.[1];
+    return suelto && !/\b(?:el|dia) \d/.test(x) ? { texto: x, monto: Number(suelto) * 1000 } : null;
+  };
+  const porComas = t.split(/[,;.](?!\d)|\s(?:y|e|mas|más)\s/).map(trozo).filter(Boolean);
+  if (porComas.length >= 2 && porComas.length >= montos.length) return porComas;
+  if (montos.length < 2) return [];
+  if (!t.slice(montos.at(-1).f).replace(/[^\p{L}\d]/gu, '')) return montos.map((m, k) => ({ texto: t.slice(montos[k - 1]?.f ?? 0, m.f), monto: m.v })); // "súper 30 mil farmacia 8 mil"
+  return montos.map((m, k) => ({ texto: t.slice(m.i, montos[k + 1]?.i), monto: m.v })); // "30 mil súper 8 mil farmacia"
 }
 
 /** Números largos como los de una tarjeta o un CBU: no se usan ni se repiten. */
@@ -434,17 +460,26 @@ export function crearAsistente(promos, zonas = []) {
     ctx.fecha = fecha || (ctx.fecha && ctx.fecha >= op.hoy ? ctx.fecha : op.hoy);
     if (bancos.con.length) ctx.con = bancos.con;
     if (bancos.sin.length) ctx.sin = bancos.sin;
-    if (monto) ctx.monto = monto;
+    // Cada compra con su monto y su banco. Si ahora dice un solo monto, vale para todas.
+    const propios = temas.some((x) => x.monto) && !monto;
+    if (monto) { ctx.monto = monto; for (const x of ctx.comparo) delete x.monto; }
+    if (bancos.con.length && !temas.some((x) => x.con)) for (const x of ctx.comparo) delete x.con;
+    const suyo = (tema) => ({ ...ctx, tema, ...(propios ? { monto: tema.monto ?? null } : {}), ...(tema.con ? { con: tema.con } : {}) });
     ctx.minCuotas = minCuotas;
-    const hay = temas.map((tema) => { const r = elegir({ ...ctx, tema }, op); const libre = r.todas.length ? null : elegir({ ...ctx, tema, con: [], sin: [] }, op); return { tema, x: r.hoy[0] ?? r.luego[0], ajena: r.ajenas[0] ?? libre?.hoy[0] ?? libre?.ajenas[0] }; });
-    const con = hay.filter((h) => h.x).sort((a, b) => a.x.dia.localeCompare(b.x.dia) || puntos(b.x, ctx, true) - puntos(a.x, ctx, true));
-    const lineas = hay.map(({ tema, x, ajena }) => `${tema.nombre[0].toUpperCase()}${tema.nombre.slice(1)}: ${x ? `**${que(x.p)}**${esMarca(tema) ? '' : ` en ${x.p.comercio}`} con ${nombreDe(x.p.entidad)}, ${cuandoTxt(x.dia, op.hoy)}${ctx.monto && x.p.descuentoPct ? ` (gastando ${pesos(ctx.monto)}, ahorrás ${pesos(ahorro(x.p, ctx.monto))}${x.p.tope?.monto ? '' : ' si no tiene tope'})` : ''}` : ajena ? `nada con ${ctx.con.length ? listar(ctx.con) : 'tus bancos'}; hay ${que(ajena.p)} con ${nombreDe(ajena.p.entidad)}` : 'no encontré promos'}.`);
+    const hay = temas.map((tema) => { const r = elegir(suyo(tema), op); const libre = r.todas.length ? null : elegir({ ...suyo(tema), con: [], sin: [] }, op); return { tema, x: r.hoy[0] ?? r.luego[0], ajena: r.ajenas[0] ?? libre?.hoy[0] ?? libre?.ajenas[0] }; });
+    const con = hay.filter((h) => h.x).sort((a, b) => a.x.dia.localeCompare(b.x.dia) || puntos(b.x, suyo(b.tema), true) - puntos(a.x, suyo(a.tema), true));
+    const lineas = hay.map(({ tema, x, ajena }) => `${tema.nombre[0].toUpperCase()}${tema.nombre.slice(1)}: ${x ? `**${que(x.p)}**${esMarca(tema) ? '' : ` en ${x.p.comercio}`} con ${nombreDe(x.p.entidad)}, ${cuandoTxt(x.dia, op.hoy)}${suyo(tema).monto && x.p.descuentoPct ? ` (gastando ${pesos(suyo(tema).monto)}, ahorrás ${pesos(ahorro(x.p, suyo(tema).monto))}${!x.p.tope?.monto ? ' si no tiene tope' : suyo(tema).monto * x.p.descuentoPct / 100 > x.p.tope.monto ? ', llegás al tope' : ''})` : ''}` : ajena ? `nada con ${ctx.con.length ? listar(ctx.con) : 'tus bancos'}; hay ${que(ajena.p)} con ${nombreDe(ajena.p.entidad)}` : 'no encontré promos'}.`);
     const muestro = con.length ? con.map((h) => h.x) : hay.filter((h) => h.ajena).map((h) => h.ajena);
     ctx.tema = { ...(con[0] ?? hay[0]).tema }; delete ctx.tema.usado;
+    if (propios) {
+      ctx.monto = (con[0] ?? hay[0]).tema.monto ?? null;
+      const conPct = con.filter((h) => h.tema.monto && h.x.p.descuentoPct);
+      if (conPct.length > 1) lineas.push(`En total ahorrás **${pesos(conPct.reduce((s, h) => s + ahorro(h.x.p, h.tema.monto), 0))}**${conPct.every((h) => h.x.p.tope?.monto) ? '' : ', si no hay topes que el banco no informe'}.`);
+    }
     ctx.ids = muestro.map((x) => x.p.id); ctx.vistos = [...ctx.ids];
     const vacios = ctx.con.length > 1 && con.length ? ctx.con.filter((b) => temas.every((tema) => !elegir({ ...ctx, tema, con: [b] }, op).todas.length)) : [];
     if (vacios.length) lineas.push(`Con ${listar(vacios)} no encontré nada para eso.`);
-    return { texto: `${lineas.join(' ')}${con.length > 1 && con[0].x.p.id === con[1].x.p.id ? ` Es la misma promo${/rappi|pedidos ?ya/i.test(con[0].x.p.comercio) ? ': se usa pidiendo por la app, no en el local' : ''}.` : con.length < 2 || new Set(con.map((h) => `${esMarca(h.tema)}${esMarca(h.tema) ? '' : h.x.p.rubro}`)).size > 1 ? '' : con[0].x.dia === con[1].x.dia && que(con[0].x.p) === que(con[1].x.p) ? ' Están parejas: elegí la que te quede más cómoda.' : ` Te conviene **${con[0].tema.nombre}**.`}`, promos: [...new Map(muestro.map((x) => [x.p.id, x])).values()].map(mostrar), locales: null, enlaces: [], chips: muestro.length ? ['¿Y mañana?', '¿Qué tope tiene?', '¿Hasta cuándo?'] : SUGERENCIAS };
+    return { texto: `${lineas.join(' ')}${propios ? '' : con.length > 1 && con[0].x.p.id === con[1].x.p.id ? ` Es la misma promo${/rappi|pedidos ?ya/i.test(con[0].x.p.comercio) ? ': se usa pidiendo por la app, no en el local' : ''}.` : con.length < 2 || new Set(con.map((h) => `${esMarca(h.tema)}${esMarca(h.tema) ? '' : h.x.p.rubro}`)).size > 1 ? '' : con[0].x.dia === con[1].x.dia && que(con[0].x.p) === que(con[1].x.p) ? ' Están parejas: elegí la que te quede más cómoda.' : ` Te conviene **${con[0].tema.nombre}**.`}`, promos: [...new Map(muestro.map((x) => [x.p.id, x])).values()].map(mostrar), locales: null, enlaces: [], chips: muestro.length ? ['¿Y mañana?', '¿Qué tope tiene?', '¿Hasta cuándo?'] : SUGERENCIAS };
   }
 
   /** "¿y en X qué día?": nombra algo que no conozco, así que no habla de lo que ya mostré. */
@@ -680,6 +715,9 @@ export function crearAsistente(promos, zonas = []) {
     if (lejos && setZonas.has(lejos) && sigue) { ctx.zona = ''; ctx.pidioZona = true; return fin(simple(`Listo, ${setZonas.get(lejos)} no. ¿En qué barrio o localidad te queda bien?`, [{ texto: 'Usar mi ubicación', accion: 'ubicacion' }])); }
     if (fuera && setZonas.has(fuera[1])) sinFechas = sinFechas.slice(0, fuera.index).trim();
     if (fuera && setZonas.has(fuera[1]) && sigue && !leerTema(sinFechas)) { ctx.zona = ''; ctx.pidioZona = true; return fin(simple(`Listo, ${setZonas.get(fuera[1])} no. ¿En qué barrio o localidad te queda bien?`, [{ texto: 'Usar mi ubicación', accion: 'ubicacion' }])); }
+    // "30 mil en el súper y 8 mil en la farmacia": cada compra con su monto.
+    const compras = partirCompras(limpio).map((x) => { const b = leerBancos(normalizar(x.texto)); const r = b.resto.replace(/\b\d+(?: \d{3})*(?: (?:mil|lucas?|k|pesos|palos?))?\b/g, ' ').replace(/ {2,}/g, ' ').trim(); const tm = /\b(?:en|super|supermercado) (?:el )?dia$/.test(r) ? temaComercio('dia', 'Día') : leerTema(r); return tm && { ...tm, monto: x.monto, ...(b.con.length ? { con: b.con } : {}) }; });
+    if (compras.length >= 2 && compras.every(Boolean) && new Set(compras.map((x) => x.nombre)).size === compras.length) return fin(sumarNota(comparar(compras, ctx, op, { fecha, bancos: compras.some((x) => x.con) ? { con: [], sin: bancos.sin } : bancos, monto: null, sigue: /^y\b/.test(t) })));
     if (/\b(?:farmacias?|remedios?|medicamentos?)\b/.test(t) && /\bsuper(?:mercados?)?\b/.test(t) && t.split(' ').length >= 9) {
       if (/\b(?:tambien|vale|sirve|solo) (?:\w+ )?para\b/.test(t)) sinFechas = 'farmacia';
       else if (!fecha && !leerTema(t)?.n) return fin(sumarNota(comparar([temaAntojo(antojoDe('farmacia')), temaAntojo(antojoDe('supermercado'))], ctx, op, { fecha, bancos, monto, sigue: false })));

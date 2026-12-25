@@ -1,5 +1,5 @@
 // Service worker: la app abre aunque no haya red (muestra la última búsqueda guardada).
-const CACHE = 'promos-v32';
+const CACHE = 'promos-v33';
 const LOGOS = 'promos-logos'; // no cambian nunca: sobreviven a las versiones de la app
 const ARCHIVOS = ['./', 'index.html', 'app.js', 'cuenta.js', 'chat.js', 'historial.js', 'marcas.js', 'destinos.js', 'destinos-creditos.js', 'estilos.css', 'icono.svg', 'rata.svg', 'manifest.json'];
 
