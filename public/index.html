@@ -6,9 +6,9 @@
   <!-- Solo se carga lo de este sitio y lo justo de Google para la cuenta opcional (ver cuenta.js). -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; frame-src https://promos-a1038.firebaseapp.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="strict-origin">
-  <title>Promos — ¿qué descuento tengo hoy?</title>
+  <title>Promos — la app de las ratas con orgullo</title>
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0e1311" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#171412" media="(prefers-color-scheme: dark)">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icono.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icono.svg">
@@ -79,6 +79,7 @@
 
   <footer>
     <div id="avisos"></div>
+    <p class="aclaracion"><b>Hecho por ratas, para ratas.</b> Acá “rata” es un elogio: es quien no regala la plata.</p>
     <p class="aclaracion">Los datos salen de las páginas oficiales de cada banco y billetera, y se actualizan todos los días. Confirmá siempre en la fuente antes de pagar.</p>
     <details class="fuentes">
       <summary>Ver fuentes y última actualización</summary>
@@ -86,11 +87,11 @@
     </details>
   </footer>
 
-  <button type="button" id="abrirAsistente" class="globo" aria-haspopup="dialog" hidden><span data-ico="chispa"></span>Preguntame</button>
+  <button type="button" id="abrirAsistente" class="globo" aria-label="Preguntame: abrir el chat de La Rata" aria-haspopup="dialog" hidden><img class="rata" src="rata.svg" alt="" width="30" height="30">Preguntame</button>
   <dialog id="asistente" class="asistente" aria-labelledby="asistenteTitulo">
     <header>
-      <span class="asistente-ico" data-ico="chispa"></span>
-      <h2 id="asistenteTitulo">Asistente</h2>
+      <span class="asistente-ico"><img class="rata" src="rata.svg" alt="" width="34" height="34"></span>
+      <h2 id="asistenteTitulo">La Rata</h2>
       <button type="button" id="asistenteNueva" class="enlace" hidden>Nueva charla</button>
       <button type="button" id="asistenteCerrar" class="cerrar" aria-label="Cerrar" data-ico="cerrar"></button>
     </header>

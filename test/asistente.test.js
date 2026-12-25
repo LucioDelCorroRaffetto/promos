@@ -207,3 +207,22 @@ test('tercer examen: despedidas, palabras sueltas y lo que no quiere', async () 
   assert.doesNotMatch((await charla(['coto', 'vence hoy o tengo tiempo?'])).texto, /Tiempo/);
   assert.match((await charla(['quiero pizza o un mac o las dos'])).texto, /Pizza: .*McDonald's: /);
 });
+
+test('cuarto examen: tope primero, otra opción, 7 Eleven, teléfonos y zonas negadas', async () => {
+  const tope = await charla(['coto', 'cuanto es el tope por mes, porque ayer gaste 30 mil en el super']);
+  assert.match(tope.texto, /tope/); assert.doesNotMatch(tope.texto, /Esa fecha/); assert.equal(tope.promos.length, 0);
+  const primera = (await charla(['coto'])).promos[0].id;
+  assert.ok(!ids(await charla(['coto', 'no me digas el que me dijiste antes'])).includes(primera));
+  assert.doesNotMatch((await charla(['coto', 'en el 7 eleven hay algo? que dia'])).texto, /7\/\d|Coto con/);
+  assert.match((await charla(['dame el numero de atencion del banco'])).texto, /dorso de tu tarjeta/);
+  assert.match((await charla(['como hago para saber cuando vence cada descuento'])).texto, /Vence hoy/);
+  assert.ok((await charla(['algo de hamburgesas'])).promos.length);
+});
+
+test('quinto examen: banco negado, qué es el tope y lo que no sabe', async () => {
+  const { con, sin } = leerBancos('bbva no ya tengo santander');
+  assert.deepEqual([con, sin], [['santander'], ['bbva']]);
+  assert.match((await charla(['coto', 'y cuando dice tope que es eso'])).texto, /lo máximo que te devuelven/);
+  assert.match((await charla(['quien gano river o boca'])).texto, /partidos/);
+  assert.match((await charla(['coto', 'vence cuando? tengo prueba de mate'])).texto, /último día|fecha de fin/);
+});

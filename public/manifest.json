@@ -1,13 +1,13 @@
 {
-  "name": "Promos — ¿qué descuento tengo hoy?",
+  "name": "Promos — la app de las ratas con orgullo",
   "short_name": "Promos",
-  "description": "Descuentos de bancos y billeteras, al día.",
+  "description": "Descuentos de bancos y billeteras, al día. Para ratas con orgullo.",
   "lang": "es-AR",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#121212",
-  "theme_color": "#16a34a",
+  "background_color": "#171412",
+  "theme_color": "#ffc928",
   "icons": [
     {
       "src": "icono.svg",

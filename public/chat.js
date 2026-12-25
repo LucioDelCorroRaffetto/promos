@@ -25,8 +25,8 @@ export function crearChat({ preguntar, esc, icono, urlSegura, fichas, elegirBanc
   function mostrar(el) { charla.scrollTo({ top: el.offsetTop - 12, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
 
   function bienvenida() {
-    charla.innerHTML = `<div class="saludo"><span>${icono('chispa')}</span><h3>¿Qué querés comprar?</h3>
-      <p>Contame con tus palabras y te digo qué promo usar, qué día y, si el banco lo publica, en qué locales.</p>
+    charla.innerHTML = `<div class="saludo"><img class="rata" src="rata.svg" alt="" width="88" height="88"><h3>¿Qué comprás, colega rata?</h3>
+      <p>Contame con tus palabras y te digo cómo pagar menos: qué promo usar, qué día y, si el banco lo publica, en qué locales.</p>
       <div class="sugerencias">${INICIO.map(chip).join('')}</div></div>`;
     $('asistenteNueva').hidden = true;
   }

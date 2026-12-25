@@ -1,22 +1,23 @@
 /* Promos — diseño claro y legible para todas las edades:
    letra grande, alto contraste, áreas táctiles de 44px o más y lo importante a primera vista. */
 :root {
-  --fondo: #f6f7f6;
+  --fondo: #fffaf0;
   --superficie: #ffffff;
-  --superficie-2: #eef2f0;
-  --texto: #14201a;
-  --suave: #55625b;
-  --borde: #dde3df;
-  --marca: #15803d;
-  --marca-oscura: #0f5f2d;
-  --marca-suave: #e3f3e8;
-  --ambar: #8a5300;
-  --ambar-suave: #fdf1dc;
+  --superficie-2: #f6eedd;
+  --texto: #2a2420;
+  --suave: #665c52;
+  --borde: #e8dcc4;
+  --marca: #9a5b00;
+  --marca-oscura: #7a4600;
+  --marca-suave: #ffefc2;
+  --ambar: #a3242f;
+  --ambar-suave: #fde8e6;
   --gris: #6b7280;
   --gris-suave: #f0f1f3;
   --sombra: 0 1px 2px rgb(16 24 20 / 6%), 0 4px 14px rgb(16 24 20 / 6%);
   --radio: 16px;
-  --barra: #15803d;
+  --barra: #ffc928;
+  --sobre-barra: #2a2100;
   color-scheme: light dark;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-size: 17px;
@@ -26,9 +27,9 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --fondo: #0e1311; --superficie: #18201c; --superficie-2: #212b26; --texto: #eef3f0; --suave: #a7b3ac; --borde: #2c3732;
-    --marca: #34c26a; --marca-oscura: #6fdc96; --marca-suave: #173323; --ambar: #f3c372; --ambar-suave: #3a2c12;
-    --gris: #9aa3ad; --gris-suave: #232a27; --sombra: 0 1px 2px rgb(0 0 0 / 40%); --barra: #14532d;
+    --fondo: #171412; --superficie: #211d1a; --superficie-2: #2e2824; --texto: #f6efe4; --suave: #b9ac9c; --borde: #3d352f;
+    --marca: #ffc928; --marca-oscura: #ffd75e; --marca-suave: #3d3012; --ambar: #ff9d93; --ambar-suave: #43211f;
+    --gris: #9aa3ad; --gris-suave: #232a27; --sombra: 0 1px 2px rgb(0 0 0 / 40%);
   }
 }
 
@@ -41,7 +42,7 @@ button { cursor: pointer; }
 .aviso { margin: 10px 0; padding: 12px 14px; border-radius: 12px; background: var(--ambar-suave); color: var(--ambar); font-size: .95rem; }
 
 .boton-principal {
-  min-height: 48px; padding: 0 22px; border: none; border-radius: 12px; background: var(--barra); color: #fff; font-weight: 700; font-size: 1rem;
+  min-height: 48px; padding: 0 22px; border: none; border-radius: 12px; background: var(--barra); color: var(--sobre-barra); font-weight: 700; font-size: 1rem;
 }
 .boton-principal:hover { filter: brightness(1.1); }
 .boton-secundario {
@@ -76,7 +77,7 @@ body > footer { padding: 8px 16px calc(28px + env(safe-area-inset-bottom)); colo
 .dias-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .dias-chips label { position: relative; min-width: 52px; min-height: 46px; padding: 0 10px; display: grid; place-items: center; border: 1.5px solid var(--borde); border-radius: 12px; font-weight: 600; cursor: pointer; }
 .dias-chips input { position: absolute; opacity: 0; }
-.dias-chips label:has(input:checked) { background: var(--marca); border-color: var(--marca); color: #fff; }
+.dias-chips label:has(input:checked) { background: var(--barra); border-color: var(--marca); color: var(--sobre-barra); }
 .dias-chips label:has(input:focus-visible) { outline: 3px solid var(--marca); outline-offset: 2px; }
 .cobros { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .cobros select { min-height: 46px; padding: 0 10px; font: inherit; color: inherit; background: var(--superficie-2); border: 1.5px solid var(--borde); border-radius: 12px; }
@@ -97,7 +98,7 @@ body > footer { padding: 8px 16px calc(28px + env(safe-area-inset-bottom)); colo
 
 .chip-banco .tilde { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--borde); display: grid; place-items: center; color: transparent; font-weight: 800; flex: none; }
 .chip-banco:has(input:checked) { border-color: var(--marca); background: var(--marca-suave); }
-.chip-banco:has(input:checked) .tilde { background: var(--marca); border-color: var(--marca); color: #fff; }
+.chip-banco:has(input:checked) .tilde { background: var(--barra); border-color: var(--marca); color: var(--sobre-barra); }
 .chip-banco:has(input:focus-visible) { outline: 3px solid var(--marca); outline-offset: 2px; }
 .dialogo-pie { padding: 12px 20px calc(16px + env(safe-area-inset-bottom)); border-top: 1px solid var(--borde); }
 .dialogo-pie .boton-principal { width: 100%; }
@@ -201,7 +202,7 @@ body { padding-bottom: calc(62px + env(safe-area-inset-bottom)); }
 .rubro .ico { width: 25px; height: 25px; }
 .rubro:hover span { border-color: var(--marca); }
 .rubro.activo { color: var(--texto); }
-.rubro.activo span { background: var(--barra); border-color: var(--barra); color: #fff; }
+.rubro.activo span { background: var(--barra); border-color: var(--barra); color: var(--sobre-barra); }
 
 .filtros { position: relative; gap: 8px; padding-block: 8px; align-items: center; }
 .segmento, .mis-dias { display: flex; gap: 8px; position: relative; flex: none; }
@@ -282,7 +283,7 @@ body { padding-bottom: calc(62px + env(safe-area-inset-bottom)); }
 .bienvenida { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 14px; margin: 14px 0 4px; padding: 14px 16px; border-radius: 18px; background: var(--marca-suave); }
 .bienvenida-ico { color: var(--marca-oscura); } .bienvenida-ico .ico { width: 32px; height: 32px; }
 .bienvenida h2 { margin: 0; font-size: 1.02rem; line-height: 1.25; } .bienvenida p { margin: 2px 0 0; font-size: .88rem; color: var(--suave); }
-@media (max-width: 480px) { .bienvenida-ico { display: none; } .bienvenida { grid-template-columns: 1fr auto; } }
+@media (max-width: 480px) { .bienvenida { grid-template-columns: auto 1fr; } .bienvenida .boton-principal { grid-column: 1 / -1; margin-top: 8px; } }
 
 /* Detalle */
 .detalle { width: min(480px, 100%); }
@@ -332,7 +333,7 @@ body { padding-bottom: calc(62px + env(safe-area-inset-bottom)); }
 .perfil-ayuda { margin: 0 0 14px; color: var(--suave); font-size: .95rem; }
 .elegidos { display: flex; flex-wrap: wrap; gap: 6px; }
 .elegidos:not(:empty) { margin-bottom: 12px; }
-.elegidos button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px 0 12px; border: none; border-radius: 999px; background: #15803d; color: #fff; font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; }
+.elegidos button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px 0 12px; border: none; border-radius: 999px; background: var(--barra); color: var(--sobre-barra); font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; }
 .elegidos svg { width: 14px; height: 14px; }
 .subtitulo { margin: 16px 0 8px; font-size: .95rem; }
 .chip-banco .tilde { display: none; }
@@ -358,7 +359,7 @@ body { padding-bottom: calc(62px + env(safe-area-inset-bottom)); }
 .cuenta h3 { margin: 0 0 2px; font-size: 1.05rem; overflow-wrap: anywhere; }
 .cuenta p { margin: 0; font-size: .95rem; color: var(--suave); }
 .cuenta-avatar { width: 52px; height: 52px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--marca-suave); font-size: 1.3rem; font-weight: 800; }
-.cuenta-avatar.con-sesion { background: #15803d; color: #fff; }
+.cuenta-avatar.con-sesion { background: var(--barra); color: var(--sobre-barra); }
 .cuenta-avatar svg { width: 26px; height: 26px; }
 #panelCuenta .boton-secundario { width: 100%; }
 .boton-google { display: flex; align-items: center; justify-content: center; gap: 10px; }
@@ -391,7 +392,7 @@ body { padding-bottom: calc(62px + env(safe-area-inset-bottom)); }
 .nota-ficha { margin: 0 0 10px; font-size: .88rem; color: var(--suave); }
 
 /* ---------- Asistente ---------- */
-.globo { position: fixed; right: 16px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 12; display: inline-flex; align-items: center; gap: 8px; min-height: 50px; padding: 0 18px 0 15px; border: none; border-radius: 999px; background: var(--barra); color: #fff; font-weight: 700; font-size: .98rem; box-shadow: 0 6px 20px rgb(0 0 0 / 28%); }
+.globo { position: fixed; right: 16px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 12; display: inline-flex; align-items: center; gap: 8px; min-height: 50px; padding: 0 18px 0 15px; border: none; border-radius: 999px; background: var(--barra); color: var(--sobre-barra); font-weight: 700; font-size: .98rem; box-shadow: 0 6px 20px rgb(0 0 0 / 28%); }
 .globo[hidden] { display: none; }
 .globo .ico, .asistente-ico .ico, .saludo .ico { fill: currentColor; stroke-width: 1; }
 .asistente { position: fixed; inset: 0; z-index: 15; width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: none; background: var(--superficie); color: var(--texto); }
@@ -402,6 +403,8 @@ body { padding-bottom: calc(62px + env(safe-area-inset-bottom)); }
 .asistente-ico { color: var(--marca-oscura); font-size: 1.15rem; }
 .charla { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 16px 24px; display: flex; flex-direction: column; gap: 16px; }
 .charla:focus-visible { outline-offset: -3px; }
+.rata { display: block; flex: none; }
+.vacio .rata { width: 104px; height: 104px; margin: 0 auto 10px; }
 .saludo { margin: auto 0; } .saludo > span { color: var(--marca-oscura); font-size: 1.7rem; }
 .saludo h3 { margin: 8px 0 4px; font-size: 1.45rem; letter-spacing: -.02em; } .saludo p { margin: 0 0 16px; color: var(--suave); }
 .sugerencias { display: grid; gap: 8px; justify-items: start; }
@@ -427,7 +430,7 @@ body { padding-bottom: calc(62px + env(safe-area-inset-bottom)); }
 #asistenteForm { display: flex; gap: 8px; margin: 0 12px; padding: 5px 5px 5px 18px; border: 1.5px solid var(--borde); border-radius: 999px; background: var(--superficie-2); }
 #asistenteForm:focus-within { border-color: var(--marca); }
 #pregunta { flex: 1; min-width: 0; min-height: 44px; border: none; background: none; font-size: 1rem; } #pregunta:focus { outline: none; } #pregunta::placeholder { color: var(--suave); }
-.enviar { flex: none; width: 44px; height: 44px; border: none; border-radius: 50%; background: var(--barra); color: #fff; }
+.enviar { flex: none; width: 44px; height: 44px; border: none; border-radius: 50%; background: var(--barra); color: var(--sobre-barra); }
 .asistente-nota { margin: 0; padding: 7px 16px calc(9px + env(safe-area-inset-bottom)); text-align: center; font-size: .76rem; color: var(--suave); }
 @media (min-width: 700px) {
   .asistente { inset: auto 20px 20px auto; width: 420px; height: min(720px, calc(100dvh - 100px)); border: 1px solid var(--borde); border-radius: 22px; box-shadow: 0 20px 60px rgb(0 0 0 / 28%); }

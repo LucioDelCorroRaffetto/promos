@@ -463,13 +463,13 @@ async function pintarPortada() {
   const fila = (titulo, lista, dibujar, extra = '') => `<section class="fila"><header><h2>${esc(titulo)}</h2>${extra}</header>
     <div class="riel"><ul class="carril">${lista.map(dibujar).join('')}</ul><button type="button" class="flecha" aria-label="Ver más de ${esc(titulo)}">${icono('derecha')}</button></div></section>`;
   const verTodo = (attr) => `<button type="button" class="ver-todo" ${attr}>Ver todo${icono('derecha')}</button>`;
-  const bienvenida = misBancos.size ? '' : `<section class="bienvenida"><span class="bienvenida-ico">${icono('tarjeta')}</span><div><h2>¿Qué bancos y billeteras tenés?</h2>
-    <p>Marcalos y te mostramos solo lo que podés usar. Sin crear cuenta.</p></div><button type="button" class="boton-principal" id="bienvenidaBoton">Elegir</button></section>`;
+  const bienvenida = misBancos.size ? '' : `<section class="bienvenida"><span class="bienvenida-ico"><img class="rata" src="rata.svg" alt="" width="64" height="64"></span><div><h2>Bienvenida al club, rata</h2>
+    <p>Acá es un elogio. Marcá tus bancos y te mostramos solo lo que podés usar. Sin crear cuenta.</p></div><button type="button" class="boton-principal" id="bienvenidaBoton">Elegir</button></section>`;
   const filas = r.filas.map((f) => fila(TITULO_FILA[f.rubro] ?? f.rubro, f.items, tarjeta, verTodo(`data-ir-rubro="${f.rubro}"`)));
   $('portada').innerHTML = r.mejores.length || r.mas.length
     ? (r.mejores.length ? fila(misBancos.size ? `Lo mejor para vos ${fecha === fechaLocal() ? 'hoy' : `el ${dia}`}` : `Lo mejor ${fecha === fechaLocal() ? 'de hoy' : `del ${dia}`}`, r.mejores, tarjeta) : '') +
-      bienvenida + (r.terminan?.length ? fila('Últimos días para usarlas', r.terminan, tarjeta) : '') + filas.slice(0, 1).join('') + '<div id="filaOfertas"></div>' + filas.slice(1).join('') +
-      '<section class="fila"><header><h2>Seguí mirando</h2></header><ul class="grilla" id="mas"></ul><button id="verMasPortada" class="boton-secundario ver-mas" type="button" hidden>Ver más promos</button></section>'
+      bienvenida + (r.terminan?.length ? fila('Corré, rata: se terminan', r.terminan, tarjeta) : '') + filas.slice(0, 1).join('') + '<div id="filaOfertas"></div>' + filas.slice(1).join('') +
+      '<section class="fila"><header><h2>Seguí hurgando</h2></header><ul class="grilla" id="mas"></ul><button id="verMasPortada" class="boton-secundario ver-mas" type="button" hidden>Ver más promos</button></section>'
     : `<ul class="grilla">${vacio(`No hay promos ${cuando.toLowerCase()}`, 'Probá con otro día.')}</ul>`;
   for (const ul of $('portada').querySelectorAll('.carril')) { animarLista(ul); ul.onscroll = () => ajustarFlecha(ul); ajustarFlecha(ul); }
   if ($('mas')) listaLarga($('mas'), $('verMasPortada'), r.mas, tarjeta);
@@ -482,7 +482,7 @@ async function pintarPortada() {
 }
 function ajustarFlecha(ul) { ul.nextElementSibling?.classList.toggle('fin', ul.scrollLeft + ul.clientWidth >= ul.scrollWidth - 8); }
 
-const vacio = (titulo, texto, ico = 'buscar') => `<li class="vacio">${icono(ico)}<p><b>${esc(titulo)}</b></p><p>${esc(texto)}</p></li>`;
+const vacio = (titulo, texto, ico = 'buscar') => `<li class="vacio">${ico === 'aviso' ? icono(ico) : '<img class="rata" src="rata.svg" alt="" width="104" height="104">'}<p><b>${esc(titulo)}</b></p><p>${esc(texto)}</p></li>`;
 
 async function buscar() {
   const n = ++pedido;
@@ -511,7 +511,7 @@ async function buscar() {
   const sirven = r.hoyTuyas ?? 0;
   if (!r.total) {
     $('estado').innerHTML = '';
-    $('resultados').innerHTML = vacio(`No encontramos promos${q ? ` para “${q}”` : ''}`, 'Probá con otro nombre, otro rubro o sacá algún filtro.');
+    $('resultados').innerHTML = vacio(`Ni la rata más rata encontró promos${q ? ` para “${q}”` : ''}`, 'Probá con otro nombre, otro rubro o sacá algún filtro.');
     $('verMas')._vigia?.disconnect(); $('verMas').hidden = true;
     return;
   }
@@ -644,7 +644,7 @@ function pintarGuardadas() {
     if (x.canal) return tarjetaOferta(x);
     const empezo = !x.desde || x.desde <= hoy; const dia = !x.dias?.length || x.dias.includes(diaSemana(hoy));
     return tarjeta({ ...x, loTengo: null, estado: { hoy: empezo && dia, cuando: !empezo ? `Desde el ${fechaCorta(x.desde)}` : `Solo ${textoDias(x)}` } });
-  } catch { return ''; /* una guardada rota no tapa al resto */ } }).join('') || vacio('Todavía no guardaste nada', 'Tocá el corazón de una promo para tenerla a mano.', 'corazon');
+  } catch { return ''; /* una guardada rota no tapa al resto */ } }).join('') || vacio('Tu cueva está vacía', 'Tocá el corazón de una promo y guardala acá, como buena rata.', 'corazon');
 }
 let relojAviso;
 function avisar(t) { $('aviso').textContent = t; $('aviso').classList.add('ver'); clearTimeout(relojAviso); relojAviso = setTimeout(() => $('aviso').classList.remove('ver'), 2200); }
