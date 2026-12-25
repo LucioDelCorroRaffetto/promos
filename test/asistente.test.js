@@ -290,3 +290,16 @@ test('en una charla larga no pierde el banco ni el día al volver a nombrar lo m
   assert.ok(!(await charla(['pizza con galicia', 'pizza con santander'])).ctx.con.includes('galicia')); // manda el último banco que nombra
   assert.deepEqual((await charla(['pizza con galicia', 'quiero un helado'])).ctx.con, []);
 });
+
+test('noveno examen: teléfono al pasar, cerrar la charla, súper Día y bancos dados de baja', async () => {
+  assert.match((await charla(['pizza', 'cual queda mas cerca de mi casa en villa crespo?'])).texto, /distancias/);
+  assert.match((await charla(['pizza', 'q dia conviene, sino no me sirve'])).texto, /vale/);
+  assert.doesNotMatch((await charla(['no soy muy de la computadora y el telefono pero quiero saber si con el banco galicia hay algo para pizza'])).texto, /teléfonos/);
+  assert.match((await charla(['dame el numero de telefono del banco'])).texto, /teléfonos/);
+  assert.match((await charla(['pizza', 'cerra la charla'])).texto, /cerrar/);
+  assert.match((await charla(['cerrá la charla. y el código de descuento de rappi que me pasaste no funciona, por qué?'])).texto, /código/);
+  assert.equal((await charla(['tengo un antojo de pizza desde ayer'])).ctx.tema.nombre, 'pizza');
+  assert.equal((await charla(['pizza', 'es para mi y mi flaca la de cordoba, el sabado'])).ctx.zona, '');
+  assert.ok(!(await charla(['pizza con santander', 'ahora proba con galicia, el santander lo di de baja hace un mes'])).ctx.con.includes('santander'));
+  assert.deepEqual((await charla(['pizza', 'y galicia tiene algo o solo santander?'])).ctx.con.filter((x) => x === 'santander'), []);
+});
