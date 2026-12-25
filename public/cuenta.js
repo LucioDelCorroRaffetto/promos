@@ -1,11 +1,7 @@
 // Cuenta opcional con Google (Firebase). Solo guarda el perfil: bancos, días de compra y de cobro.
-// Esta configuración es pública por diseño: lo que protege los datos es firestore.rules.
-const CONFIG = {
-  apiKey: 'AIzaSyDXtP5II6KGDeMJpUffvXYlvGmAY9aqdmo',
-  authDomain: 'promos-a1038.firebaseapp.com',
-  projectId: 'promos-a1038',
-  appId: '1:676419611371:web:db352441e12d5e4edb2cae',
-};
+// La configuración no está en el repo: se agrega al publicar. Igual viaja al navegador (Firebase la necesita);
+// lo que protege los datos es firestore.rules, y la clave solo sirve desde los dominios de la app.
+const CONFIG = null; // la completa scripts/construir-web.js al publicar
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-';
 const CON_SESION = 'promos.conSesion'; // para no cargar nada de Google a quien no usa cuenta
 const PENDIENTE = 'promos.sinSubir';   // cambios hechos sin conexión
@@ -48,6 +44,7 @@ export function crearCuenta({ leer, aplicar, validar, avisar }) {
 
   function cargar() {
     cargando ??= (async () => {
+      if (!CONFIG) throw new Error('Sin configuración de Firebase');
       const [app, auth, db] = await Promise.all(['app', 'auth', 'firestore-lite'].map((m) => import(`${SDK}${m}.js`)));
       const a = app.initializeApp(CONFIG);
       fb = { auth, db, sesion: auth.getAuth(a), base: db.getFirestore(a) };

@@ -117,6 +117,8 @@ jobs:
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" datos
 
       - name: Armar la web
+        env:
+          FIREBASE_CONFIG: ${{ secrets.FIREBASE_CONFIG }}
         run: |
           # Si el código cambió mientras se leían los bancos, se publica el más nuevo.
           git fetch -q --depth=1 origin main && git checkout -q -f FETCH_HEAD

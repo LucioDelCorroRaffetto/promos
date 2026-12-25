@@ -38,6 +38,16 @@ await writeFile(join(SITIO, 'index.html'), html.replace('<html lang="es-AR"', '<
 await writeFile(join(SITIO, 'js', 'modelo.js'),
   `// Generado por scripts/construir-web.js\nexport const ENTIDADES = ${JSON.stringify(ENTIDADES)};\nexport const RUBROS = ${JSON.stringify(RUBROS)};\n`);
 
+// Configuración de Firebase: en la nube sale de un secreto del repo; en la PC, de firebase.local.json (fuera de git).
+const firebase = process.env.FIREBASE_CONFIG || await readFile(join(RAIZ, 'firebase.local.json'), 'utf8').catch(() => '');
+if (firebase.trim()) {
+  const { apiKey, authDomain, projectId, appId } = JSON.parse(firebase);
+  if (![apiKey, authDomain, projectId, appId].every((x) => /^[\w.:-]+$/.test(x ?? ''))) throw new Error('FIREBASE_CONFIG incompleta');
+  const cuenta = await readFile(join(SITIO, 'cuenta.js'), 'utf8');
+  if (!cuenta.includes('const CONFIG = null;')) throw new Error('cuenta.js: no se encontró dónde va la configuración');
+  await writeFile(join(SITIO, 'cuenta.js'), cuenta.replace('const CONFIG = null;', () => `const CONFIG = ${JSON.stringify({ apiKey, authDomain, projectId, appId })};`));
+} else if (process.env.CI) throw new Error('Falta el secreto FIREBASE_CONFIG: la web saldría sin inicio de sesión');
+
 // Promos livianas: sin campos internos; de meta solo lo que usa la búsqueda (bancos de MODO).
 const hoy = hoyAR(); // en hora argentina: de noche, en UTC ya es mañana
 // Logos ya bajados por src/logos.js: cada promo lleva solo el nombre del archivo.
