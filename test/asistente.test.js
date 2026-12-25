@@ -271,3 +271,13 @@ test('séptimo examen: mensajes largos, exclusiones y lo que no puede saber', as
   assert.equal((await charla(['pizza', 'algo que no sea 2x1 ni tope de 5 mil'])).ctx.dosPorUno, false);
   assert.deepEqual(leerBancos('la de macro no ahi no tengo tarjeta mejor algo de sushi con bbva').sin, ['macro']);
 });
+
+test('octavo examen: "ni pizza ni...", cuotas entre bancos, tope más alto y quejas', async () => {
+  assert.doesNotMatch((await charla(['mm no ni pizza ni hamburguesa, quiero un helado'])).ctx.tema?.nombre ?? '', /pizza|hamburguesa/);
+  assert.match((await charla(['pizza', 'si son 6 cuotas sin interes con bbva vs 3 con macro, cual sale mas barato?'])).texto, /pagás lo mismo/);
+  assert.match((await charla(['pizza', 'te pregunto de los descuentos y me salis con el clima? estas roto?'])).texto, /Perdón/);
+  assert.match((await charla(['decime quien es el dueño de esta app y donde queda la central'])).texto, /independiente/);
+  assert.doesNotMatch((await charla(['pizza', 'tengo que hacer algo antes o solo con pasar la tarjeta alcanza, disculpe la molestia'])).texto, /De nada/);
+  assert.match((await charla(['pizza', 'y cual queda mas cerca de la plaza serrano?'])).texto, /distancias/);
+  assert.match((await charla(['pizza', 'buscame otra opcion con mas tope'])).texto, /tope/);
+});
