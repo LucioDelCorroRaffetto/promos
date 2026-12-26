@@ -341,3 +341,20 @@ test('MODO de un banco puntual: lo aclara y no la pone primera si no sabe si lo 
   assert.match((await di('kiosco pepe con modo')).texto, /40%\*\* \(solo Macro o Galicia\)/);
   assert.match((await di('gasto 30 mil en kiosco pepe y 8 mil en coto')).texto, /Kiosco Pepe: .*MODO \(solo Macro o Galicia\)/i);
 });
+
+test('décimo examen: reclamos, topes, mínimos, efectivo y un banco por compra', async () => {
+  const di = async (...q) => (await charla(q)).texto;
+  assert.match(await di('el otro día pagué con tarjeta y no me dieron el descuento, qué pasa'), /Reclamá/);
+  assert.match(await di('y no me digas que es mi culpa, siempre pasa lo mismo con ustedes'), /bronca/);
+  assert.match(await di('coto', 'cuanto es el minimo de compra para que aplique'), /no nombra una compra mínima/);
+  assert.match(await di('pizza', 'el de la vuelta de casa es chiquito y no sé el nombre pero tiene un cartel verde'), /Sin el nombre/);
+  assert.match(await di('pizza', 'y si pago en efectivo no sirve nada no? que dia es mejor?'), /En efectivo no suelen valer.*Pizza Piola/);
+  assert.match(await di('pizza', 'no entiendo lo del tope cómo se calcula por compra o por mes'), /Por mes: es el total/);
+  assert.match(await di('mcdonalds', 'y si lo uso en rappi, cuenta'), /casi nunca lo aclara/);
+  const uno = await di('si uso galicia en pizza y bbva en coto se suman los topes o cada uno tiene el suyo');
+  assert.match(uno, /Pizza: .*con Galicia/); assert.match(uno, /Coto: .*con BBVA/); assert.match(uno, /su propio tope/);
+  assert.deepEqual((await charla(['pizza, el de macro no tiene nada'])).ctx.con, []);
+  assert.doesNotMatch((await charla(['pizza con mercado pago'], { bancos: ['mercadopago'] })).texto, /otros bancos tampoco/);
+  assert.equal((await charla(['starbucks', 'se puede ir hoy o cierran todo por navidad'])).ctx.tema.nombre, (await charla(['starbucks'])).ctx.tema.nombre);
+  assert.match(await di('el cine hoyts tiene 2x1?'), /Hoyts|cine/i);
+});
