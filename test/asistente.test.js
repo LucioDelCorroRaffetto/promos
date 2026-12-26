@@ -361,3 +361,20 @@ test('décimo examen: reclamos, topes, mínimos, efectivo y un banco por compra'
   assert.equal((await charla(['starbucks', 'se puede ir hoy o cierran todo por navidad'])).ctx.tema.nombre, (await charla(['starbucks'])).ctx.tema.nombre);
   assert.match(await di('el cine hoyts tiene 2x1?'), /Hoyts|cine/i);
 });
+
+test('undécimo examen: día por compra, mes que viene, fuera de tema y cuotas', async () => {
+  const di = async (...q) => (await charla(q)).texto;
+  assert.match(await di('que hora es ahora en Tokio, porque mi cuñado vive alla'), /La hora no la sé/);
+  assert.match(await di('Quien es el gerente de galicia? me pueden llamar hoy?'), /No tengo contactos/);
+  assert.match(await di('coto', 'y si lo pago en cuotas como funciona, no se como se calcula'), /\$10\.000 por mes/);
+  assert.match(await di('gracias por la paciencia, la tecnologia no es lo mio'), /De nada/);
+  const dias = await di('si hago pizza el sabado y mcdonalds el domingo, cuanto me termino ahorrando?');
+  assert.match(dias, /Pizza: .*26\/12|Pizza: .*sábado/i); assert.match(dias, /McDonald's: .*domingo/i); assert.match(dias, /decime cuánto/);
+  assert.deepEqual((await charla(['soy jubilado, tengo galicia y quiero pizza'])).ctx.con.includes('anses'), false);
+  assert.match(await di('decime a que hora es mejor ir y si necesito llevar algun papel'), /Horarios|papeles|No te entendí/);
+  assert.equal((await charla(['pizza en enero'])).ctx.fecha, '2027-01-01');
+  assert.match(await di('pizza', 'el de pizza cual era el dia? me parece que dijiste jueves pero no estoy seguro'), /vale todos los días/);
+  assert.match(await di('pizza', 'y en pedidosya? aprovecho lo de galicia o no se puede combinar'), /casi nunca lo aclara/);
+  assert.doesNotMatch(await di('coto', 'en cuantas cuotas con galicia'), /De las que te mostré/);
+  assert.doesNotMatch(await di('mcdonalds', 'no eso tampoco, quiero algo con tarjeta de debito y sin tope, existe?'), /tiene un tope de/);
+});
