@@ -347,6 +347,9 @@ test('décimo examen: reclamos, topes, mínimos, efectivo y un banco por compra'
   assert.match(await di('el otro día pagué con tarjeta y no me dieron el descuento, qué pasa'), /Reclamá/);
   assert.match(await di('y no me digas que es mi culpa, siempre pasa lo mismo con ustedes'), /bronca/);
   assert.match(await di('coto', 'cuanto es el minimo de compra para que aplique'), /no nombra una compra mínima/);
+  const conMin = crearAsistente([p(1, 'galicia', 'Super Uno', { rubro: 'supermercados', descuentoPct: 30 }), p(2, 'galicia', 'Super Dos', { rubro: 'supermercados', descuentoPct: 20, requisitos: [{ tipo: 'minimo', texto: 'Compra mínima $35.000' }] })], []);
+  const r1 = await conMin.responder('supermercado', null, { hoy: HOY, bancos: [] });
+  assert.match((await conMin.responder('cual es el minimo?', r1.ctx, { hoy: HOY, bancos: [] })).texto, /Super Uno, el banco no nombra.*Super Dos, compra mínima \$35\.000/);
   assert.match(await di('pizza', 'el de la vuelta de casa es chiquito y no sé el nombre pero tiene un cartel verde'), /Sin el nombre/);
   assert.match(await di('pizza', 'y si pago en efectivo no sirve nada no? que dia es mejor?'), /En efectivo no suelen valer.*Pizza Piola/);
   assert.match(await di('pizza', 'no entiendo lo del tope cómo se calcula por compra o por mes'), /Por mes: es el total/);
