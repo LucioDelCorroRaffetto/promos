@@ -378,3 +378,19 @@ test('undécimo examen: día por compra, mes que viene, fuera de tema y cuotas',
   assert.doesNotMatch(await di('coto', 'en cuantas cuotas con galicia'), /De las que te mostré/);
   assert.doesNotMatch(await di('mcdonalds', 'no eso tampoco, quiero algo con tarjeta de debito y sin tope, existe?'), /tiene un tope de/);
 });
+
+test('duodécimo examen: claves, cambios de idea, local puntual y marcas', async () => {
+  const di = async (...q) => (await charla(q)).texto;
+  assert.match(await di('coto', 'decime como cambio la clave de macro porque me la pidieron y no me deja entrar'), /es una estafa/);
+  assert.match(await di('esto no sirve para nada, la semana pasada me dieron un 10 y hoy me dicen que no, son unos chantas'), /cambian seguido/);
+  assert.equal((await charla(['quiero descuento con galicia en coto... no mejor en starbucks'])).ctx.tema.nombre, (await charla(['starbucks'])).ctx.tema.nombre);
+  assert.deepEqual((await charla(['coto', 'no no, con bbva mejor, galicia no me sirve, tengo la tarjeta vencida'])).ctx.con, ['bbva']);
+  assert.deepEqual((await charla(['coto', 'no no, no con galicia, con santander'])).ctx.con, ['santander']);
+  assert.equal((await charla(['pizza', 'y mañ hay algo'])).ctx.fecha, '2026-12-25');
+  assert.match(await di('la pizza de la vuelta de casa tiene algo?'), /ese local puntual/);
+  assert.match(await di('pizza', 'antes dijiste que era solo los viernes, o no?'), /vale todos los días/);
+  assert.match(await di('pizza', 'me hacen el descuento sin que tenga que decir nada o hay que mostrar algo'), /avisá antes de pagar/);
+  assert.match(await di('ropa o pizza en belgrano'), /No miré si hay locales en Belgrano/);
+  assert.match(await di('gracias, no se ni como se usa la aplicacion del celular'), /vamos de a poco|De nada/);
+  assert.match(await di('coto con bbva y mercado pago'), /Con Mercado Pago no encontré promos/);
+});
