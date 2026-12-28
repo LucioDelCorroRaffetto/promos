@@ -1,6 +1,7 @@
 // Cuando un banco no se puede leer, dice por qué: guarda la última respuesta de error (sin pedir nada de más)
 // y la clasifica, así el log y promos.json cuentan qué pasó y qué hay que hacer.
 //   rechazo -> la página contesta, pero no a nosotros (401, 403, 429): suele ser un filtro por dirección de red
+//   pais    -> solo atiende desde Argentina y la nube está en el exterior: se lee desde una PC (src/desde-pc.js)
 //   caida   -> el servidor del banco anda mal (5xx)
 //   red     -> no contesta o no se llega (corte, DNS, certificado, demora)
 //   mudanza -> la dirección ya no existe (404, 410)
@@ -8,6 +9,7 @@
 
 const TITULOS = {
   rechazo: 'el banco rechaza la conexión',
+  pais: 'solo atiende desde Argentina',
   caida: 'el servidor del banco anda mal',
   red: 'no se pudo llegar a la página',
   mudanza: 'la dirección ya no existe',
@@ -23,6 +25,9 @@ export function clasificar(error = '') {
   if (!http && /fetch failed|timeout|timed out|aborted|terminated|ECONN|ENOTFOUND|EAI_AGAIN|ETIMEDOUT|socket|certificate/i.test(error)) return 'red';
   return 'cambio';
 }
+
+/** ¿El banco dice que no atiende desde este país? */
+export const esPorPais = (texto = '') => /(solo|únicamente|unicamente|exclusivamente|only)[^.]{0,40}\b(desde|en|from|in|within)\s+(la\s+)?(rep[úu]blica\s+)?argentina|not available in your (country|region)|no (est[áa] )?disponible (en|desde) (tu|su) (pa[ií]s|regi[óo]n)/i.test(texto);
 
 /** El texto de una página de error, corto, sin código y sin direcciones IP. */
 export const resumirPagina = (html = '') => String(html)
@@ -48,9 +53,9 @@ export function espiar(original) {
 
 /** @returns {{tipo: string, texto: string}} */
 export function diagnosticar(error, respuesta = null) {
-  const tipo = clasificar(error);
   // La respuesta guardada solo sirve si es la misma falla que hizo rendirse al lector.
   const misma = respuesta && String(error).includes(`HTTP ${respuesta.status}`);
+  const tipo = misma && clasificar(error) === 'rechazo' && esPorPais(respuesta.pagina) ? 'pais' : clasificar(error);
   const datos = misma ? [Object.entries(respuesta.cabeceras).map(([k, v]) => `${k}=${v}`).join(', '), respuesta.pagina && `"${respuesta.pagina}"`].filter(Boolean).join(' · ') : '';
   return { tipo, texto: TITULOS[tipo] + (datos ? ` (${datos})` : '') };
 }

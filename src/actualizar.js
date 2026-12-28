@@ -21,6 +21,7 @@ import { anotar, texto as textoHorarios } from './horarios.js';
 import { hoyAR } from './texto.js';
 import { esperar } from './fuentes/http.js';
 import { diagnosticar, espiar } from './diagnostico.js';
+import { alDiaPorPC, cargarEntregas, entregaValida, soloArgentina } from './desde-pc.js';
 
 const args = process.argv.slice(2);
 const rapido = args.includes('--rapido');
@@ -88,6 +89,13 @@ export async function leerConReintentos(ids, leer, { esperas = ESPERAS, pausa = 
 export const fuentesLivianas = (fuentes) => Object.entries(fuentes ?? {})
   .filter(([id, f]) => id !== 'nacion' && f?.ok && f.completa && f.segundos <= 10).map(([id]) => id);
 
+/**
+ * Los que fallaron en su última lectura: se vuelven a probar en cada corrida del día, no recién al siguiente.
+ * Quedan afuera los que tardan más de 5 minutos: no entran en una corrida corta.
+ */
+export const fuentesPendientes = (fuentes) => Object.entries(fuentes ?? {})
+  .filter(([, f]) => f?.ok === false && !f.pais && (f.segundosOk ?? 0) <= 300).map(([id]) => id);
+
 /** Cuenta días con fallas, no intentos: varias fallas el mismo día suman una. */
 export function sumarFalla(anterior, ahora) {
   const mismoDia = anterior?.ok === false && anterior.ultimaLectura && hoyAR(new Date(anterior.ultimaLectura)) === hoyAR(new Date(ahora));
@@ -95,6 +103,7 @@ export function sumarFalla(anterior, ahora) {
 }
 
 const espia = espiar(globalThis.fetch);
+let entregas = {}; // lo que se leyó desde una PC en Argentina
 
 async function main() {
   globalThis.fetch = espia.fetch;
@@ -105,8 +114,9 @@ async function main() {
   try {
     if (existsSync(ARCHIVO)) copyFileSync(ARCHIVO, RESPALDO);
     const inicio = new Date().toISOString();
-    const ids = elegidas.length ? elegidas : livianas ? fuentesLivianas((await cargar()).fuentes) : Object.keys(FUENTES);
-    log(`Actualizando ${ids.join(', ')} (${rapido ? 'modo rápido' : livianas ? 'solo las livianas' : 'completo'}) -> ${ARCHIVO}`);
+    entregas = cargarEntregas();
+    const ids = elegidas.length ? elegidas : livianas ? await cargar().then(({ fuentes }) => [...new Set([...fuentesLivianas(fuentes), ...fuentesPendientes(fuentes), ...soloArgentina(fuentes).filter((id) => entregaValida(entregas[id], id, fuentes[id].ultimaLecturaOk))])]) : Object.keys(FUENTES);
+    log(`Actualizando ${ids.join(', ')} (${rapido ? 'modo rápido' : livianas ? 'las livianas y las que habían fallado' : 'completo'}) -> ${ARCHIVO}`);
     for (const id of ids) if (!FUENTES[id]) log(`No conozco la fuente "${id}"`);
     const siguen = await leerConReintentos(ids.filter((id) => FUENTES[id]), actualizarFuente, { avisar: log, ...(rapido || livianas ? { esperas: [] } : {}) });
     if (siguen.length) log(`No se pudieron leer hoy: ${siguen.join(', ')}. Quedan sus promos anteriores.`);
@@ -122,6 +132,12 @@ async function main() {
 async function actualizarFuente(id, reintento = false) {
   const ahora = new Date().toISOString();
   const previo = await cargar();
+  const estado = previo.fuentes[id];
+  const entrega = entregaValida(entregas[id], id, estado?.ultimaLecturaOk) ? entregas[id] : null;
+  if (!entrega && alDiaPorPC(estado)) {
+    log(`  · ${id}: solo atiende desde Argentina; sigue al día con lo leído desde la PC`);
+    return true;
+  }
   const anteriores = new Map(previo.promos.filter((p) => p.fuente === id).map((p) => [p.id, p]));
   let leidas = null;
   let completa = false;
@@ -130,7 +146,8 @@ async function actualizarFuente(id, reintento = false) {
   espia.olvidar();
   const t0 = Date.now();
   try {
-    const r = await FUENTES[id].leer({ anteriores, log, ...(rapido ? { maxPaginas: 2, maxDetalles: 40 } : {}) });
+    if (entrega) log(`  ${id}: uso lo leído desde la PC (${entrega.leidaEl})`);
+    const r = entrega ?? await FUENTES[id].leer({ anteriores, log, ...(rapido ? { maxPaginas: 2, maxDetalles: 40 } : {}) });
     leidas = r.promos;
     completa = r.completa;
   } catch (e) {
@@ -149,14 +166,17 @@ async function actualizarFuente(id, reintento = false) {
   datos.promos = promos;
   datos.fuentes[id] = {
     ultimaLectura: ahora,
-    ultimaLecturaOk: error ? anterior.ultimaLecturaOk ?? null : ahora,
+    ultimaLecturaOk: error ? anterior.ultimaLecturaOk ?? null : entrega?.leidaEl ?? ahora,
     ok: !error,
     error,
     ...(diagnostico ? { diagnostico } : {}),
+    // Si la nube logra leerlo directo, el banco levantó el límite y se borra la marca.
+    ...(entrega || diagnostico?.tipo === 'pais' || (error && anterior.pais) ? { pais: true } : {}),
     fallasSeguidas,
     sospechosa: cambios.sospechosa,
     completa: completa && !cambios.sospechosa,
     segundos: Math.round((Date.now() - t0) / 1000),
+    segundosOk: error ? anterior.segundosOk ?? (anterior.ok ? anterior.segundos : undefined) : Math.round((Date.now() - t0) / 1000),
     cantidad: promos.filter((p) => p.fuente === id).length,
     cambios: {
       nuevas: cambios.nuevas.length,
@@ -173,9 +193,10 @@ async function actualizarFuente(id, reintento = false) {
   const f = datos.fuentes[id];
   log(`  ${error ? '✗' : '✓'} ${id}: ${f.cantidad} promos · +${f.cambios.nuevas} nuevas · ~${f.cambios.corregidas} corregidas · *${f.cambios.completadas} completadas · -${f.cambios.borradas} borradas · -${f.cambios.vencidas} vencidas`);
   if (cambios.sospechosa) log(`  ⚠ ${id}: trajo ${leidas.length} promos contra ${anteriores.size} que había. Puede que el banco haya cambiado su página: no borré nada.`);
-  if (fallasSeguidas >= 3) log(`  ⚠ ${id}: falló ${fallasSeguidas} días seguidos. Seguramente cambió la página del banco y hay que arreglar src/fuentes/${id}.js.`);
+  if (fallasSeguidas >= 3) log(`  ⚠ ${id}: falló ${fallasSeguidas} días seguidos. ${diagnostico?.tipo === 'pais' ? 'Hace falta leerlo desde una PC en Argentina (npm run desde-pc).' : `Motivo: ${diagnostico?.texto}. Lector: src/fuentes/${id}.js.`}`);
   for (const c of cambios.corregidas.slice(0, 5)) log(`      corregida ${c.id}: ${c.campos.join(', ')}`);
-  return !error;
+  if (diagnostico?.tipo === 'pais') log(`      ${id} no se reintenta desde la nube: hay que correr "npm run desde-pc" en una PC en Argentina`);
+  return !error || diagnostico?.tipo === 'pais';
 }
 
 // Solo corre si se ejecuta directo (node src/actualizar.js), no si alguien lo importa.

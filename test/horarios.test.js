@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { anotar, horaAR, resumir, texto, tramo } from '../src/horarios.js';
-import { fuentesLivianas, sumarFalla } from '../src/actualizar.js';
+import { fuentesLivianas, fuentesPendientes, sumarFalla } from '../src/actualizar.js';
 
 const L = '2026-12-28T';
 test('anotar: guarda entre qué lecturas apareció, y nada si no hubo nuevas o es la primera', () => {
@@ -35,6 +35,11 @@ test('livianas: solo las que anduvieron, completas y rápidas', () => {
   const f = (x) => ({ ok: true, completa: true, segundos: 2, ...x });
   assert.deepEqual(fuentesLivianas({ macro: f(), nacion: f(), galicia: f({ segundos: 464 }), coto: f({ ok: false }), modo: f({ completa: false }), roto: null }), ['macro']);
   assert.deepEqual(fuentesLivianas(undefined), []);
+});
+
+test('pendientes: las que fallaron se vuelven a probar, salvo las que tardan mucho', () => {
+  assert.deepEqual(fuentesPendientes({ coto: { ok: false, segundosOk: 3 }, patagonia: { ok: false }, naranjax: { ok: false, segundosOk: 3000 }, macro: { ok: true }, roto: null }), ['coto', 'patagonia']);
+  assert.deepEqual(fuentesPendientes(undefined), []);
 });
 
 test('fallas: varias el mismo día (de Argentina) suman una', () => {

@@ -108,13 +108,20 @@ publica sus promos y bloquea lectores automáticos).
 
 Publicada en **https://luciodelcorroraffetto.github.io/promos/** (GitHub Pages, gratis).
 La nube se cuida sola: si GitHub se saltea la lectura de las 0:23, la hace la corrida siguiente (1:47, 3:17, 7:07, 8:23, 9:23, 10:37 y después cada 3 horas); los horarios se
-renuevan para que no se apaguen, y si un banco falla se vuelve a leer al final de la corrida (a los 2 y a los 10 minutos). Si falla 3 días seguidos, la corrida queda en rojo (GitHub avisa por mail).
+renuevan para que no se apaguen, y si un banco falla se vuelve a leer al final de la corrida (a los 2 y a los 10 minutos) y en cada corrida del resto del día. `src/diagnostico.js` anota por qué falló (rechazo, caída, red, mudanza o cambio de página) en el log y en `promos.json`. Si falla 3 días seguidos, la corrida queda en rojo (GitHub avisa por mail).
 Las condiciones (`src/requisitos.js`) y los vencimientos se calculan al armar la web, contando los días útiles.
 
 GitHub Actions (`.github/workflows/actualizar.yml`) lee los bancos todos los días después de medianoche, guarda los datos
 comprimidos en la rama `datos` y vuelve a publicar la web. La versión publicada es estática: la arma
 `node scripts/construir-web.js` y la búsqueda corre en el navegador. Para correrla a mano: pestaña Actions →
 "Actualizar promos y publicar" → Run workflow.
+
+## Bancos que solo atienden desde Argentina
+
+Banco Patagonia responde a la nube "Este sitio solo está disponible desde Argentina" (GitHub corre en el exterior). Se lee desde una PC
+en Argentina con `npm run desde-pc`: usa el mismo lector, sube lo leído a la rama `desde-pc` y la nube lo toma en su próxima corrida.
+La lista sale sola: entra cualquier banco que conteste algo así, y sale si la nube vuelve a poder leerlo. Si pasan 3 días sin
+lectura, llega el aviso por mail.
 
 ## A qué hora publican los bancos
 

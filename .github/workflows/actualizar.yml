@@ -76,6 +76,13 @@ jobs:
             echo "Todavía no hay rama datos"; echo '{"promos":[],"fuentes":{}}' > data/promos.json
           fi
 
+      # Los bancos que solo atienden desde Argentina los lee una PC de acá (src/desde-pc.js) y los deja en esta rama.
+      - name: Traer lo leído desde la PC
+        continue-on-error: true
+        run: |
+          mkdir -p data/desde-pc
+          if git fetch -q --depth=1 origin desde-pc; then git archive FETCH_HEAD | tar -x -C data/desde-pc; else echo "Nada desde la PC"; fi
+
       - name: Si hoy todavía no se leyeron los bancos, leerlos ahora
         if: github.event_name == 'schedule'
         run: node scripts/toca-leer.js data/promos.json && echo "LEER=true" >> "$GITHUB_ENV" || true
