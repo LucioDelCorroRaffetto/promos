@@ -105,10 +105,15 @@ test('nube: si se salteó la lectura de la mañana, la hace la corrida siguiente
   // Ayer se leyó tarde (14:30): hoy a las 7:07 toca igual. Y si ya se leyó a las 7:07, a las 8:23 no.
   assert.equal(tocaLeer(el('2026-12-25T17:30:00Z'), { ahora: Date.parse('2026-12-26T10:07:00Z') }), true);
   assert.equal(tocaLeer(el('2026-12-26T10:20:00Z'), { ahora: Date.parse('2026-12-26T11:23:00Z') }), false);
-  // De noche, y antes de las 3, no se vuelve a leer lo de ese día; a la madrugada siguiente sí.
+  // De noche, y antes de las 0, no se vuelve a leer lo de ese día; a la madrugada siguiente sí.
   assert.equal(tocaLeer(el('2026-12-26T10:20:00Z'), { ahora: Date.parse('2026-12-27T01:37:00Z') }), false);
-  assert.equal(tocaLeer(el('2026-12-26T10:20:00Z'), { ahora: Date.parse('2026-12-27T05:59:00Z') }), false);
+  assert.equal(tocaLeer(el('2026-12-26T10:20:00Z'), { ahora: Date.parse('2026-12-27T02:59:00Z') }), false);
   assert.equal(tocaLeer(el('2026-12-26T10:20:00Z'), { ahora: Date.parse('2026-12-27T07:42:00Z') }), true);
   assert.equal(tocaLeer(el('2026-12-27T08:50:00Z'), { ahora: Date.parse('2026-12-27T16:16:00Z') }), false);
+  // Con la hora de la lectura general, releer algunos bancos no cuenta como la lectura del día.
+  const general = '2026-12-26T16:55:00Z';
+  assert.equal(tocaLeer(el('2026-12-27T03:10:00Z'), { general, ahora: Date.parse('2026-12-27T03:30:00Z') }), true);
+  assert.equal(tocaLeer(el('2026-12-20T00:00:00Z'), { general, ahora: Date.parse('2026-12-27T02:30:00Z') }), false);
+  assert.equal(tocaLeer(el('2026-12-27T03:10:00Z'), { general: 'rota', ahora: Date.parse('2026-12-27T03:30:00Z') }), false);
   assert.deepEqual(conFallas({ a: { fallasSeguidas: 3, error: '500' }, b: { fallasSeguidas: 2 }, c: null }), ['a: 3 días seguidos (500)']);
 });

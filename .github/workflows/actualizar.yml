@@ -5,9 +5,12 @@ name: Actualizar promos y publicar
 on:
   schedule:
     # Minutos "raros" a propósito: en punto, GitHub atrasa o saltea corridas.
-    # Todas leen las ofertas. Los bancos se leen una vez por día: en la primera que corra después de las 3.
-    - cron: '17 6 * * *'               # 3:17 de Argentina
-    - cron: '7 10 * * *'               # 7:07, por si GitHub se salteó la anterior
+    # Todas leen las ofertas y los bancos que tardan segundos. La lectura general (~1 h 30) va una vez por día, en la
+    # primera que corra después de medianoche: ya cargaron todo lo del día y aparecen las que arrancan a las 0.
+    - cron: '23 3 * * *'               # 0:23 de Argentina
+    - cron: '47 4 * * *'               # 1:47, por si GitHub se salteó la anterior
+    - cron: '17 6 * * *'               # 3:17
+    - cron: '7 10 * * *'               # 7:07
     - cron: '23 11,12 * * *'           # 8:23 y 9:23
     - cron: '37 13,16,19,22,1 * * *'   # cada 3 h desde las 10:37
   workflow_dispatch:
@@ -88,6 +91,12 @@ jobs:
         env:
           FUENTES: ${{ inputs.fuentes }}
         run: node src/actualizar.js $FUENTES --log actualizar.log
+
+      - name: Releer los bancos que tardan segundos
+        if: env.LEER != 'true' && env.SOLO_OFERTAS == 'true'
+        continue-on-error: true
+        timeout-minutes: 10
+        run: node src/actualizar.js --livianas --log actualizar.log
 
       - name: Leer los locales adheridos
         if: env.LEER == 'true'

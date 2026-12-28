@@ -107,14 +107,21 @@ publica sus promos y bloquea lectores automáticos).
 ## En internet
 
 Publicada en **https://luciodelcorroraffetto.github.io/promos/** (GitHub Pages, gratis).
-La nube se cuida sola: si GitHub se saltea la lectura de las 3:17, la hace la corrida siguiente (7:07, 8:23, 9:23, 10:37 y después cada 3 horas); los horarios se
+La nube se cuida sola: si GitHub se saltea la lectura de las 0:23, la hace la corrida siguiente (1:47, 3:17, 7:07, 8:23, 9:23, 10:37 y después cada 3 horas); los horarios se
 renuevan para que no se apaguen, y si un banco falla se vuelve a leer al final de la corrida (a los 2 y a los 10 minutos). Si falla 3 días seguidos, la corrida queda en rojo (GitHub avisa por mail).
 Las condiciones (`src/requisitos.js`) y los vencimientos se calculan al armar la web, contando los días útiles.
 
-GitHub Actions (`.github/workflows/actualizar.yml`) lee los bancos todos los días a las 7:00, guarda los datos
+GitHub Actions (`.github/workflows/actualizar.yml`) lee los bancos todos los días después de medianoche, guarda los datos
 comprimidos en la rama `datos` y vuelve a publicar la web. La versión publicada es estática: la arma
 `node scripts/construir-web.js` y la búsqueda corre en el navegador. Para correrla a mano: pestaña Actions →
 "Actualizar promos y publicar" → Run workflow.
+
+## A qué hora publican los bancos
+
+Casi ningún banco informa la hora, así que se deduce (`src/horarios.js`): en cada corrida se releen los que tardan segundos y se anota
+entre qué dos lecturas apareció cada tanda de promos (`fuentes.<banco>.apariciones`, 90 días). Banco Nación sí informa la hora de carga.
+El resumen sale al final del log de cada corrida, o con `npm run horarios`. De los que tardan minutos (Galicia, BBVA, Santander, Naranja X, MODO)
+solo se sabe el día. La lectura general va después de medianoche porque ahí aparecen las promos que arrancan ese día.
 
 ## Portada, tapas e íconos
 

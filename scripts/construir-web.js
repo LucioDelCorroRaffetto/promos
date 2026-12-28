@@ -94,7 +94,7 @@ const conPromos = new Set(promos.map((p) => p.entidad)); // Mercado Pago no tien
 await writeFile(join(SITIO, 'datos', 'catalogos.json'), JSON.stringify({
   entidades: ENTIDADES.map((e) => ({ ...e, fuente: e.id in FUENTES || conPromos.has(e.id) })),
   rubros: RUBROS.map(({ claves, ...r }) => r),
-  fuentes: datos.fuentes ?? {},
+  fuentes: Object.fromEntries(Object.entries(datos.fuentes ?? {}).map(([id, { apariciones, ...f }]) => [id, f])),
   actualizadoEl: datos.actualizadoEl ?? null,
   total: promos.length,
 }));

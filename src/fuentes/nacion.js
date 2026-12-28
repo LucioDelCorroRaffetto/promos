@@ -103,6 +103,7 @@ export function convertir(x) {
     condiciones: [sinHTML(x.description), sinHTML(x.additionalDescription)].filter(Boolean).join('. '),
     url: url || PORTADA,
     fuente: 'nacion',
+    ...(x.createdAt ? { meta: { cargadaEl: x.createdAt } } : {}), // a qué hora la cargó el banco (ver horarios.js)
   };
 }
 

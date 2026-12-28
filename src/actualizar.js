@@ -11,16 +11,19 @@
 //   npm run actualizar               -> todo (~45 min la primera vez, por las pausas)
 //   npm run actualizar:rapido        -> unas pocas páginas por banco, para probar
 //   node src/actualizar.js galicia   -> solo una fuente
+//   node src/actualizar.js --livianas -> los bancos que se leen en segundos (varias veces por día, ver horarios.js)
 import { pathToFileURL } from 'node:url';
 import { appendFileSync, statSync, renameSync, copyFileSync, existsSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs';
 import { FUENTES } from './fuentes/index.js';
 import { cargar, guardar, ARCHIVO } from './almacen.js';
 import { sincronizar } from './sincronizar.js';
+import { anotar, texto as textoHorarios } from './horarios.js';
 import { hoyAR } from './texto.js';
 import { esperar } from './fuentes/http.js';
 
 const args = process.argv.slice(2);
 const rapido = args.includes('--rapido');
+const livianas = args.includes('--livianas');
 const iLog = args.indexOf('--log');
 const archivoLog = iLog >= 0 ? args[iLog + 1] : null;
 const elegidas = args.filter((a, i) => !a.startsWith('--') && !(iLog >= 0 && i === iLog + 1));
@@ -77,6 +80,19 @@ export async function leerConReintentos(ids, leer, { esperas = ESPERAS, pausa = 
   return fallaron;
 }
 
+/**
+ * Los bancos que se pueden releer varias veces por día sin cargarlos: la última lectura completa anduvo y tardó
+ * hasta 10 segundos. Nación queda afuera: ya informa la hora de cada promo.
+ */
+export const fuentesLivianas = (fuentes) => Object.entries(fuentes ?? {})
+  .filter(([id, f]) => id !== 'nacion' && f?.ok && f.completa && f.segundos <= 10).map(([id]) => id);
+
+/** Cuenta días con fallas, no intentos: varias fallas el mismo día suman una. */
+export function sumarFalla(anterior, ahora) {
+  const mismoDia = anterior?.ok === false && anterior.ultimaLectura && hoyAR(new Date(anterior.ultimaLectura)) === hoyAR(new Date(ahora));
+  return (anterior?.fallasSeguidas ?? 0) + (mismoDia ? 0 : 1);
+}
+
 async function main() {
   if (!tomarCandado()) {
     log('Ya hay otra actualización corriendo; salgo sin hacer nada.');
@@ -84,12 +100,15 @@ async function main() {
   }
   try {
     if (existsSync(ARCHIVO)) copyFileSync(ARCHIVO, RESPALDO);
-    const ids = elegidas.length ? elegidas : Object.keys(FUENTES);
-    log(`Actualizando ${ids.join(', ')} (${rapido ? 'modo rápido' : 'completo'}) -> ${ARCHIVO}`);
+    const inicio = new Date().toISOString();
+    const ids = elegidas.length ? elegidas : livianas ? fuentesLivianas((await cargar()).fuentes) : Object.keys(FUENTES);
+    log(`Actualizando ${ids.join(', ')} (${rapido ? 'modo rápido' : livianas ? 'solo las livianas' : 'completo'}) -> ${ARCHIVO}`);
     for (const id of ids) if (!FUENTES[id]) log(`No conozco la fuente "${id}"`);
-    const siguen = await leerConReintentos(ids.filter((id) => FUENTES[id]), actualizarFuente, { avisar: log, ...(rapido ? { esperas: [] } : {}) });
+    const siguen = await leerConReintentos(ids.filter((id) => FUENTES[id]), actualizarFuente, { avisar: log, ...(rapido || livianas ? { esperas: [] } : {}) });
     if (siguen.length) log(`No se pudieron leer hoy: ${siguen.join(', ')}. Quedan sus promos anteriores.`);
     const final = await cargar();
+    if (!elegidas.length && !livianas && !rapido) { final.lecturaGeneral = inicio; await guardar(final); }
+    log(textoHorarios(final.fuentes, final.promos));
     log(`Listo. ${final.promos.length} promos en total.`);
   } finally {
     try { unlinkSync(CANDADO); } catch { /* ya no estaba */ }
@@ -117,8 +136,8 @@ async function actualizarFuente(id, reintento = false) {
   const datos = await cargar();
   const { promos, cambios } = sincronizar(datos.promos, id, leidas, { hoy: hoyAR(), ahora, completa });
   const anterior = datos.fuentes[id] ?? {};
-  // Se cuentan días, no intentos: si el reintento también falla, no suma otra.
-  const fallasSeguidas = error ? (anterior.fallasSeguidas ?? 0) + (reintento ? 0 : 1) : 0;
+  // Si el reintento también falla (aunque haya pasado la medianoche), no suma otra.
+  const fallasSeguidas = error ? (reintento ? anterior.fallasSeguidas ?? 1 : sumarFalla(anterior, ahora)) : 0;
   datos.promos = promos;
   datos.fuentes[id] = {
     ultimaLectura: ahora,
@@ -137,6 +156,7 @@ async function actualizarFuente(id, reintento = false) {
       borradas: cambios.borradas.length,
       vencidas: cambios.vencidas.length,
     },
+    apariciones: error || rapido ? anterior.apariciones ?? [] : anotar(anterior.apariciones, { antes: anterior.ultimaLecturaOk, ahora, nuevas: cambios.nuevas.length, sospechosa: cambios.sospechosa }),
   };
   datos.actualizadoEl = ahora;
   await guardar(datos);
