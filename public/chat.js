@@ -1,5 +1,7 @@
 // Panel del asistente: dibuja la charla. Quién contesta es src/asistente.js, en segundo plano.
 // La conversación vive solo mientras la página está abierta: no se guarda ni se manda.
+import { pedirUbicacion } from './ubicacion.js';
+
 const $ = (id) => document.getElementById(id);
 const INICIO = ['Quiero comer un Mac', '¿Qué hay de bueno hoy?', 'Súper para mañana', 'Voy a gastar 50 mil en ropa'];
 const LOCALES_A_LA_VISTA = 5;
@@ -7,7 +9,7 @@ const LOCALES_A_LA_VISTA = 5;
 export function crearChat({ preguntar, esc, icono, urlSegura, fichas, elegirBancos }) {
   const panel = $('asistente'); const charla = $('charla'); const caja = $('pregunta');
   const angosta = matchMedia('(max-width: 699px)');
-  let ctx = null; let ubicacion = null; let turno = 0; let pensando = false; let pendiente = '';
+  let ctx = null; let ubicacion = null; let turno = 0; let pensando = false; let pendiente = ''; let ubicando = false;
 
   // El texto llega como texto plano: se escapa y recién ahí se marca lo que va en negrita.
   const rico = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
@@ -35,7 +37,7 @@ export function crearChat({ preguntar, esc, icono, urlSegura, fichas, elegirBanc
     if (!l?.lista.length) return '';
     const fila = (x) => {
       const donde = x.lat ? `${x.lat},${x.lon}` : `${x.comercio ?? l.comercio}, ${x.dir}, ${x.zona}`;
-      return `<li>${icono('lugar')}<span><b>${esc(x.comercio ? `${x.comercio}: ${x.dir}` : x.dir)}</b><small>${esc([x.zona, x.km !== undefined ? (x.km < 1 ? `a ${Math.max(100, Math.round(x.km * 10) * 100)} m` : `a ${String(x.km).replace('.', ',')} km`) : ''].filter(Boolean).join(' · '))}</small></span>
+      return `<li>${icono('lugar')}<span><b>${esc(x.comercio ? `${x.comercio}: ${x.dir}` : x.dir)}</b><small>${esc([x.zona, x.km !== undefined ? (l.aprox ? (x.km < 1 ? 'a menos de 1 km' : `a unos ${Math.round(x.km)} km`) : x.km < 1 ? `a ${Math.max(100, Math.round(x.km * 10) * 100)} m` : `a ${String(x.km).replace('.', ',')} km`) : ''].filter(Boolean).join(' · '))}</small></span>
         <a href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(donde)}" target="_blank" rel="noopener noreferrer" aria-label="Ver ${esc(x.dir)} en el mapa">Mapa</a></li>`;
     };
     const resto = l.lista.slice(LOCALES_A_LA_VISTA);
@@ -72,15 +74,15 @@ export function crearChat({ preguntar, esc, icono, urlSegura, fichas, elegirBanc
   }
 
   function ubicar() {
-    if (!navigator.geolocation) return decir('Mi navegador no tiene ubicación');
+    if (ubicando) return;
+    ubicando = true;
     const aviso = sumar('suyo', '<p>Pidiendo tu ubicación…</p>');
     mostrar(aviso);
     const n = turno;
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => { aviso.remove(); ubicacion = { lat: coords.latitude, lon: coords.longitude }; if (n === turno) decir('Cerca mío'); },
-      () => { aviso.innerHTML = '<p>No pude usar tu ubicación. Escribime tu barrio o localidad y busco ahí.</p>'; caja.focus(); },
-      { timeout: 10_000, maximumAge: 300_000 },
-    );
+    pedirUbicacion().then(
+      (p) => { aviso.remove(); ubicacion = p; if (n === turno) decir('Cerca mío'); },
+      (e) => { aviso.innerHTML = `<p>${esc(e.message)}</p>`; if (n === turno) caja.focus(); },
+    ).finally(() => { ubicando = false; });
   }
 
   function abrir() {
@@ -96,7 +98,7 @@ export function crearChat({ preguntar, esc, icono, urlSegura, fichas, elegirBanc
   $('asistenteCerrar').addEventListener('click', () => panel.close());
   panel.addEventListener('close', () => { $('abrirAsistente').hidden = false; $('abrirAsistente').focus({ preventScroll: true }); });
   panel.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !angosta.matches) panel.close(); });
-  $('asistenteNueva').addEventListener('click', () => { turno++; pensando = false; pendiente = ''; ctx = null; bienvenida(); caja.focus(); });
+  $('asistenteNueva').addEventListener('click', () => { turno++; pensando = false; pendiente = ''; ctx = null; ubicacion = null; bienvenida(); caja.focus(); });
   $('asistenteForm').addEventListener('submit', (ev) => { ev.preventDefault(); const t = caja.value; caja.value = ''; decir(t); });
   charla.addEventListener('click', (ev) => {
     const b = ev.target.closest('button');

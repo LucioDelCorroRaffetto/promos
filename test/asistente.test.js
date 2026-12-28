@@ -394,3 +394,14 @@ test('duodécimo examen: claves, cambios de idea, local puntual y marcas', async
   assert.match(await di('gracias, no se ni como se usa la aplicacion del celular'), /vamos de a poco|De nada/);
   assert.match(await di('coto con bbva y mercado pago'), /Con Mercado Pago no encontré promos/);
 });
+
+test('ubicación: "cerca mío" gana sobre el barrio anterior y no lista locales lejanos como cercanos', async () => {
+  const gps = { bancos: ['galicia'], ubicacion: { lat: -34.6037, lon: -58.3816 } };
+  const r = await charla(['un mac', 'en quilmes', 'cerca mío'], gps);
+  assert.equal(r.locales.lista[0].dir, 'Av. Corrientes 980'); assert.equal(r.locales.aprox, false);
+  const casa = await charla(['un mac cerca mío'], { bancos: ['galicia'], ubicacion: { lat: -34.6, lon: -58.38, nombre: 'San Nicolas, CABA' } });
+  assert.match(casa.texto, /Los más cercanos a San Nicolas, CABA/); assert.equal(casa.locales.aprox, true);
+  assert.match((await charla(['un mac cerca mío'], { bancos: ['galicia'], ubicacion: { lat: -49, lon: -70 } })).texto, /el más cercano queda a unos \d+ km/);
+  const rubro = await charla(['pizza cerca mío'], gps);
+  assert.ok(rubro.locales.lista.every((l) => l.km <= 10));
+});

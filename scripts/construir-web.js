@@ -15,6 +15,7 @@ import { idEstable } from '../public/historial.js';
 import { hoyAR, sinCss, ultimoDia } from '../src/texto.js';
 import { asignador, cargarIndice, CARPETA } from '../src/logos.js';
 import { cargarLocales, claveLocales } from '../src/locales.js';
+import { armarCercanos, armarLugares, sanear } from '../src/zonas.js';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SITIO = join(RAIZ, 'sitio');
@@ -30,7 +31,7 @@ await mkdir(join(SITIO, 'datos'), { recursive: true });
 
 // Código del buscador para el navegador (modelo.js usa node:crypto, así que va solo el catálogo).
 await cp(join(RAIZ, 'src', 'texto.js'), join(SITIO, 'js', 'texto.js'));
-for (const f of ['consulta.js', 'portada.js', 'asistente.js']) await cp(join(RAIZ, 'src', f), join(SITIO, 'js', f));
+for (const f of ['consulta.js', 'portada.js', 'asistente.js', 'zonas.js', 'requisitos.js']) await cp(join(RAIZ, 'src', f), join(SITIO, 'js', f));
 await cp(join(RAIZ, 'src', 'buscador-web.js'), join(SITIO, 'js', 'buscador.js'));
 // Marca la página como estática: no prueba la API y muestra la portada enseguida.
 const html = await readFile(join(SITIO, 'index.html'), 'utf8');
@@ -75,7 +76,11 @@ const promos = datos.promos
   }));
 await writeFile(join(SITIO, 'datos', 'promos.json'), JSON.stringify({ promos }));
 await mkdir(join(SITIO, 'datos', 'locales'), { recursive: true });
-for (const [a, l] of locales) await writeFile(join(SITIO, 'datos', 'locales', `${a}.json`), JSON.stringify(l));
+// Sin las coordenadas de relleno: si no, "cerca mío" mostraba direcciones que no existen.
+const limpios = sanear(locales);
+await writeFile(join(SITIO, 'datos', 'lugares.json'), JSON.stringify(armarLugares(limpios)));
+await writeFile(join(SITIO, 'datos', 'cercanos.json'), JSON.stringify(armarCercanos(limpios)));
+for (const [a, l] of limpios) await writeFile(join(SITIO, 'datos', 'locales', `${a}.json`), JSON.stringify(l));
 // Barrios y localidades que el asistente reconoce.
 const zonas = [...new Set([...locales.values()].flat().flatMap((x) => [x[1], x[2]]).filter((z) => z && z.length > 2 && !/\d/.test(z)))].sort();
 await writeFile(join(SITIO, 'datos', 'zonas.json'), JSON.stringify(zonas));
@@ -107,7 +112,7 @@ for (const o of ofertas.ofertas) {
 await writeFile(join(SITIO, 'datos', 'ofertas.json'), JSON.stringify(ofertas));
 // Para que abra sin conexión desde la primera visita: el buscador y la portada también se guardan al instalar.
 const sw = await readFile(join(SITIO, 'sw.js'), 'utf8');
-const conDatos = sw.replace("'manifest.json']", "'manifest.json', 'js/texto.js', 'js/modelo.js', 'js/consulta.js', 'js/portada.js', 'js/buscador.js', 'js/asistente.js', 'datos/zonas.json', 'datos/catalogos.json', 'datos/portada.json']");
+const conDatos = sw.replace("'manifest.json']", "'manifest.json', 'js/texto.js', 'js/modelo.js', 'js/consulta.js', 'js/portada.js', 'js/buscador.js', 'js/asistente.js', 'js/zonas.js', 'js/requisitos.js', 'datos/zonas.json', 'datos/catalogos.json', 'datos/portada.json']");
 if (conDatos === sw) throw new Error('sw.js: no se encontró la lista de archivos');
 await writeFile(join(SITIO, 'sw.js'), conDatos);
 // GitHub Pages no debe procesar el sitio con Jekyll.

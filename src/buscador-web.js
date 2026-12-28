@@ -2,6 +2,7 @@
 // En el sitio publicado es js/buscador.js (lo copia scripts/construir-web.js).
 import { buscar } from './consulta.js';
 import { crearAsistente } from './asistente.js';
+import { promosCerca } from './zonas.js';
 
 let lista = null;
 const cargar = () => (lista ??= fetch('../datos/promos.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((d) => d.promos).catch((e) => { lista = null; throw e; }));
@@ -12,13 +13,17 @@ const json = (ruta) => fetch(ruta).then((r) => { if (!r.ok) throw new Error(r.st
 const conAsistente = () => (asistente ??= Promise.all([cargar(), json('../datos/zonas.json').catch(() => [])]).then(([promos, zonas]) => crearAsistente(promos, zonas)).catch((e) => { asistente = null; throw e; }));
 const traerLocales = (a) => json(`../datos/locales/${encodeURIComponent(a)}.json`);
 
+let cercanos = null;
+const conCercanos = () => (cercanos ??= json('../datos/cercanos.json').catch((e) => { cercanos = null; throw e; }));
+
 const TAREAS = {
+  cerca: async (op) => { const [promos, c] = await Promise.all([cargar(), conCercanos()]); return promosCerca(promos, c, op); },
   preguntar: async ({ texto, ctx, op }) => (await conAsistente()).responder(texto, ctx, { ...op, traerLocales }),
   buscar: async (op) => buscar(await cargar(), op),
   letraChica: async (id) => (await cargar()).find((p) => p.id === id)?.condiciones ?? null,
   // Deja los textos ya normalizados: la primera búsqueda sale igual de rápido que las demás.
   preparar: async () => { buscar(await cargar(), { q: 'preparar', limite: 1 }); },
-  soltar: async () => { lista = null; asistente = null; }, // la próxima vez se bajan los datos nuevos
+  soltar: async () => { lista = null; asistente = null; cercanos = null; }, // la próxima vez se bajan los datos nuevos
 };
 
 self.onmessage = async ({ data: { n, tarea, dato } }) => {

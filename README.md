@@ -107,7 +107,7 @@ publica sus promos y bloquea lectores automáticos).
 ## En internet
 
 Publicada en **https://luciodelcorroraffetto.github.io/promos/** (GitHub Pages, gratis).
-La nube se cuida sola: si GitHub se saltea la lectura de las 7:07, la hace la corrida siguiente (8:23, 9:23, 10:37 y después cada 3 horas); los horarios se
+La nube se cuida sola: si GitHub se saltea la lectura de las 3:17, la hace la corrida siguiente (7:07, 8:23, 9:23, 10:37 y después cada 3 horas); los horarios se
 renuevan para que no se apaguen, y si un banco falla se vuelve a leer al final de la corrida (a los 2 y a los 10 minutos). Si falla 3 días seguidos, la corrida queda en rojo (GitHub avisa por mail).
 Las condiciones (`src/requisitos.js`) y los vencimientos se calculan al armar la web, contando los días útiles.
 
@@ -144,6 +144,7 @@ Para sumar un canal: agregarlo a `CANALES` en `src/ofertas.js`. Los grupos priva
 - **Cuenta opcional con Google** (Firebase, plan gratis): si entrás, el perfil se guarda también en Firestore para tenerlo en otros dispositivos. Firebase guarda además el nombre, mail y foto de la cuenta de Google. Con "Borrar mi cuenta" se elimina todo.
 - **`firestore.rules`:** cada persona accede solo a su perfil, y solo entran códigos de banco y números de día. Si se cambia el archivo hay que publicarlo en la consola de Firebase.
 - **Clave web de Firebase**: no está en el repo (secreto `FIREBASE_CONFIG`; en la PC, `firebase.local.json`), pero viaja al navegador por diseño y está limitada en Google Cloud a los dominios de la app. Para eso la web manda su dominio (`referrer: strict-origin`): con `no-referrer` el login deja de andar. En `localhost` el login no funciona.
+- **Mi zona y mis gustos:** solo en `localStorage` (`promos.miZona`, `promos.misGustos`); no van a la cuenta. Si alguien escribe su dirección se guarda solo el barrio, y del GPS un punto redondeado a ~1 km. El barrio se busca en el dispositivo, y los locales se bajan todos juntos (`datos/cercanos.json`), así ni nosotros ni GitHub sabemos la zona.
 - **Historial de compras** (`public/historial.js`): vive solo en `localStorage` (`promos.compras`). No se sincroniza con la cuenta y `firestore.rules` tampoco lo dejaría entrar.
 - **Nunca se piden** números de tarjeta, claves ni montos.
 - **CSP:** solo se ejecuta el código del sitio y el SDK de Firebase, que se carga recién al abrir "Cuenta" en el perfil (o si ya habías entrado). No hay analytics.

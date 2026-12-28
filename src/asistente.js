@@ -3,6 +3,7 @@
 // ni la pregunta, ni los bancos, ni la ubicación salen de ahí.
 import { estado, loTengo, presentar, claveVisible, soloBancos } from './consulta.js';
 import { ENTIDADES, RUBROS } from './modelo.js';
+import { OFICIAL, km, textoKm } from './zonas.js';
 import { compacto, diaSemana, distancia, normalizar, ultimoDia, DIAS_LARGOS } from './texto.js';
 
 const LARGO_MAX = 600;
@@ -421,11 +422,6 @@ export function crearAsistente(promos, zonas = []) {
   const urlOk = (u) => /^https?:\/\//.test(u ?? '');
   const digoAdheridos = (p) => /(?:locales|comercios|sucursales|tiendas) adherid/i.test(`${p.titulo} ${p.condiciones ?? ''}`);
 
-  const km = (a, b) => {
-    const r = Math.PI / 180; const x = (b.lon - a.lon) * r * Math.cos((a.lat + b.lat) / 2 * r); const y = (b.lat - a.lat) * r;
-    return Math.sqrt(x * x + y * y) * 6371;
-  };
-
   /** Locales adheridos de una promo, cerca de la ubicación o en la zona pedida. */
   async function localesDe(p, ctx, op) {
     if (!p.locales) return null;
@@ -436,8 +432,7 @@ export function crearAsistente(promos, zonas = []) {
     if (ctx.zona) {
       const z = normalizar(ctx.zona);
       const caba = /^(?:caba|capital|capital federal|ciudad autonoma(?: de)? buenos aires|ciudad de buenos aires)$/.test(z);
-      // Los bancos usan el nombre oficial del barrio; la gente, el de siempre.
-      const oficial = { microcentro: 'san nicolas', tribunales: 'san nicolas', once: 'balvanera', congreso: 'balvanera', abasto: 'balvanera', 'barrio norte': 'recoleta', 'las canitas': 'palermo', devoto: 'villa devoto', urquiza: 'villa urquiza', 'belgrano r': 'belgrano' }[z] ?? z;
+      const oficial = OFICIAL[z] ?? z;
       const re = new RegExp(`\\b${oficial}\\b`);
       // Se mira la localidad, no la calle: "Belgrano" no es "Av. Belgrano 1696, Monserrat".
       const lugar = (x) => normalizar([x[1], x[2], ...x[0].split(',').slice(1)].join(' '));
@@ -447,7 +442,8 @@ export function crearAsistente(promos, zonas = []) {
     }
     if (op.ubicacion) {
       const cerca = l.filter((x) => x[3] !== null).map((x) => [x, km(op.ubicacion, { lat: x[3], lon: x[4] })]).sort((a, b) => a[1] - b[1]).slice(0, 8);
-      if (cerca.length) return { ...base, cerca: true, lista: cerca.map(([x, d]) => fila(x, d)) };
+      const aprox = Boolean(op.ubicacion.nombre); // es el centro de su barrio, no donde está parado
+      if (cerca.length) return { ...base, cerca: true, aprox, lista: cerca.map(([x, d]) => fila(x, d)) };
     }
     return { ...base, lista: l.length <= 6 ? l.map((x) => fila(x)) : [], pedirZona: l.length > 6 };
   }
@@ -812,6 +808,7 @@ export function crearAsistente(promos, zonas = []) {
     // La zona se busca en lo que no es el comercio.
     let zona = dicha ?? (soloZona ? respuestaZona : leerZona(tema?.usado ? sinFechas.replace(tema.usado, ' ').replace(/ {2,}/g, ' ').trim() : sinFechas, Boolean(tema || ctx.tema)));
     if (descarta && (!tema || tema.nombre === ctx.tema?.nombre)) { tema = null; ctx.vistos = /\bningun[oa] de (?:las|los|esas|esos)\b/.test(t) ? ctx.ids.slice(0, /\bdos\b/.test(t) ? 2 : /\btres\b/.test(t) ? 3 : undefined) : [ctx.foco ?? ctx.ids[0]]; }
+    if (pideCerca && op.ubicacion && !zona) ctx.zona = ''; // "cerca mío" gana sobre el barrio que nombró antes
     let zonaRara = '';
     if (!tema && !zona && !pideMas && !enDia) {
       const sueltas = sinFechas.split(' ').filter((w) => w.length > 1 && !VACIAS.has(w));
@@ -940,12 +937,12 @@ export function crearAsistente(promos, zonas = []) {
       const cerca = (await Promise.all([...grupo].filter((x) => x.p.locales).slice(0, 15).map(async (x) => ({ x, l: await localesDe(x.p, ctx, op) }))))
         .filter(({ l }) => l?.lista.length && (l.zona || l.lista[0].km <= 10))
         .sort((a, b) => (a.l.lista[0].km ?? 0) - (b.l.lista[0].km ?? 0)).slice(0, POR_TANDA);
-      const aca = ctx.zona ? `en ${ctx.zona}` : 'cerca tuyo';
+      const aca = ctx.zona ? `en ${ctx.zona}` : op.ubicacion?.nombre ? `cerca de ${op.ubicacion.nombre}` : 'cerca tuyo';
       if (cerca.length) {
         grupo = cerca.map(({ x }) => x);
         const m = grupo[0];
         intro = `${m.dia ? cuandoTxt(m.dia, op.hoy).replace(/^./, (c) => c.toUpperCase()) : Cuando} hay ${cerca.length === 1 ? '1 lugar' : `${cerca.length} lugares`}${donde}${conBanco} con local adherido ${aca}:`;
-        locales = { banco: [...new Set(cerca.map(({ l }) => l.banco))].join(', '), total: cerca.length, varios: true, lista: cerca.flatMap(({ x, l }) => l.lista.slice(0, 3).map((f) => ({ ...f, comercio: x.p.comercio }))) };
+        locales = { banco: [...new Set(cerca.map(({ l }) => l.banco))].join(', '), total: cerca.length, varios: true, aprox: !ctx.zona && Boolean(op.ubicacion?.nombre), lista: cerca.flatMap(({ x, l }) => l.lista.filter((f) => f.km === undefined || f.km <= 10).slice(0, 3).map((f) => ({ ...f, comercio: x.p.comercio }))) };
       } else intro = `${grupo.some((x) => x.p.locales) ? `No encontré locales adheridos publicados ${aca}${donde}` : `No sé qué locales hay ${aca}: para esto no hay una lista publicada que yo pueda leer`}. Sin contar la zona: ${intro[0].toLowerCase()}${intro.slice(1)}`;
     }
     // ¿Quién publica los locales de este comercio? Si ninguna de las de ese día, se mira el resto.
@@ -976,7 +973,7 @@ export function crearAsistente(promos, zonas = []) {
         locales.comercio = r.unico && ctx.tema.tipo === 'antojo' ? ctx.tema.nombre : locales.comercio;
         const de = `${locales.banco} publica **${locales.total.toLocaleString('es-AR')} ${locales.total === 1 ? 'local adherido' : 'locales adheridos'}** de ${locales.comercio}`;
         if (locales.zona) intro += locales.enZona ? ` ${de}; en ${locales.zona} ${locales.enZona === 1 ? 'hay 1' : `hay ${locales.enZona}`}:` : ` ${de}, pero ninguno figura en ${locales.zona}. Probá con otro barrio.`;
-        else if (locales.cerca) intro += ` ${de}. Los más cercanos:`;
+        else if (locales.cerca) intro += locales.lista[0].km > 25 ? ` ${de}, pero el más cercano queda ${textoKm(locales.lista[0].km)}:` : ` ${de}. Los más cercanos${op.ubicacion.nombre ? ` a ${op.ubicacion.nombre}` : ''}:`;
         else intro += locales.pedirZona ? ` ${de}. ¿En qué barrio o localidad estás?` : ` ${de}:`;
         ctx.pidioZona = Boolean(locales.pedirZona || (locales.zona && !locales.enZona));
         if (locales.zona && !locales.enZona) locales = null;
@@ -1001,7 +998,7 @@ export function crearAsistente(promos, zonas = []) {
     intro = (antes + intro).replace(/ Sí con otros medios\. Con tus bancos no hay promos.*?\. (?=[A-ZÁÉÍÓÚ])/, misBancos.some((b) => !normalizar(antes).includes(normalizar(nombreDe(b)))) ? ' Con tus otros bancos tampoco. ' : ' ').replace(/Sin ese filtro: ([A-ZÁÉÍÓÚ])/, (_, c) => `Sin ese filtro, ${c.toLowerCase()}`).replace(/: (?=[A-ZÁÉÍÓÚ¿])/g, '. '); // si después sigue otra oración, no va dos puntos
 
     const chips = [];
-    if (locales?.pedirZona) chips.push({ texto: 'Usar mi ubicación', accion: 'ubicacion' });
+    if (locales?.pedirZona || locales?.aprox) chips.push({ texto: 'Usar mi ubicación', accion: 'ubicacion' });
     else if (!mirarLocales && !locales && r.unico && r.todas.some((x) => x.p.locales)) chips.push('¿Qué locales?');
     if (ctx.tema?.tipo === 'antojo' && !mirarLocales) chips.push(...(ANTOJOS[ctx.tema.i]?.chips ?? []));
     if (nuevas.length > tanda.length) chips.push('Ver más');

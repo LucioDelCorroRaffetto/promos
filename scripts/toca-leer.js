@@ -5,13 +5,13 @@ import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const DIA = 86_400_000;
-const SEIS = 9 * 3_600_000; // las 6:00 de Argentina, en UTC
+const TRES = 6 * 3_600_000; // las 3:00 de Argentina, en UTC. De madrugada GitHub se atrasa menos que a la mañana
 
-/** ¿Todavía no se leyó la mitad de los bancos hoy, desde las 6 de la mañana? (también si no hay datos) */
+/** ¿Todavía no se leyó la mitad de los bancos hoy, desde las 3 de la mañana? (también si no hay datos) */
 export function tocaLeer(fuentes, { ahora = Date.now() } = {}) {
   const lecturas = Object.values(fuentes ?? {}).map((f) => Date.parse(f?.ultimaLectura) || 0).sort((a, b) => a - b);
   if (!lecturas.length) return true;
-  const desde = Math.floor((ahora - SEIS) / DIA) * DIA + SEIS; // las últimas 6:00 que pasaron
+  const desde = Math.floor((ahora - TRES) / DIA) * DIA + TRES; // las últimas 3:00 que pasaron
   return lecturas[Math.floor(lecturas.length / 2)] < desde;
 }
 

@@ -456,3 +456,12 @@ body { padding-bottom: calc(62px + env(safe-area-inset-bottom)); }
 .la-use label { display: grid; gap: 4px; min-width: 0; font-size: .9rem; color: var(--suave); }
 .la-use input { min-width: 0; width: 100%; min-height: 46px; padding: 0 12px; border: 1px solid var(--borde); border-radius: 12px; background: var(--fondo); color: var(--texto); font: inherit; font-size: 1rem; }
 .la-use .error { color: var(--ambar); font-weight: 600; }
+
+/* Mi zona */
+.solapas-cuatro { grid-template-columns: repeat(4, 1fr); }
+.zona-opciones { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; } .zona-opciones:empty { display: none; } .zona-opciones p { margin: 0; }
+#zonaUbicacion { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; } #zonaUbicacion .ico { width: 20px; height: 20px; }
+.gustos { display: flex; flex-wrap: wrap; gap: 8px; }
+.pide.cerca { display: inline-flex; align-items: center; gap: 4px; } .pide.cerca .ico { width: 14px; height: 14px; }
+.sin-cerca { margin: 0; padding: 14px 16px; border-radius: var(--radio); background: var(--superficie-2); color: var(--suave); }
+@media (max-width: 400px) { .solapas-cuatro { margin-inline: 12px; } .solapas-cuatro button { padding: 0 2px; font-size: .86rem; } }
