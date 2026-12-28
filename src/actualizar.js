@@ -20,6 +20,7 @@ import { sincronizar } from './sincronizar.js';
 import { anotar, texto as textoHorarios } from './horarios.js';
 import { hoyAR } from './texto.js';
 import { esperar } from './fuentes/http.js';
+import { diagnosticar, espiar } from './diagnostico.js';
 
 const args = process.argv.slice(2);
 const rapido = args.includes('--rapido');
@@ -93,7 +94,10 @@ export function sumarFalla(anterior, ahora) {
   return (anterior?.fallasSeguidas ?? 0) + (mismoDia ? 0 : 1);
 }
 
+const espia = espiar(globalThis.fetch);
+
 async function main() {
+  globalThis.fetch = espia.fetch;
   if (!tomarCandado()) {
     log('Ya hay otra actualización corriendo; salgo sin hacer nada.');
     return;
@@ -122,6 +126,8 @@ async function actualizarFuente(id, reintento = false) {
   let leidas = null;
   let completa = false;
   let error = null;
+  let diagnostico = null;
+  espia.olvidar();
   const t0 = Date.now();
   try {
     const r = await FUENTES[id].leer({ anteriores, log, ...(rapido ? { maxPaginas: 2, maxDetalles: 40 } : {}) });
@@ -129,7 +135,9 @@ async function actualizarFuente(id, reintento = false) {
     completa = r.completa;
   } catch (e) {
     error = e.message;
+    diagnostico = diagnosticar(e.message, espia.ultima());
     log(`  ✗ ${id}: ${e.message} (se conservan las promos que ya había)`);
+    log(`      por qué: ${diagnostico.texto}`);
   }
 
   // Releemos justo antes de guardar: la lectura pudo tardar media hora.
@@ -144,6 +152,7 @@ async function actualizarFuente(id, reintento = false) {
     ultimaLecturaOk: error ? anterior.ultimaLecturaOk ?? null : ahora,
     ok: !error,
     error,
+    ...(diagnostico ? { diagnostico } : {}),
     fallasSeguidas,
     sospechosa: cambios.sospechosa,
     completa: completa && !cambios.sospechosa,
