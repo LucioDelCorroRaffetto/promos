@@ -12,6 +12,7 @@ import { ofertasValidas, prepararOfertas } from '../src/ofertas.js';
 import { requisitos } from '../src/requisitos.js';
 import { marcaDe } from '../public/marcas.js';
 import { idEstable } from '../public/historial.js';
+import { leerCondiciones } from '../public/topes.js';
 import { hoyAR, sinCss, ultimoDia } from '../src/texto.js';
 import { asignador, cargarIndice, CARPETA } from '../src/logos.js';
 import { cargarLocales, claveLocales } from '../src/locales.js';
@@ -67,7 +68,7 @@ function localesDe(p) {
 }
 const promos = datos.promos
   .filter((p) => !p.hasta || ultimoDia(p) >= hoy)
-  .map((p) => { const logo = logoDe(p); const pide = requisitos(p); const loc = localesDe(p); return { ...p, ...(loc ? { locales: loc } : {}), condiciones: sinCss(p.condiciones), ...(pide.length ? { requisitos: pide } : {}), ...(logo ? { logo } : {}) }; })
+  .map((p) => { const logo = logoDe(p); const pide = requisitos(p); const loc = localesDe(p); return { ...p, ...leerCondiciones(p), ...(loc ? { locales: loc } : {}), condiciones: sinCss(p.condiciones), ...(pide.length ? { requisitos: pide } : {}), ...(logo ? { logo } : {}) }; })
   .map(({ meta, huella, creadaEl, verificadaEl, fuente, condiciones, ...p }) => ({
     ...p,
     titulo: sinCss(p.titulo),

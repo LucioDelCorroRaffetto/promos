@@ -4,6 +4,8 @@ import { icono, tapaDe, marcaDe, rubroDeOferta } from './marcas.js';
 import { destinoDe } from './destinos.js';
 import { crearChat } from './chat.js';
 import { pedirUbicacion } from './ubicacion.js';
+import { crearVista } from './compras-vista.js';
+import { avisoTope, editar, hoyAR, leerCondiciones, responder, topeRestante } from './topes.js';
 import { idEstable, leerMontoGasto, nuevaCompra, recomendar, resumen, validarCompras } from './historial.js';
 
 const $ = (id) => document.getElementById(id);
@@ -192,6 +194,7 @@ async function iniciar() {
 
   const q = new URLSearchParams(location.search).get('q');
   if (q) { $('q').value = q; $('limpiar').hidden = false; }
+  pintarPregunta();
   // Si mientras cargaba ya tocaste otra sección, te quedás ahí.
   cambiarVista(['ofertas', 'guardadas'].includes(location.hash.slice(1)) ? location.hash.slice(1) : vista);
 
@@ -199,6 +202,7 @@ async function iniciar() {
   let dia = fechaLocal(); let leido = Date.now();
   document.addEventListener('visibilitychange', async () => {
     if (document.hidden) return;
+    if (!reclamando && !$('preguntaReintegro').contains(document.activeElement)) pintarPregunta();
     const viejo = Date.now() - leido > 3 * 3_600_000; const otroDia = dia !== fechaLocal();
     if (!viejo && !otroDia) return;
     const enHoy = $('fecha').value <= dia || $('fecha').value < fechaLocal();
@@ -631,6 +635,7 @@ const beneficio = (x) => (x.descuentoPct === 100 ? 'Gratis' : x.descuentoPct ? `
 const detalleBeneficio = (x) => (x.descuentoPct ? (x.cuotas ? `+ ${x.cuotas} cuotas` : '') : x.cuotas ? 'sin interés' : '');
 const textoDias = (x) => (!x.dias?.length ? 'Todos los días' : x.dias.join() === '1,2,3,4,5' ? 'Lun a Vie' : x.dias.map((d) => DIAS_CORTOS[d - 1]).join(' · '));
 const textoTope = (x) => (x.tope?.monto ? `Tope ${pesos(x.tope.monto)}${x.tope.frecuencia && !/^(?:por )?client/i.test(x.tope.frecuencia) ? ` ${x.tope.frecuencia.toLowerCase()}` : ''}` : '');
+const pieSinTope = (x) => [textoDias(x), avisoTope(x)].filter(Boolean).join(' · ');
 const sello = (id, nombre) => `<span class="sello" style="--c:${COLORES[id] ?? '#475569'}">${esc(nombre)}</span>`;
 function estadoPromo(x) {
   if (x.loTengo === false) return ['no', 'No lo tenés'];
@@ -676,7 +681,7 @@ function tarjeta(x) {
       <span class="precio">${esc(beneficio(x))} <small>${esc(detalleBeneficio(x))}</small></span>
       <span class="donde">${esc(x.comercio)}</span>
       ${sello(x.entidad, x.entidadNombre)}
-      <span class="pie">${esc(textoTope(x) || textoDias(x))}</span>
+      <span class="pie">${esc(textoTope(x) || pieSinTope(x))}</span>
       ${avisosTarjeta(x)}
     </button>${botonGuardar(x.id)}</li>`;
 }
@@ -738,19 +743,20 @@ function pintarGuardadas() {
 const CLAVE_COMPRAS = 'promos.compras';
 let compras = validarCompras(leerGuardado(CLAVE_COMPRAS));
 const plata = (n) => `$${Number(n).toLocaleString('es-AR', { maximumFractionDigits: 0 })}`;
+const verCompra = crearVista({ esc, icono, plata });
+let abierta = null; // { id, que: 'editar' | 'reclamar' }
 function verMisCompras(si) {
   $('listaGuardadas').hidden = si; $('panelCompras').hidden = !si;
   $('verCompras').setAttribute('aria-selected', String(si)); $('verGuardadas').setAttribute('aria-selected', String(!si));
   if (si) pintarCompras();
 }
 function pintarCompras() {
-  const r = resumen(compras, fechaLocal());
+  const hoy = hoyAR(); const r = resumen(compras, hoy); const falta = verCompra.aDevolver(compras);
   if (!compras.length) { $('panelCompras').innerHTML = `<ul class="grilla">${vacio('Todavía no anotaste compras', 'Abrí una promo y tocá “La usé”. Te mostramos cuánto ahorraste y te recomendamos promos parecidas.')}</ul>`; return; }
   $('panelCompras').innerHTML = `<div class="ahorro"><img class="rata" src="rata.svg" alt="" width="64" height="64"><p>${r.ahorroMes ? `Este mes ahorraste <b>${plata(r.ahorroMes)}</b>` : `Este mes usaste <b>${r.delMes}</b> ${r.delMes === 1 ? 'promo' : 'promos'}`}
-      <small>${r.ahorroTotal > r.ahorroMes ? `${plata(r.ahorroTotal)} en total. ` : ''}Es un cálculo aproximado, con el tope de cada promo.</small></p></div>
-    <ul class="compras">${compras.map((c) => `<li><span><b>${esc(c.comercio)}</b><small>${esc([fechaCorta(c.fecha), c.beneficio, c.banco].filter(Boolean).join(' · '))}</small></span>
-      <span class="montos">${c.ahorro ? `<b>−${plata(c.ahorro)}</b>` : ''}${c.monto ? `<small>de ${plata(c.monto)}</small>` : ''}</span>
-      <button type="button" class="quitar" data-quitar="${esc(c.id)}" aria-label="Borrar la compra en ${esc(c.comercio)}">${icono('cerrar')}</button></li>`).join('')}</ul>
+      <small>${r.ahorroTotal > r.ahorroMes ? `${plata(r.ahorroTotal)} en total. ` : ''}${falta ? `Te falta recibir ${plata(falta)} en reintegros. ` : ''}Es un cálculo aproximado, con el tope de cada promo.</small></p></div>
+    ${verCompra.topes(compras, hoy)}
+    <ul class="compras">${compras.map((c) => verCompra.fila(c, hoy, abierta)).join('')}</ul>
     <p class="nota-ficha">Tus compras se guardan solo en este dispositivo: no se suben a tu cuenta ni las ve nadie más.</p>
     <button type="button" class="enlace peligro" data-borrar-compras>Borrar todo el historial</button>`;
 }
@@ -758,41 +764,80 @@ function guardarCompras(lista, mensaje) {
   compras = validarCompras(lista);
   avisar(guardar(CLAVE_COMPRAS, compras) ? mensaje : 'Tu navegador no deja guardar: se pierde al cerrar');
 }
+/** Al abrir la app: los reintegros que ya deberían haber llegado, de a uno. */
+let reclamando = null;
+function pintarPregunta(enfocar = false) {
+  const html = verCompra.pregunta(compras, hoyAR(), reclamando);
+  $('preguntaReintegro').hidden = !html; $('preguntaReintegro').innerHTML = html;
+  if (enfocar) $('preguntaReintegro').querySelector('h2')?.focus();
+}
+$('preguntaReintegro').addEventListener('click', (ev) => {
+  const que = ev.target.closest('[data-respuesta]')?.dataset.respuesta;
+  if (ev.target.closest('[data-entendido]')) reclamando = null;
+  else if (que) {
+    const { compra: id } = ev.target.closest('[data-compra]').dataset;
+    guardarCompras(responder(compras, id, que, hoyAR()), { si: '¡Plata en la cueva, rata!', todavia: 'Te volvemos a preguntar en una semana', no: 'Anotado. Te decimos cómo reclamar' }[que]);
+    if (que === 'no') reclamando = id;
+  } else return;
+  pintarPregunta(true);
+  if (vista === 'guardadas' && !$('panelCompras').hidden) pintarCompras();
+});
 $('verGuardadas').addEventListener('click', () => verMisCompras(false));
 $('verCompras').addEventListener('click', () => verMisCompras(true));
 $('panelCompras').addEventListener('click', (ev) => {
-  const id = ev.target.closest('[data-quitar]')?.dataset.quitar;
-  if (id) { guardarCompras(compras.filter((c) => c.id !== id), 'Compra borrada'); pintarCompras(); }
-  else if (ev.target.closest('[data-borrar-compras]') && confirm('¿Borrar todas tus compras anotadas? No se puede deshacer.')) { guardarCompras([], 'Historial borrado'); pintarCompras(); }
+  const { quitar, editar: corregir, reclamar, llego } = ev.target.closest('[data-quitar], [data-editar], [data-reclamar], [data-llego]')?.dataset ?? {};
+  if (quitar) { if (!confirm('¿Borrar esta compra? No se puede deshacer.')) return; abierta = null; guardarCompras(compras.filter((c) => c.id !== quitar), 'Compra borrada'); pintarCompras(); pintarPregunta(); }
+  else if (llego) { abierta = null; guardarCompras(responder(compras, llego, 'si', hoyAR()), '¡Plata en la cueva, rata!'); pintarCompras(); }
+  else if (corregir || reclamar) {
+    const id = corregir ?? reclamar; const que = corregir ? 'editar' : 'reclamar';
+    abierta = abierta?.id === id && abierta.que === que ? null : { id, que };
+    pintarCompras();
+    const li = $('panelCompras').querySelector(`.compras [data-editar="${CSS.escape(id)}"].quitar`)?.closest('li');
+    if (abierta && corregir) li?.querySelector('form').monto.focus(); else li?.querySelector(corregir ? '.quitar' : '[data-reclamar]')?.focus();
+  }
+  else if (ev.target.closest('[data-borrar-compras]') && confirm('¿Borrar todas tus compras anotadas? No se puede deshacer.')) { abierta = reclamando = null; guardarCompras([], 'Historial borrado'); pintarCompras(); pintarPregunta(); }
 });
-/** Formulario corto dentro de la ficha: con tocar Guardar alcanza, el monto es opcional. */
-function formularioCompra() {
-  const hoy = fechaLocal();
-  return `<form class="la-use" id="laUse"><h3>¿Cuánto gastaste?</h3>
-    <label>Monto (opcional)<input name="monto" type="text" inputmode="decimal" autocomplete="off" maxlength="16" placeholder="$ 25.000"></label>
-    <label>Fecha<input name="fecha" type="date" value="${hoy}" max="${hoy}" required></label>
-    <p class="error" role="alert" hidden></p>
-    <button type="submit" class="boton-principal">Guardar compra</button></form>`;
-}
-function anotarCompra(form, x) {
-  const falla = (t) => { const e = form.querySelector('.error'); e.textContent = t; e.hidden = false; };
+$('panelCompras').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const d = leerFormulario(ev.target); const { compra: id } = ev.target.dataset;
+  if (!d) return;
+  abierta = null;
+  guardarCompras(editar(compras, id, d), 'Compra corregida');
+  pintarCompras(); pintarPregunta();
+  $('panelCompras').querySelector(`.quitar[data-editar="${CSS.escape(id)}"]`)?.focus();
+});
+/** Lo escrito en el formulario de una compra; null si hay algo mal (y lo dice ahí mismo). */
+function leerFormulario(form) {
+  const falla = (t) => { const e = form.querySelector('.error'); e.textContent = t; e.hidden = false; return null; };
   const texto = form.monto.value.trim(); const monto = texto ? leerMontoGasto(texto) : null;
   if (texto && monto === null) return falla('Escribí solo el monto, por ejemplo 25.000.');
   const fecha = form.fecha.value;
-  if (!fecha || fecha > fechaLocal() || fecha < '2020-01-01') return falla('Revisá la fecha: tiene que ser hoy o un día anterior.');
-  const c = nuevaCompra({ ...x, beneficio: `${beneficio(x)} ${detalleBeneficio(x)}`.trim() }, { fecha, monto });
-  guardarCompras([c, ...compras], c.ahorro ? `¡Bien ahí, rata! Ahorraste ${plata(c.ahorro)}` : 'Compra anotada');
-  $('detalle').close();
+  if (!fecha || fecha > hoyAR() || fecha < '2020-01-01') return falla('Revisá la fecha: tiene que ser hoy o un día anterior.');
+  return { monto, fecha, como: form.como?.value };
+}
+function anotarCompra(form, x) {
+  const d = leerFormulario(form);
+  if (!d) return;
+  const nueva = nuevaCompra({ ...x, beneficio: `${beneficio(x)} ${detalleBeneficio(x)}`.trim() }, d);
+  // Lo que ahorró de verdad depende de lo que ya usó del tope.
+  const todasLasCompras = validarCompras([nueva, ...compras]);
+  const c = todasLasCompras.find((y) => y.id === nueva.id) ?? nueva;
+  const r = topeRestante(c, todasLasCompras, hoyAR());
+  guardarCompras(todasLasCompras, c.ahorro ? `¡Bien ahí, rata! Ahorraste ${plata(c.ahorro)}${r?.cada && r.queda === 0 ? ' y completaste el tope' : ''}` : c.ahorro === 0 ? 'Anotada. Ya habías usado todo el tope' : 'Compra anotada');
+  $('detalle').close(); pintarPregunta();
   if (vista === 'guardadas') pintarCompras(); else if (vista === 'bancos' && !$('portada').hidden) pintarPortada();
 }
 let relojAviso;
 function avisar(t) { $('aviso').textContent = t; $('aviso').classList.add('ver'); clearTimeout(relojAviso); relojAviso = setTimeout(() => $('aviso').classList.remove('ver'), 2200); }
 
 // ---------- Detalle ----------
+/** Las guardadas de antes no traen lo que ahora se calcula al armar la web: se lee de su letra chica. */
+function leerLetra(x) { if (x.condiciones && !x.avisoTope && !x.cobro) Object.assign(x, leerCondiciones(x)); }
 async function abrirDetalle(id) {
   const x = items.get(id);
   if (!x) return;
   const oferta = Boolean(x.canal);
+  if (!oferta) leerLetra(x);
   const link = oferta ? urlSegura(x.url) || urlSegura(x.post) : urlSegura(x.url);
   const dato = (ico, t) => (t ? `<li>${icono(ico)}<span>${esc(t)}</span></li>` : '');
   const vigencia = x.hasta ? `${x.desde ? `Del ${fechaCorta(x.desde)} al` : 'Hasta el'} ${fechaCorta(x.hasta)}` : 'Sin fecha de fin';
@@ -809,7 +854,8 @@ async function abrirDetalle(id) {
        <p class="precio grande">${esc(beneficio(x))} <small>${esc(detalleBeneficio(x))}</small></p>
        <p>${sello(x.entidad, x.entidadNombre)}</p>
        <p class="titulo-promo">${esc(x.titulo)}</p>
-       <ul class="datos">${dato('calendario', textoDias(x))}${dato('billete', textoTope(x) || 'Sin tope informado')}${dato('reloj', vigencia)}${dato('tarjeta', medios && `Pagando con ${medios}`)}${x.cerca ? dato('lugar', `Local más cercano: ${[x.cerca.dir, x.cerca.zona].filter(Boolean).join(', ')} (${textoKm(x.cerca.km)} de tu zona)`) : ''}</ul>
+       <ul class="datos">${dato('calendario', textoDias(x))}${`<li id="fichaTope" ${textoTope(x) || avisoTope(x) ? '' : 'hidden'}>${icono('billete')}<span>${esc(textoTope(x) || avisoTope(x))}</span></li>`}${dato('reloj', vigencia)}${dato('tarjeta', medios && `Pagando con ${medios}`)}${x.cerca ? dato('lugar', `Local más cercano: ${[x.cerca.dir, x.cerca.zona].filter(Boolean).join(', ')} (${textoKm(x.cerca.km)} de tu zona)`) : ''}</ul>
+       <div id="fichaQueda">${verCompra.topeFicha(x, compras, hoyAR())}</div>
        ${bloquePide(x)}
        ${estatico && x.locales ? `<button type="button" class="boton-secundario ver-locales" data-locales>${icono('lugar')}Ver ${x.locales.n === 1 ? 'el local adherido' : `los ${x.locales.n.toLocaleString('es-AR')} locales adheridos`}</button>` : ''}
        <p class="nota-ficha">Antes de pagar, fijate que te aparezca en la app de tu banco: a veces la habilitan solo a algunos clientes.</p>
@@ -824,7 +870,13 @@ async function abrirDetalle(id) {
   // La portada viene sin letra chica: se completa con la lista entera.
   if (!oferta && estatico && !x.condiciones) {
     const letra = await enFondo('letraChica', id).catch(() => null);
-    if (letra && $('detalle').dataset.id === id && $('letraChica')) { x.condiciones = letra; $('letraChica').textContent = letra; }
+    if (letra && $('detalle').dataset.id === id && $('letraChica')) {
+      x.condiciones = letra; $('letraChica').textContent = letra;
+      leerLetra(x);
+      const t = textoTope(x) || avisoTope(x);
+      $('fichaTope').hidden = !t; $('fichaTope').querySelector('span').textContent = t;
+      $('fichaQueda').innerHTML = verCompra.topeFicha(x, compras, hoyAR());
+    }
   }
 }
 
@@ -839,7 +891,7 @@ const chat = crearChat({
     const cuando = x.usarEl && x.usarEl !== fechaLocal() ? (x.usarEl === fechaLocal(1) ? 'Mañana' : `${DIAS_CORTOS[diaSemana(x.usarEl) - 1]} ${fechaCorta(x.usarEl)}`) : textoDias(x);
     return `<li><button type="button" class="ficha-chat" data-ficha="${esc(x.id)}">${tapa(x.comercio, x.rubro, '', x.logo)}
       <span><b>${esc(beneficio(x))} <small>${esc(detalleBeneficio(x))}</small></b><span class="donde">${esc(x.comercio)}</span>
-      ${sello(x.entidad, x.entidadNombre)}<span class="pie">${esc([cuando, textoTope(x)].filter(Boolean).join(' · '))}</span>${avisosTarjeta(x)}</span></button></li>`;
+      ${sello(x.entidad, x.entidadNombre)}<span class="pie">${esc([cuando, textoTope(x) || avisoTope(x)].filter(Boolean).join(' · '))}</span>${avisosTarjeta(x)}</span></button></li>`;
   }).join(''),
 });
 
@@ -857,7 +909,7 @@ $('detalle').addEventListener('click', (ev) => {
   else if (ev.target.closest('[data-locales]')) { $('detalle').close(); chat.preguntar(`¿Qué locales de ${x.comercio} están adheridos con ${x.entidadNombre}?`); }
   else if (ev.target.closest('[data-compartir]')) compartir(x);
   else if (ev.target.closest('[data-la-use]')) {
-    if (!$('laUse')) $('detalleCuerpo').querySelector('.detalle-texto').insertAdjacentHTML('beforeend', formularioCompra());
+    if (!$('laUse')) $('detalleCuerpo').querySelector('.detalle-texto').insertAdjacentHTML('beforeend', verCompra.formulario(x, hoyAR()));
     $('laUse').scrollIntoView({ block: 'center' }); $('laUse').monto.focus();
   }
   else if (ev.target.closest('[data-comercio]')) { $('detalle').close(); $('asistente').close(); $('q').value = x.comercio; $('limpiar').hidden = false; rubroElegido = ''; pintarRubros(); cambiarVista('bancos', true); scrollTo(0, 0); }

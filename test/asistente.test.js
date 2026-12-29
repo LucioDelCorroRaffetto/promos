@@ -166,7 +166,7 @@ test('compara dos o más lugares, y sigue comparando otro día', async () => {
 test('filtros: porcentaje, cuotas y sin tope', async () => {
   assert.deepEqual(ids(await charla(['coto', 'mas de 20%'])), ['bbva:3']);
   assert.deepEqual(ids(await charla(['coto en 6 cuotas'])), ['macro:5']);
-  assert.ok(!ids(await charla(['coto sin tope'])).includes('bbva:3'));
+  assert.match((await charla(['coto sin tope'])).texto, /no encontré|no hay/i, 'que no lo informe no es que no tenga');
   assert.match((await charla(['coto en 18 cuotas'])).texto, /No encontré promos.*18 cuotas/);
 });
 test('plata en vez de barrio: calcula y no la toma por una zona', async () => {
