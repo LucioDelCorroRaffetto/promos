@@ -134,8 +134,11 @@ solo se sabe el día. La lectura general va después de medianoche porque ahí a
 ## Portada, tapas e íconos
 
 - **Portada:** `src/portada-datos.js` elige unas 2700 promos (las mejores de cada rubro y banco para cada día) y `src/portada.js` arma las filas.
+- **Mi semana:** `src/semana.js` elige, para súper, nafta, farmacia y comida, el mejor de los próximos 7 días según los bancos y un monto editable; `public/semana-vista.js` lo dibuja.
+  Ordena por lo que se ahorra en esa compra (con el tope), baja a los comercios poco conocidos y a los que no informan el tope, y nunca pone primero una promo con condición especial.
+  `candidatasSemana()` suma a la portada lo mejor de cada banco (~6 KB comprimidos), así no espera la lista completa. Conoce los feriados nacionales, sin los días puente.
 - **Búsqueda:** la lista completa se baja y se busca en un Web Worker (`src/buscador-web.js`), para no trabar la página.
-  Van en `datos/portada.json` (~110 KB comprimido), así la página muestra ofertas sin esperar la lista completa.
+  Van en `datos/portada.json` (~115 KB comprimido), así la página muestra ofertas sin esperar la lista completa.
 - **Logos:** los publican los bancos y billeteras junto con cada promo (`meta.logo`: MODO y los bancos de su plataforma, Naranja X,
   Personal Pay y Santander). `src/logos.js` baja hasta 900 por prioridad, los guarda en la rama `datos` y los sirve nuestra web, así no se
   mandan datos de quien entra a otros sitios. Son marcas de sus dueños: si alguno pide sacar el suyo, se quita de ahí.
@@ -160,8 +163,9 @@ Para sumar un canal: agregarlo a `CANALES` en `src/ofertas.js`. Los grupos priva
 - **`firestore.rules`:** cada persona accede solo a su perfil, y solo entran códigos de banco y números de día. Si se cambia el archivo hay que publicarlo en la consola de Firebase.
 - **Clave web de Firebase**: no está en el repo (secreto `FIREBASE_CONFIG`; en la PC, `firebase.local.json`), pero viaja al navegador por diseño y está limitada en Google Cloud a los dominios de la app. Para eso la web manda su dominio (`referrer: strict-origin`): con `no-referrer` el login deja de andar. En `localhost` el login no funciona.
 - **Mi zona y mis gustos:** solo en `localStorage` (`promos.miZona`, `promos.misGustos`); no van a la cuenta. Si alguien escribe su dirección se guarda solo el barrio, y del GPS un punto redondeado a ~1 km. El barrio se busca en el dispositivo, y los locales se bajan todos juntos (`datos/cercanos.json`), así ni nosotros ni GitHub sabemos la zona.
+- **Montos de "Mi semana"**: cuánto pensás gastar en cada compra queda solo en `localStorage` (`promos.montos`); no va a la cuenta.
 - **Historial de compras** (`public/historial.js`): vive solo en `localStorage` (`promos.compras`). No se sincroniza con la cuenta y `firestore.rules` tampoco lo dejaría entrar.
-- **Nunca se piden** números de tarjeta, claves ni montos.
+- **Nunca se piden** números de tarjeta, claves ni cuánto cobrás.
 - **CSP:** solo se ejecuta el código del sitio y el SDK de Firebase, que se carga recién al abrir "Cuenta" en el perfil (o si ya habías entrado). No hay analytics.
 - **Links externos:** solo `http(s)`, sin avisarle al destino de dónde venís.
 - **Ofertas de Telegram:** antes de guardar se sacan mails, teléfonos y usuarios que aparezcan en el texto.
