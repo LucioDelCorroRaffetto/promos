@@ -3,6 +3,7 @@
 import { buscar } from './consulta.js';
 import { crearAsistente } from './asistente.js';
 import { promosCerca } from './zonas.js';
+import { comerciosQueCoinciden, paginaComercio } from './comercio.js';
 
 let lista = null;
 const cargar = () => (lista ??= fetch('../datos/promos.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((d) => d.promos).catch((e) => { lista = null; throw e; }));
@@ -19,7 +20,8 @@ const conCercanos = () => (cercanos ??= json('../datos/cercanos.json').catch((e)
 const TAREAS = {
   cerca: async (op) => { const [promos, c] = await Promise.all([cargar(), conCercanos()]); return promosCerca(promos, c, op); },
   preguntar: async ({ texto, ctx, op }) => (await conAsistente()).responder(texto, ctx, { ...op, traerLocales }),
-  buscar: async (op) => buscar(await cargar(), op),
+  buscar: async (op) => { const l = await cargar(); return { ...buscar(l, op), comercios: comerciosQueCoinciden(l, op) }; },
+  comercio: async (op) => paginaComercio(await cargar(), op),
   letraChica: async (id) => (await cargar()).find((p) => p.id === id)?.condiciones ?? null,
   // Deja los textos ya normalizados: la primera búsqueda sale igual de rápido que las demás.
   preparar: async () => { buscar(await cargar(), { q: 'preparar', limite: 1 }); },

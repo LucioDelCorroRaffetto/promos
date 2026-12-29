@@ -12,6 +12,7 @@ import { cargar, ARCHIVO } from './almacen.js';
 import { asignador, cargarIndice, CARPETA } from './logos.js';
 import { buscar, resumen } from './consulta.js';
 import { portada } from './portada.js';
+import { comerciosQueCoinciden, paginaComercio } from './comercio.js';
 import { requisitos } from './requisitos.js';
 import { candidatasPortada } from './portada-datos.js';
 import { ENTIDADES, RUBROS } from './modelo.js';
@@ -64,7 +65,8 @@ const servidor = createServer(async (req, res) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
   try {
     const u = new URL(req.url, `http://${req.headers.host ?? 'localhost'}`);
-    if (u.pathname === '/api/promos') return json(res, buscar((await datos()).promos, opciones(u)));
+    if (u.pathname === '/api/promos') { const { promos } = await datos(); const op = opciones(u); return json(res, { ...buscar(promos, op), comercios: comerciosQueCoinciden(promos, op) }); }
+    if (u.pathname === '/api/comercio') return json(res, paginaComercio((await datos()).promos, { ...opciones(u), comercio: (u.searchParams.get('nombre') ?? '').slice(0, 200) }));
     if (u.pathname === '/api/portada') {
       await datos();
       const op = opciones(u);
