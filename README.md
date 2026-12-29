@@ -120,6 +120,7 @@ comprimidos en la rama `datos` y vuelve a publicar la web. La versión publicada
 
 Banco Patagonia responde a la nube "Este sitio solo está disponible desde Argentina" (GitHub corre en el exterior). Se lee desde una PC
 en Argentina con `npm run desde-pc`: usa el mismo lector, sube lo leído a la rama `desde-pc` y la nube lo toma en su próxima corrida.
+Para que corra sola todos los días a las 12:00: `powershell -ExecutionPolicy Bypass -File scripts\programar-tarea.ps1 -DesdePC` (agregando `-Quitar` se borra).
 La lista sale sola: entra cualquier banco que conteste algo así, y sale si la nube vuelve a poder leerlo. Si pasan 3 días sin
 lectura, llega el aviso por mail.
 

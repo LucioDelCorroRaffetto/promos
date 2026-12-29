@@ -11,6 +11,11 @@ test('diagnóstico: distingue rechazo, caída, red, mudanza y cambio de página'
   assert.equal(clasificar('The operation was aborted due to timeout'), 'red');
   assert.equal(clasificar('Patagonia: no encontré categorías en el menú (¿cambió la página?)'), 'cambio');
 });
+test('diagnóstico: un 404 porque el servicio está apagado es una caída, no una mudanza', () => {
+  const d = (pagina) => diagnosticar('HTTP 404 en https://banco.test/', { status: 404, cabeceras: {}, pagina }).tipo;
+  assert.equal(d('SRVE0255E: A WebGroup/Virtual Host to handle /api has not been defined.'), 'caida');
+  assert.equal(d('Página no encontrada'), 'mudanza');
+});
 test('diagnóstico: el resumen saca código y direcciones IP', () => {
   assert.equal(resumirPagina('<style>a{}</style><h1>Bloqueado</h1><script>x</script> IP 10.20.30.40'), 'Bloqueado IP [ip]');
 });

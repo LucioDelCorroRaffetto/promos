@@ -99,10 +99,10 @@ jobs:
           FUENTES: ${{ inputs.fuentes }}
         run: node src/actualizar.js $FUENTES --log actualizar.log
 
-      - name: Releer los bancos que tardan segundos
+      - name: Releer los bancos que tardan segundos y los que habían fallado
         if: env.LEER != 'true' && env.SOLO_OFERTAS == 'true'
         continue-on-error: true
-        timeout-minutes: 10
+        timeout-minutes: 75   # casi siempre es 1 min; más solo si hay que releer uno lento que falló
         run: node src/actualizar.js --livianas --log actualizar.log
 
       - name: Leer los locales adheridos

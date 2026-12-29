@@ -44,14 +44,15 @@ export function cargarEntregas(carpeta = CARPETA) {
   return out;
 }
 
-const git = (args, op = {}) => execFileSync('git', args, { cwd: RAIZ, maxBuffer: 1 << 28, windowsHide: true, ...op });
+const git = (args, op = {}) => execFileSync('git', args, { cwd: RAIZ, maxBuffer: 1 << 28, windowsHide: true, timeout: 120_000, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' }, ...op });
+
+function log(m) {
+  console.log(m);
+  appendFileSync(join(RAIZ, 'desde-pc.log'), `${new Date().toLocaleString('sv-SE')} ${m}\n`);
+}
 
 async function main() {
   const { FUENTES } = await import('./fuentes/index.js');
-  const log = (m) => {
-    console.log(m);
-    appendFileSync(join(RAIZ, 'desde-pc.log'), `${new Date().toLocaleString('sv-SE')} ${m}\n`);
-  };
   git(['fetch', '-q', '--depth=1', 'origin', '+refs/heads/datos:refs/remotes/origin/datos']);
   const datos = JSON.parse(gunzipSync(git(['show', 'origin/datos:promos.json.gz'])));
   const ids = soloArgentina(datos.fuentes).filter((id) => FUENTES[id]);
@@ -82,5 +83,5 @@ async function main() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main().catch((e) => { console.error(`Error: ${e.message}`); process.exit(1); });
+  main().catch((e) => { log(`Error: ${e.message}`); process.exit(1); });
 }

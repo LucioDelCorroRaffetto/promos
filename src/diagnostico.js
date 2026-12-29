@@ -55,7 +55,10 @@ export function espiar(original) {
 export function diagnosticar(error, respuesta = null) {
   // La respuesta guardada solo sirve si es la misma falla que hizo rendirse al lector.
   const misma = respuesta && String(error).includes(`HTTP ${respuesta.status}`);
-  const tipo = misma && clasificar(error) === 'rechazo' && esPorPais(respuesta.pagina) ? 'pais' : clasificar(error);
+  let tipo = clasificar(error);
+  if (misma && tipo === 'rechazo' && esPorPais(respuesta.pagina)) tipo = 'pais';
+  // Un 404 del servidor de aplicaciones, no de la página: el servicio está apagado (BBVA, en su mantenimiento de madrugada).
+  if (misma && tipo === 'mudanza' && /SRVE0255E|has not been defined|no healthy upstream|default backend/i.test(respuesta.pagina ?? '')) tipo = 'caida';
   const datos = misma ? [Object.entries(respuesta.cabeceras).map(([k, v]) => `${k}=${v}`).join(', '), respuesta.pagina && `"${respuesta.pagina}"`].filter(Boolean).join(' · ') : '';
   return { tipo, texto: TITULOS[tipo] + (datos ? ` (${datos})` : '') };
 }

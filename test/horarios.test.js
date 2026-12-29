@@ -37,8 +37,9 @@ test('livianas: solo las que anduvieron, completas y rápidas', () => {
   assert.deepEqual(fuentesLivianas(undefined), []);
 });
 
-test('pendientes: las que fallaron se vuelven a probar, salvo las que tardan mucho', () => {
-  assert.deepEqual(fuentesPendientes({ coto: { ok: false, segundosOk: 3 }, patagonia: { ok: false }, naranjax: { ok: false, segundosOk: 3000 }, macro: { ok: true }, roto: null }), ['coto', 'patagonia']);
+test('pendientes: las que fallaron se vuelven a probar, las lentas al final', () => {
+  assert.deepEqual(fuentesPendientes({ coto: { ok: false, segundosOk: 3 }, patagonia: { ok: false }, eterno: { ok: false, segundosOk: 3000 }, macro: { ok: true }, roto: null }), ['patagonia', 'coto']);
+  assert.deepEqual(fuentesPendientes({ bbva: { ok: false, segundosOk: 881 }, coto: { ok: false, segundosOk: 3 } }), ['coto', 'bbva']);
   assert.deepEqual(fuentesPendientes(undefined), []);
 });
 

@@ -91,10 +91,11 @@ export const fuentesLivianas = (fuentes) => Object.entries(fuentes ?? {})
 
 /**
  * Los que fallaron en su última lectura: se vuelven a probar en cada corrida del día, no recién al siguiente.
- * Quedan afuera los que tardan más de 5 minutos: no entran en una corrida corta.
+ * Los lentos también (BBVA tarda 15 minutos), hasta media hora; van al final, los más rápidos primero.
  */
 export const fuentesPendientes = (fuentes) => Object.entries(fuentes ?? {})
-  .filter(([, f]) => f?.ok === false && !f.pais && (f.segundosOk ?? 0) <= 300).map(([id]) => id);
+  .filter(([, f]) => f?.ok === false && !f.pais && (f.segundosOk ?? 0) <= 1800)
+  .sort(([, a], [, b]) => (a.segundosOk ?? 0) - (b.segundosOk ?? 0)).map(([id]) => id);
 
 /** Cuenta días con fallas, no intentos: varias fallas el mismo día suman una. */
 export function sumarFalla(anterior, ahora) {
