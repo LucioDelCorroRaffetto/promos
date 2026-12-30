@@ -32,7 +32,7 @@ await mkdir(join(SITIO, 'datos'), { recursive: true });
 
 // Código del buscador para el navegador (modelo.js usa node:crypto, así que va solo el catálogo).
 await cp(join(RAIZ, 'src', 'texto.js'), join(SITIO, 'js', 'texto.js'));
-for (const f of ['consulta.js', 'portada.js', 'asistente.js', 'zonas.js', 'requisitos.js']) await cp(join(RAIZ, 'src', f), join(SITIO, 'js', f));
+for (const f of ['consulta.js', 'portada.js', 'asistente.js', 'zonas.js', 'requisitos.js', 'semana.js']) await cp(join(RAIZ, 'src', f), join(SITIO, 'js', f));
 await cp(join(RAIZ, 'src', 'buscador-web.js'), join(SITIO, 'js', 'buscador.js'));
 // La página de cada comercio usa un módulo de public/, que en el sitio queda un nivel más arriba.
 const comercio = await readFile(join(RAIZ, 'src', 'comercio.js'), 'utf8');
@@ -42,7 +42,7 @@ await writeFile(join(SITIO, 'js', 'comercio.js'), comercio.replace("'../public/n
 const html = await readFile(join(SITIO, 'index.html'), 'utf8');
 await writeFile(join(SITIO, 'index.html'), html.replace('<html lang="es-AR"', '<html lang="es-AR" data-estatico')
   // Todo lo del arranque se pide a la vez, sin esperar a que cada archivo nombre al siguiente.
-  .replace('</head>', `${['portada', 'consulta', 'texto', 'modelo'].map((f) => `  <link rel="modulepreload" href="js/${f}.js">\n`).join('')}${['catalogos', 'portada'].map((f) => `  <link rel="preload" as="fetch" crossorigin href="datos/${f}.json">\n`).join('')}</head>`));
+  .replace('</head>', `${['portada', 'semana', 'requisitos', 'consulta', 'texto', 'modelo'].map((f) => `  <link rel="modulepreload" href="js/${f}.js">\n`).join('')}${['catalogos', 'portada'].map((f) => `  <link rel="preload" as="fetch" crossorigin href="datos/${f}.json">\n`).join('')}</head>`));
 await writeFile(join(SITIO, 'js', 'modelo.js'),
   `// Generado por scripts/construir-web.js\nexport const ENTIDADES = ${JSON.stringify(ENTIDADES)};\nexport const RUBROS = ${JSON.stringify(RUBROS)};\n`);
 
@@ -117,7 +117,7 @@ for (const o of ofertas.ofertas) {
 await writeFile(join(SITIO, 'datos', 'ofertas.json'), JSON.stringify(ofertas));
 // Para que abra sin conexión desde la primera visita: el buscador y la portada también se guardan al instalar.
 const sw = await readFile(join(SITIO, 'sw.js'), 'utf8');
-const conDatos = sw.replace("'manifest.json']", "'manifest.json', 'js/texto.js', 'js/modelo.js', 'js/consulta.js', 'js/portada.js', 'js/buscador.js', 'js/asistente.js', 'js/zonas.js', 'js/requisitos.js', 'js/comercio.js', 'datos/zonas.json', 'datos/catalogos.json', 'datos/portada.json']");
+const conDatos = sw.replace("'manifest.json']", "'manifest.json', 'js/texto.js', 'js/modelo.js', 'js/consulta.js', 'js/portada.js', 'js/buscador.js', 'js/asistente.js', 'js/zonas.js', 'js/requisitos.js', 'js/comercio.js', 'js/semana.js', 'datos/zonas.json', 'datos/catalogos.json', 'datos/portada.json']");
 if (conDatos === sw) throw new Error('sw.js: no se encontró la lista de archivos');
 await writeFile(join(SITIO, 'sw.js'), conDatos);
 // GitHub Pages no debe procesar el sitio con Jekyll.

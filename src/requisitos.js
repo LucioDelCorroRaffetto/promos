@@ -20,6 +20,17 @@ function segmento(t) {
   return `Solo clientes o tarjetas ${n.join(', ').replace(/, ([^,]+)$/, ' y $1')}`;
 }
 
+/** Programas y planes del banco que no están en la lista de segmentos. */
+function programa(t, p) {
+  const comercio = plano(String(p.comercio ?? ''));
+  if (/suscript\w* a sorpresa santander/.test(t)) return 'Solo suscriptos a Sorpresa Santander';
+  if (/macroselecta/.test(p.id ?? '')) return 'Solo clientes Macro Selecta';
+  if (/exclusivo plan ultra/.test(t)) return 'Solo con el Plan Ultra';
+  if (/organizadores superfamilia/.test(comercio)) return 'Solo organizadores de SuperFamilia';
+  if (/^(?:gastronomia|supermercados?|combustibles?|farmacias?) black$/.test(comercio)) return 'Solo clientes o tarjetas Black';
+  return null;
+}
+
 /** @returns {{tipo: string, texto: string}[]} lo que más limita, primero */
 export function requisitos(p) {
   // Personal Pay les pone "Compra Online Exclusivo" a todas, hasta a las de QR: no dice nada.
@@ -36,8 +47,10 @@ export function requisitos(p) {
   const jubilados = Boolean(jub) && !/adicional|extra\b/.test(jub[0]);
   if (sueldo) sumar('sueldo', jubilados ? 'Solo si cobrás el sueldo o la jubilación en el banco' : 'Solo si cobrás el sueldo en el banco');
   else if (jubilados) sumar('jubilados', 'Solo jubilados o pensionados');
+  // Jubilados que solo figura en el nombre ("Todas las farmacias Jubilados").
+  else if (/\bjubilados?\b/.test(plano(String(p.comercio ?? '')))) sumar('jubilados', 'Solo jubilados o pensionados');
 
-  sumar('segmento', segmento(t));
+  sumar('segmento', segmento(t) ?? programa(t, p));
 
   const cod = /(?:c[oó]digo|cup[oó]n)(?: promocional| de descuento)?\s*:?\s*["“”']?([A-Z0-9]{5,20})(?![A-Za-z0-9])/i.exec(crudo)?.[1];
   if (cod && cod === cod.toUpperCase() && /[A-Z]/.test(cod)) sumar('codigo', `Con el código ${cod}`);

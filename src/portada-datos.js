@@ -3,6 +3,7 @@
 import { marcaDe } from '../public/marcas.js';
 import { compacto, diaSemana, hoyAR } from './texto.js';
 import { RESTRICTIVOS } from './requisitos.js';
+import { candidatasSemana } from './semana.js';
 
 /** Puntos de interés: marca conocida, en cuántos bancos aparece, descuento, cuotas y tope. */
 export function puntuar(p, bancosDelComercio = 1) {
@@ -34,5 +35,11 @@ export function candidatasPortada(promos, { hoy = hoyAR(), porGrupo = 6 } = {}) 
       g.add(x.c); elegidas.set(p.id, x);
     }
   }
-  return [...elegidas.values()].map(({ p, pts }) => ({ ...p, pts, ...(marcaDe(p.comercio) ? { marca: marcaDe(p.comercio).texto } : {}) }));
+  // Sin la letra chica no se sabe si no tiene tope o si el banco no lo informa: queda anotado.
+  const sinTope = (p) => !p.tope && /sin (?:l[ií]mite|tope)/i.test(`${p.titulo} ${p.condiciones ?? ''}`);
+  const conDatos = ({ p, pts }) => ({ ...p, pts, ...(marcaDe(p.comercio) ? { marca: marcaDe(p.comercio).texto } : {}), ...(sinTope(p) ? { sinTope: true } : {}) });
+  // "Mi semana" necesita además lo mejor de cada banco para las compras habituales.
+  const semana = candidatasSemana(con.filter(({ p }) => p.descuentoPct).map(conDatos), hoy);
+  for (const x of con) if (semana.has(x.p.id)) elegidas.set(x.p.id, x);
+  return [...elegidas.values()].map(conDatos);
 }

@@ -8,6 +8,7 @@ import { crearComercio } from './comercio.js';
 import { claveComercio } from './nombres.js';
 import { crearVista } from './compras-vista.js';
 import { avisoTope, editar, hoyAR, leerCondiciones, responder, topeRestante } from './topes.js';
+import { crearSemana } from './semana-vista.js';
 import { idEstable, leerMontoGasto, nuevaCompra, recomendar, resumen, validarCompras } from './historial.js';
 
 const $ = (id) => document.getElementById(id);
@@ -115,12 +116,13 @@ function enFondo(tarea, dato) {
 
 async function catalogos() {
   if (!ESTATICO) return fetch('api/catalogos').then((r) => r.json());
-  const [cat, datos, port] = await Promise.all([
+  const [cat, datos, port, sem] = await Promise.all([
     fetch('datos/catalogos.json').then((r) => r.json()),
     fetch('datos/portada.json').then((r) => r.json()),
     import('./js/portada.js'),
+    import('./js/semana.js'),
   ]);
-  estatico = { portada: datos.promos, armar: port.portada };
+  estatico = { portada: datos.promos, armar: port.portada, semana: sem.semana };
   return cat;
 }
 
@@ -376,8 +378,8 @@ function pintarFormDias() {
   $('borrarPerfil').onclick = () => {
     if (!confirm(cuenta.conSesion() ? '¿Borrar tus bancos y tus días, acá y en tu cuenta? También se borran tu zona y tus gustos.' : '¿Borrar tus bancos, tus días, tu zona y tus gustos?')) return;
     misBancos.clear(); misDias.compras = []; misDias.cobro = [];
-    misGustos = []; elegirZona(null);
-    try { localStorage.removeItem(CLAVE); localStorage.removeItem(CLAVE_DIAS); localStorage.removeItem(CLAVE_GUSTOS); } catch { /* nada guardado */ }
+    misGustos = []; miSemana.olvidar(); elegirZona(null);
+    try { localStorage.removeItem(CLAVE); localStorage.removeItem(CLAVE_DIAS); localStorage.removeItem(CLAVE_GUSTOS); localStorage.removeItem('promos.montos'); } catch { /* nada guardado */ }
     $('soloMios').checked = false;
     pintarPerfil();
     cuenta.cambio();
@@ -552,10 +554,11 @@ async function pintarPortada() {
   const filas = r.filas.map((f) => fila(TITULO_FILA[f.rubro] ?? f.rubro, f.items, tarjeta, verTodo(`data-ir-rubro="${f.rubro}"`)));
   $('portada').innerHTML = r.mejores.length || r.mas.length
     ? (r.mejores.length ? fila(misBancos.size ? `Lo mejor para vos ${fecha === fechaLocal() ? 'hoy' : `el ${dia}`}` : `Lo mejor ${fecha === fechaLocal() ? 'de hoy' : `del ${dia}`}`, r.mejores, tarjeta) : '') +
-      bienvenida + (estatico && miZona ? `<div id="filaCerca"><div class="fila"><header><h2>${esc(`Cerca de ${cercaDe()}`)}</h2></header><ul class="carril">${ESQUELETO}</ul></div></div>` : '') + (paraVos.length >= 2 ? fila('Para vos, por lo que comprás', paraVos, tarjeta) : '') + (r.terminan?.length ? fila('Corré, rata: se terminan', r.terminan, tarjeta) : '') + filas.slice(0, 1).join('') + '<div id="filaOfertas"></div>' + filas.slice(1).join('') +
+      bienvenida + '<section class="fila semana" id="semana" aria-label="Mi semana"></section>' + (estatico && miZona ? `<div id="filaCerca"><div class="fila"><header><h2>${esc(`Cerca de ${cercaDe()}`)}</h2></header><ul class="carril">${ESQUELETO}</ul></div></div>` : '') + (paraVos.length >= 2 ? fila('Para vos, por lo que comprás', paraVos, tarjeta) : '') + (r.terminan?.length ? fila('Corré, rata: se terminan', r.terminan, tarjeta) : '') + filas.slice(0, 1).join('') + '<div id="filaOfertas"></div>' + filas.slice(1).join('') +
       '<section class="fila"><header><h2>Seguí hurgando</h2></header><ul class="grilla" id="mas"></ul><button id="verMasPortada" class="boton-secundario ver-mas" type="button" hidden>Ver más promos</button></section>'
     : `<ul class="grilla">${vacio(`No hay promos ${cuando.toLowerCase()}`, 'Probá con otro día.')}</ul>`;
   for (const ul of $('portada').querySelectorAll('.carril')) { animarLista(ul); ul.onscroll = () => ajustarFlecha(ul); ajustarFlecha(ul); }
+  if ($('semana')) miSemana.pintar();
   if ($('mas')) listaLarga($('mas'), $('verMasPortada'), r.mas, tarjeta);
   // Lo cercano necesita la lista completa: llega cuando termina de bajar.
   if ($('filaCerca')) enFondo('cerca', { punto: { lat: miZona.lat, lon: miZona.lon }, fecha, bancos, gustos: misGustos }).then((c) => {
@@ -900,6 +903,19 @@ const chat = crearChat({
       <span><b>${esc(beneficio(x))} <small>${esc(detalleBeneficio(x))}</small></b><span class="donde">${esc(x.comercio)}</span>
       ${sello(x.entidad, x.entidadNombre)}<span class="pie">${esc([cuando, textoTope(x) || avisoTope(x)].filter(Boolean).join(' · '))}</span>${avisosTarjeta(x)}</span></button></li>`;
   }).join(''),
+});
+
+// ---------- Mi semana ----------
+const irAlDia = (f) => { $('fecha').value = f; elegirDia(f === fechaLocal() ? $('diaHoy') : f === fechaLocal(1) ? $('diaManana') : null); scrollTo(0, 0); };
+const miSemana = crearSemana({
+  calcular: (montos) => (estatico ? estatico.semana(estatico.portada, { bancos: [...misBancos], montos, preferidos: misDias.compras })
+    : fetch(`api/semana?${new URLSearchParams({ ...montos, bancos: [...misBancos].join(','), dias: misDias.compras.join(',') })}`).then((x) => x.json())),
+  leer: leerGuardado, guardar, esc, icono, sello, avisos: avisosTarjeta, tope: textoTope, avisar,
+  registrar: (x) => items.set(x.id, x),
+  fecha: () => $('fecha').value,
+  elegirBancos: () => abrirPerfil(),
+  verDia: irAlDia,
+  verCompra: (rubro, f) => { rubroElegido = rubro; pintarRubros(); $('rubros').querySelector('.activo')?.scrollIntoView({ inline: 'center', block: 'nearest' }); irAlDia(f); },
 });
 
 async function compartir(x) {

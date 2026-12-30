@@ -13,6 +13,7 @@ import { asignador, cargarIndice, CARPETA } from './logos.js';
 import { buscar, resumen } from './consulta.js';
 import { portada } from './portada.js';
 import { comerciosQueCoinciden, paginaComercio } from './comercio.js';
+import { COMPRAS, semana } from './semana.js';
 import { requisitos } from './requisitos.js';
 import { leerCondiciones } from '../public/topes.js';
 import { candidatasPortada } from './portada-datos.js';
@@ -72,6 +73,12 @@ const servidor = createServer(async (req, res) => {
       await datos();
       const op = opciones(u);
       return json(res, portada(cache.portada ?? [], { fecha: op.fecha ?? hoyAR(), bancos: op.bancos }));
+    }
+    if (u.pathname === '/api/semana') {
+      await datos();
+      const montos = Object.fromEntries(COMPRAS.map((c) => [c.id, Number(u.searchParams.get(c.id)) || 0]));
+      const preferidos = (u.searchParams.get('dias') ?? '').split(',').map(Number).filter((n) => n >= 1 && n <= 7);
+      return json(res, semana(cache.portada ?? [], { bancos: opciones(u).bancos, montos, preferidos }));
     }
     if (u.pathname === '/api/consulta') {
       const op = opciones(u);
