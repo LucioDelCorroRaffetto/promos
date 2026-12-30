@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { comoLoTengo, tarjetaQuePide, textoPide } from '../src/tarjetas.js';
+import { comoLoTengo, tarjetaQuePide, textoPide, revisar } from '../src/tarjetas.js';
 import { buscar, loTengo } from '../src/consulta.js';
 import { portada } from '../src/portada.js';
 import { requisitos } from '../src/requisitos.js';
@@ -187,4 +187,12 @@ test('chat: "no tengo crédito" vale para toda la charla y no esconde lo que no 
   assert.match(r.texto, /sin tarjeta de crédito/);
   assert.match((await charla(['no tengo credito', 'tengo credito'])).texto, /cuento también las que piden tarjeta de crédito/);
   assert.equal((await charla(['no tengo tarjeta de credito', 'tengo credito', 'coto'], { bancos: ['galicia'] })).promos.length, 3);
+});
+
+test('entiende "Solo clientes Macro Selecta", como lo escribe el cartel de mi semana', () => {
+  const p = { entidad: 'modo', medios: [], requisitos: [{ tipo: 'segmento', texto: 'Solo clientes Macro Selecta' }] };
+  const con = (segmentos) => ({ bancos: { macro: { tipos: ['credito'], segmentos } } });
+  assert.equal(revisar(p, con([]), 'macro').falta, 'Solo Selecta');
+  assert.equal(revisar(p, con(['Selecta']), 'macro').falta, '');
+  assert.equal(revisar(p, { bancos: {} }, 'macro').falta, '');
 });

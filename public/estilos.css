@@ -483,4 +483,4 @@ body { padding-bottom: calc(62px + env(safe-area-inset-bottom)); }
 .mis-tarjetas .chip { min-height: 44px; }
 .mis-tarjetas .cuenta-nota { margin: 0 0 14px; }
 .ficha-pide > p { margin: 8px 0 0; } .ficha-pide .enlace { min-height: 36px; }
-@media (max-width: 360px) { .marca-estado { padding: 3px 7px; font-size: .7rem; } } /* "Pide Mastercard" entra entero */
+@media (max-width: 360px) { .marca-estado { left: 5px; top: 5px; max-width: calc(100% - 47px); padding: 3px 7px; border-radius: 11px; font-size: .66rem; line-height: 1.25; } } /* "Pide crédito" entra en un renglón */

@@ -42,7 +42,7 @@ export function textoPide(t) {
 }
 
 /** Los segmentos que nombra un requisito: "Solo clientes o tarjetas Black y Platinum" -> ['Black', 'Platinum'] */
-const segmentosDe = (r) => r.texto.replace(/^Solo clientes o tarjetas /, '').split(/, | y /);
+const segmentosDe = (r) => r.texto.replace(/^Solo (?:clientes o tarjetas|clientes Macro) /, '').split(/, | y /);
 
 /**
  * ¿Va con lo que cargaste de ese banco?
