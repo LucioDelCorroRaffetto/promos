@@ -28,7 +28,7 @@ const COLORES = {
   icbc: '#c4161c', supervielle: '#d71920', ciudad: '#0d5fa6', credicoop: '#0a7a3e', patagonia: '#00629b', hipotecario: '#b56200',
   comafi: '#00538a', mercadopago: '#0077b6', modo: '#5b2bd6', uala: '#3c5bf0', naranjax: '#d64400', personalpay: '#007a70',
   prex: '#7a29e0', binance: '#8a6500', visa: '#1a1f71', mastercard: '#eb001b', amex: '#2e77bc', cabal: '#005b9a',
-  sidecreer: '#0b7285', brubank: '#6c2bd9', carrefour: '#1e4fa0', coto: '#e30613', clublanacion: '#0a3d62', anses: '#0072bb', todos: '#64748b',
+  sidecreer: '#0b7285', brubank: '#6c2bd9', carrefour: '#1e4fa0', coto: '#e30613', clublanacion: '#0a3d62', clarin365: '#c8102e', clublavoz: '#1d4e89', clublagaceta: '#7a1f2b', clubeldia: '#2f6b3a', anses: '#0072bb', todos: '#64748b',
 };
 const TIPOS = { banco: 'Bancos', billetera: 'Billeteras virtuales', tarjeta: 'Tarjetas', otras: 'Clubes, comercios y programas' };
 const grupoDe = (e) => (['banco', 'billetera', 'tarjeta'].includes(e.tipo) ? e.tipo : 'otras');

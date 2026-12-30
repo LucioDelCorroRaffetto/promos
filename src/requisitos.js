@@ -15,7 +15,7 @@ function segmento(t) {
   if (unica) return `Solo clientes o tarjetas ${SEGMENTOS.find(([k]) => k === unica[1])[1]}`;
   const m = RE_SEGMENTO.exec(t);
   // "Clásica, Gold y Platinum" no es una restricción: entran todas.
-  if (!m || /clasic|internacional|todas las tarjetas/.test(m[0])) return null;
+  if (!m || /clas+ic|internacional|todas las tarjetas/.test(m[0])) return null;
   const n = SEGMENTOS.filter(([k]) => new RegExp(`\\b${k}\\b`).test(m[0])).map(([, v]) => v).slice(0, 3);
   return `Solo clientes o tarjetas ${n.join(', ').replace(/, ([^,]+)$/, ' y $1')}`;
 }
@@ -50,7 +50,8 @@ export function requisitos(p) {
   // Jubilados que solo figura en el nombre ("Todas las farmacias Jubilados").
   else if (/\bjubilados?\b/.test(plano(String(p.comercio ?? '')))) sumar('jubilados', 'Solo jubilados o pensionados');
 
-  sumar('segmento', segmento(t) ?? programa(t, p));
+  const credencial = /\bsolo con credencial ([^.]{3,40})\./i.exec(crudo)?.[1]; // niveles de los clubes
+  sumar('segmento', credencial ? `Solo con credencial ${credencial}` : segmento(t) ?? programa(t, p));
 
   const cod = /(?:c[oó]digo|cup[oó]n)(?: promocional| de descuento)?\s*:?\s*["“”']?([A-Z0-9]{5,20})(?![A-Za-z0-9])/i.exec(crudo)?.[1];
   if (cod && cod === cod.toUpperCase() && /[A-Z]/.test(cod)) sumar('codigo', `Con el código ${cod}`);
