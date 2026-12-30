@@ -82,6 +82,9 @@ for (const [nombres, texto, fondo, letra, clase] of MARCAS) for (const n of nomb
 }
 const compacto = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
+/** Marca cuyo nombre es exactamente ese (ya compacto), sin mirar prefijos: "nikelshoes" no es Nike. */
+export const marcaExacta = (c) => EXACTAS.get(c) ?? PREFIJOS.find(([p]) => c === p)?.[1] ?? null;
+
 /** Marca conocida para un comercio, o null. */
 export function marcaDe(comercio) {
   const c = compacto(comercio);

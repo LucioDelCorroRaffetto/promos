@@ -18,6 +18,8 @@
   <link rel="modulepreload" href="historial.js">
   <link rel="modulepreload" href="ubicacion.js">
   <link rel="modulepreload" href="marcas.js">
+  <link rel="modulepreload" href="nombres.js">
+  <link rel="modulepreload" href="comercio.js">
   <link rel="modulepreload" href="destinos.js">
   <link rel="modulepreload" href="destinos-creditos.js">
 </head>
@@ -61,10 +63,13 @@
     <div id="portada"></div>
     <section id="busqueda" hidden>
       <h2 id="estado" class="estado" aria-live="polite"></h2>
+      <nav id="comercios" class="comercios" aria-label="Comercios que coinciden" hidden></nav>
       <ul id="resultados" class="grilla"></ul>
       <button id="verMas" class="boton-secundario ver-mas" type="button" hidden>Ver más promos</button>
     </section>
   </main>
+
+  <main id="vistaComercio" class="vista-comercio" hidden></main>
 
   <main id="vistaOfertas" hidden>
     <nav class="filtros" id="filtrosOfertas" aria-label="Filtros de ofertas"></nav>

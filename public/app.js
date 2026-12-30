@@ -4,6 +4,8 @@ import { icono, tapaDe, marcaDe, rubroDeOferta } from './marcas.js';
 import { destinoDe } from './destinos.js';
 import { crearChat } from './chat.js';
 import { pedirUbicacion } from './ubicacion.js';
+import { crearComercio } from './comercio.js';
+import { claveComercio } from './nombres.js';
 import { idEstable, leerMontoGasto, nuevaCompra, recomendar, resumen, validarCompras } from './historial.js';
 
 const $ = (id) => document.getElementById(id);
@@ -93,7 +95,9 @@ async function sinTrabajador(tarea, dato) {
   }
   if (tarea === 'letraChica') return promos.find((p) => p.id === dato)?.condiciones ?? null;
   if (tarea === 'cerca') return (await import('./js/zonas.js')).promosCerca(promos, await fetch('datos/cercanos.json').then((r) => r.json()), dato);
-  return (await import('./js/consulta.js')).buscar(promos, dato);
+  const c = await import('./js/comercio.js');
+  if (tarea === 'comercio') return c.paginaComercio(promos, dato);
+  return { ...(await import('./js/consulta.js')).buscar(promos, dato), comercios: c.comerciosQueCoinciden(promos, dato) };
 }
 function enFondo(tarea, dato) {
   if (trabajador === undefined) {
@@ -187,13 +191,14 @@ async function iniciar() {
   cuenta.retomar();
   $('abrirBancos').addEventListener('click', abrir);
   $('portada').addEventListener('click', (ev) => { if (ev.target.closest('#bienvenidaBoton')) abrir(); });
-  $('dialogoBancos').addEventListener('close', () => { pintarMisDias(); if (vista === 'bancos') refrescar(); });
+  $('dialogoBancos').addEventListener('close', () => { pintarMisDias(); refrescar(); });
   $('dialogoBancos').addEventListener('click', (ev) => { if (ev.target === $('dialogoBancos')) $('dialogoBancos').close(); });
 
   const q = new URLSearchParams(location.search).get('q');
   if (q) { $('q').value = q; $('limpiar').hidden = false; }
   // Si mientras cargaba ya tocaste otra sección, te quedás ahí.
-  cambiarVista(['ofertas', 'guardadas'].includes(location.hash.slice(1)) ? location.hash.slice(1) : vista);
+  if (comercioDeLaDireccion()) mostrarComercio();
+  else cambiarVista(['ofertas', 'guardadas'].includes(location.hash.slice(1)) ? location.hash.slice(1) : vista);
 
   // La app instalada queda abierta días: al volver, se pone en la fecha y trae lo nuevo.
   let dia = fechaLocal(); let leido = Date.now();
@@ -481,6 +486,7 @@ function pintarFuentes(cat) {
 // ---------- Qué se muestra: portada (sin búsqueda) o resultados ----------
 const items = new Map(); // id -> promo u oferta ya dibujada (para abrir el detalle)
 function refrescar() {
+  if (vista === 'comercio') return comercio.pintar();
   if (vista !== 'bancos') return;
   const buscando = Boolean(/[\p{L}\p{N}]/u.test($('q').value) || rubroElegido || $('soloHoy').checked || $('soloMios').checked);
   $('portada').hidden = buscando;
@@ -585,13 +591,14 @@ async function buscar() {
     }
   } catch {
     if (n !== pedido) return;
-    $('resultados').removeAttribute('aria-busy'); $('estado').textContent = '';
+    $('resultados').removeAttribute('aria-busy'); $('estado').textContent = ''; pintarComercios([]);
     $('resultados').innerHTML = vacio('No se pudo conectar', 'Probá de nuevo en un rato.', 'aviso'); $('verMas').hidden = true; return;
   }
   if (n !== pedido) return; // llegó una respuesta vieja
   $('resultados').removeAttribute('aria-busy');
   const cuando = textoDia(r.fecha, r.dia);
   const sirven = r.hoyTuyas ?? 0;
+  pintarComercios(q ? r.comercios : []);
   if (!r.total) {
     $('estado').innerHTML = '';
     $('resultados').innerHTML = vacio(`Ni la rata más rata encontró promos${q ? ` para “${q}”` : ''}`, 'Probá con otro nombre, otro rubro o sacá algún filtro.');
@@ -674,7 +681,7 @@ function tarjeta(x) {
     <button type="button" class="abrir" aria-label="${esc(`${beneficio(x)} en ${x.comercio} con ${x.entidadNombre}${x.soloBancos ? `, ${x.soloBancos}` : ''}`)}">
       ${tapa(x.comercio, x.rubro, e ? `<span class="marca-estado ${e[0]}">${e[0] === 'si' ? icono('tilde') : ''}${esc(e[1])}</span>` : '', x.logo)}
       <span class="precio">${esc(beneficio(x))} <small>${esc(detalleBeneficio(x))}</small></span>
-      <span class="donde">${esc(x.comercio)}</span>
+      <span class="donde">${claveComercio(x.comercio) ? `<span data-ir-comercio>${esc(x.comercio)}</span>` : esc(x.comercio)}</span>
       ${sello(x.entidad, x.entidadNombre)}
       <span class="pie">${esc(textoTope(x) || textoDias(x))}</span>
       ${avisosTarjeta(x)}
@@ -860,13 +867,16 @@ $('detalle').addEventListener('click', (ev) => {
     if (!$('laUse')) $('detalleCuerpo').querySelector('.detalle-texto').insertAdjacentHTML('beforeend', formularioCompra());
     $('laUse').scrollIntoView({ block: 'center' }); $('laUse').monto.focus();
   }
-  else if (ev.target.closest('[data-comercio]')) { $('detalle').close(); $('asistente').close(); $('q').value = x.comercio; $('limpiar').hidden = false; rubroElegido = ''; pintarRubros(); cambiarVista('bancos', true); scrollTo(0, 0); }
+  else if (ev.target.closest('[data-comercio]')) { $('detalle').close(); $('asistente').close(); if (claveComercio(x.comercio)) return abrirComercio(x.comercio); $('q').value = x.comercio; $('limpiar').hidden = false; rubroElegido = ''; pintarRubros(); cambiarVista('bancos', true); scrollTo(0, 0); }
 });
 $('detalle').addEventListener('submit', (ev) => { ev.preventDefault(); const x = items.get($('detalle').dataset.id); if (x) anotarCompra(ev.target, x); });
 document.addEventListener('click', (ev) => {
   const ficha = ev.target.closest('[data-ficha]');
   if (ficha) return abrirDetalle(ficha.dataset.ficha);
+  const lugar = ev.target.closest('[data-comercio-clave]');
+  if (lugar) return abrirComercio(lugar.dataset.comercioClave);
   const li = ev.target.closest('.tarjeta[data-id]');
+  if (li && ev.target.closest('[data-ir-comercio]')) return abrirComercio(items.get(li.dataset.id).comercio);
   if (li && ev.target.closest('.guardar')) return alternarGuardada(li.dataset.id);
   if (li && ev.target.closest('.abrir')) return abrirDetalle(li.dataset.id);
   const rubro = ev.target.closest('[data-ir-rubro]')?.dataset.irRubro;
@@ -885,19 +895,78 @@ let vista = 'bancos';
 let fallaronOfertas = false;
 const traerOfertas = () => (pedidoOfertas ??= fetch(ESTATICO ? 'datos/ofertas.json' : 'api/ofertas').then((r) => r.json()).then((d) => { ofertas = (d.ofertas ?? []).filter((o) => !o.vence || o.vence >= fechaLocal()); fallaronOfertas = false; }).catch(() => { pedidoOfertas = null; fallaronOfertas = true; }));
 
-const textos = { bancos: '', ofertas: '', guardadas: '' }; // lo buscado en cada sección, por separado
-function cambiarVista(v, conservar = false) {
+const textos = { bancos: '', ofertas: '', guardadas: '', comercio: '' }; // lo buscado en cada sección, por separado
+function cambiarVista(v, conservar = false, quieta = false) {
   const otra = v !== vista;
+  if (otra && vista === 'comercio' && !quieta) dejarComercio(v);
   if (otra && !conservar) { textos[vista] = $('q').value; $('q').value = textos[v]; $('limpiar').hidden = !textos[v]; }
   vista = v;
-  for (const [nombre, main, tab] of [['bancos', 'vistaBancos', 'tabBancos'], ['ofertas', 'vistaOfertas', 'tabOfertas'], ['guardadas', 'vistaGuardadas', 'tabGuardadas']]) {
+  if (v !== 'comercio') $(`vista${v[0].toUpperCase()}${v.slice(1)}`).dataset.lista = 'si';
+  for (const [nombre, main, tab] of [['bancos', 'vistaBancos', 'tabBancos'], ['ofertas', 'vistaOfertas', 'tabOfertas'], ['guardadas', 'vistaGuardadas', 'tabGuardadas'], ['comercio', 'vistaComercio', null]]) {
     $(main).hidden = v !== nombre;
+    if (!tab) continue;
     $(tab).classList.toggle('activo', v === nombre);
     if (v === nombre) $(tab).setAttribute('aria-current', 'page'); else $(tab).removeAttribute('aria-current');
   }
   $('q').placeholder = v === 'ofertas' ? 'Buscá una oferta' : 'Buscá un comercio';
   if (otra) scrollTo(0, 0);
+  if (quieta) return; // vuelve a lo que ya estaba dibujado
   if (v === 'ofertas') mostrarOfertas(); else if (v === 'guardadas') { pintarGuardadas(); if (!$('panelCompras').hidden) pintarCompras(); } else refrescar();
+}
+
+// ---------- Página de un comercio (#comercio/mcdonalds) ----------
+const comercio = crearComercio({
+  raiz: $('vistaComercio'), esc, icono, tapa, sello, beneficio, detalleBeneficio, textoDias, textoTope, textoVence, textoCorto, mayuscula, fechaCorta, vacio, hoy: fechaLocal,
+  color: (id) => COLORES[id] ?? '#475569',
+  nombreRubro: (id) => rubrosLista.find((r) => r.id === id)?.nombre ?? '',
+  conBancos: () => misBancos.size > 0,
+  registrar: (x) => items.set(x.id, x),
+  traer(nombre) {
+    const op = { comercio: nombre, fecha: fechaLocal(), bancos: [...misBancos] };
+    if (estatico) return enFondo('comercio', op);
+    return fetch(`api/comercio?${new URLSearchParams({ nombre, fecha: op.fecha, bancos: op.bancos.join(',') })}`).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
+  },
+  volver() { if (history.state?.desdeLaApp) history.back(); else cambiarVista('bancos'); },
+  elegirBancos: () => abrirPerfil(),
+});
+function comercioDeLaDireccion() {
+  if (!location.hash.startsWith('#comercio/')) return '';
+  try { return claveComercio(decodeURIComponent(location.hash.slice(10)).slice(0, 200)); } catch { return ''; /* dirección mal escrita */ }
+}
+// Lo que cambia lo dibujado: si sigue igual, al volver no se redibuja y quedás donde estabas.
+const huellaVista = () => JSON.stringify([[...misBancos], fechaLocal(), $('fecha').value, miZona, misGustos]);
+let huellaAlSalir = '';
+function abrirComercio(nombre) {
+  const clave = claveComercio(nombre);
+  if (!clave || (vista === 'comercio' && clave === comercioDeLaDireccion())) return;
+  history.replaceState({ ...history.state, vista, y: scrollY }, '');
+  history.pushState({ desdeLaApp: true }, '', `#comercio/${encodeURIComponent(clave)}`);
+  mostrarComercio();
+}
+function mostrarComercio(y = 0) {
+  if (vista !== 'comercio') { huellaAlSalir = huellaVista(); cambiarVista('comercio', false, true); }
+  comercio.abrir(comercioDeLaDireccion(), y);
+}
+/** Al pasar a otra sección con el menú: la dirección deja de ser la del comercio, y "atrás" vuelve a él. */
+function dejarComercio(v) {
+  history.replaceState({ ...history.state, y: scrollY }, '');
+  history.pushState({ vista: v }, '', location.pathname + location.search);
+}
+addEventListener('popstate', () => {
+  for (const d of ['detalle', 'asistente']) $(d).close();
+  const { vista: v, y = 0 } = history.state ?? {};
+  if (comercioDeLaDireccion()) return mostrarComercio(y);
+  if (vista !== 'comercio') return;
+  const va = ['bancos', 'ofertas', 'guardadas'].includes(v) ? v : ['ofertas', 'guardadas'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'bancos';
+  // Si se entró directo al comercio, lo de atrás todavía no está dibujado.
+  const igual = va === 'bancos' && huellaAlSalir === huellaVista() && $(`vista${va[0].toUpperCase()}${va.slice(1)}`).dataset.lista === 'si';
+  cambiarVista(va, false, true);
+  if (!igual) cambiarVista(va);
+  scrollTo(0, y);
+});
+function pintarComercios(lista = []) {
+  $('comercios').hidden = !lista.length;
+  $('comercios').innerHTML = lista.map((c) => `<button type="button" data-comercio-clave="${esc(c.clave)}">${tapa(c.nombre, c.rubro, '', c.logo)}<span><b>${esc(c.nombre)}</b><small>${c.total === 1 ? 'Su promo' : `Sus ${c.total.toLocaleString('es-AR')} promos juntas`}</small></span>${icono('derecha')}</button>`).join('');
 }
 
 async function mostrarOfertas() {
@@ -946,7 +1015,7 @@ $('filtrosOfertas').onclick = (ev) => {
 $('tabBancos').addEventListener('click', () => cambiarVista('bancos'));
 $('tabOfertas').addEventListener('click', () => cambiarVista('ofertas'));
 $('tabGuardadas').addEventListener('click', () => cambiarVista('guardadas'));
-$('q').addEventListener('input', () => { if (vista === 'ofertas') pintarOfertas(); else if (vista === 'guardadas' && $('q').value) cambiarVista('bancos', true); });
+$('q').addEventListener('input', () => { if (vista === 'ofertas') pintarOfertas(); else if (['guardadas', 'comercio'].includes(vista) && $('q').value) cambiarVista('bancos', true); });
 for (const el of document.querySelectorAll('[data-ico]')) el.innerHTML = icono(el.dataset.ico);
 
 iniciar().catch(() => { $('portada').innerHTML = `<ul class="grilla">${vacio('No se pudieron cargar las promos', 'Revisá tu conexión y volvé a abrir la app.', 'aviso')}</ul>`; });
