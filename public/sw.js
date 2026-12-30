@@ -1,7 +1,8 @@
 // Service worker: la app abre aunque no haya red (muestra la última búsqueda guardada).
+importScripts('sw-avisos.js'); // avisos al celular: recibirlos y abrirlos
 const CACHE = 'promos-v40';
 const LOGOS = 'promos-logos'; // no cambian nunca: sobreviven a las versiones de la app
-const ARCHIVOS = ['./', 'index.html', 'app.js', 'cuenta.js', 'chat.js', 'historial.js', 'ubicacion.js', 'marcas.js', 'nombres.js', 'comercio.js', 'destinos.js', 'destinos-creditos.js', 'estilos.css', 'icono.svg', 'rata.svg', 'manifest.json', 'topes.js', 'compras-vista.js', 'semana-vista.js', 'tarjetas.js'];
+const ARCHIVOS = ['./', 'index.html', 'app.js', 'cuenta.js', 'chat.js', 'historial.js', 'ubicacion.js', 'marcas.js', 'nombres.js', 'comercio.js', 'destinos.js', 'destinos-creditos.js', 'estilos.css', 'icono.svg', 'rata.svg', 'manifest.json', 'topes.js', 'compras-vista.js', 'semana-vista.js', 'tarjetas.js', 'avisos.js'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));

@@ -1,6 +1,6 @@
 // Web Worker: baja la lista completa (~26 MB abierta) y busca sin trabar la página.
 // En el sitio publicado es js/buscador.js (lo copia scripts/construir-web.js).
-import { buscar } from './consulta.js';
+import { buscar, porIds } from './consulta.js';
 import { crearAsistente } from './asistente.js';
 import { promosCerca } from './zonas.js';
 import { comerciosQueCoinciden, paginaComercio } from './comercio.js';
@@ -22,6 +22,7 @@ const TAREAS = {
   preguntar: async ({ texto, ctx, op }) => (await conAsistente()).responder(texto, ctx, { ...op, traerLocales }),
   buscar: async (op) => { const l = await cargar(); return { ...buscar(l, op), comercios: comerciosQueCoinciden(l, op) }; },
   comercio: async (op) => paginaComercio(await cargar(), op),
+  porIds: async (op) => porIds(await cargar(), op),
   letraChica: async (id) => (await cargar()).find((p) => p.id === id)?.condiciones ?? null,
   // Deja los textos ya normalizados: la primera búsqueda sale igual de rápido que las demás.
   preparar: async () => { buscar(await cargar(), { q: 'preparar', limite: 1 }); },

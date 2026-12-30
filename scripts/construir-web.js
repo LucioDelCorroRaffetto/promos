@@ -57,6 +57,15 @@ if (firebase.trim()) {
   await writeFile(join(SITIO, 'cuenta.js'), cuenta.replace('const CONFIG = null;', () => `const CONFIG = ${JSON.stringify({ apiKey, authDomain, projectId, appId })};`));
 } else if (process.env.CI) throw new Error('Falta el secreto FIREBASE_CONFIG: la web saldría sin inicio de sesión');
 
+// Avisos al celular: sin la clave pública (variable VAPID_PUBLICA) esa parte del perfil no aparece.
+const vapid = process.env.VAPID_PUBLICA?.trim();
+if (vapid) {
+  if (!/^B[A-Za-z0-9_-]{86}$/.test(vapid)) throw new Error('VAPID_PUBLICA mal escrita');
+  const avisos = await readFile(join(SITIO, 'avisos.js'), 'utf8');
+  if (!avisos.includes('const CLAVE = null;')) throw new Error('avisos.js: no se encontró dónde va la clave pública');
+  await writeFile(join(SITIO, 'avisos.js'), avisos.replace('const CLAVE = null;', `const CLAVE = '${vapid}';`));
+}
+
 // Promos livianas: sin campos internos; de meta solo lo que usa la búsqueda (bancos de MODO).
 const hoy = hoyAR(); // en hora argentina: de noche, en UTC ya es mañana
 // Logos ya bajados por src/logos.js: cada promo lleva solo el nombre del archivo.

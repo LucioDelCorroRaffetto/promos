@@ -189,6 +189,7 @@ Para sumar un canal: agregarlo a `CANALES` en `src/ofertas.js`. Los grupos priva
 - **Montos de "Mi semana"**: cuánto pensás gastar en cada compra queda solo en `localStorage` (`promos.montos`); no va a la cuenta.
 - **Tus tarjetas** (`public/tarjetas.js`): qué tenés de cada banco (crédito o débito, marca, segmento), dónde cobrás y si sos jubilado. Opcional y solo en `localStorage` (`promos.misTarjetas`); no va a la cuenta y `firestore.rules` tampoco lo dejaría entrar.
 - **Historial de compras** (`public/historial.js`): vive solo en `localStorage` (`promos.compras`). No se sincroniza con la cuenta y `firestore.rules` tampoco lo dejaría entrar.
+- **Avisos al celular** (opcionales, sin activar todavía): qué se guarda, cuándo se borra y los pasos para activarlos están en [AVISOS.md](AVISOS.md).
 - **Nunca se piden** números de tarjeta, claves ni cuánto cobrás.
 - **CSP:** solo se ejecuta el código del sitio y el SDK de Firebase, que se carga recién al abrir "Cuenta" en el perfil (o si ya habías entrado). No hay analytics.
 - **Links externos:** solo `http(s)`, sin avisarle al destino de dónde venís.

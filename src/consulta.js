@@ -124,6 +124,13 @@ export function buscar(promos, { q = '', fecha = hoyAR(), bancos = [], tarjetas 
   };
 }
 
+/** Las promos de un aviso, en su orden y sin las que ya vencieron. */
+export function porIds(promos, { ids, fecha = hoyAR(), bancos = [] }) {
+  const mios = new Set(bancos); const puesto = new Map(ids.slice(0, 10).map((id, i) => [id, i]));
+  return promos.filter((p) => puesto.has(p.id) && !(p.hasta && ultimoDia(p) < fecha)).sort((a, b) => puesto.get(a.id) - puesto.get(b.id))
+    .map((p) => presentar({ p, est: estado(p, fecha), tengo: loTengo(p, mios) }));
+}
+
 /** Respuesta en una frase, pensada para Mandarin u otro asistente. */
 export function resumen(promos, op, r = buscar(promos, { ...op, limite: 50 })) {
   const { resultados, total, dia } = r;
