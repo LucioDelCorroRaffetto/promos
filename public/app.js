@@ -9,6 +9,7 @@ import { claveComercio } from './nombres.js';
 import { crearVista } from './compras-vista.js';
 import { avisoTope, editar, hoyAR, leerCondiciones, responder, topeRestante } from './topes.js';
 import { crearSemana } from './semana-vista.js';
+import { crearTarjetas, hayDetalle, soloDeBancos, validarTarjetas } from './tarjetas.js';
 import { idEstable, leerMontoGasto, nuevaCompra, recomendar, resumen, validarCompras } from './historial.js';
 
 const $ = (id) => document.getElementById(id);
@@ -57,6 +58,15 @@ let misGustos = (Array.isArray(leerGuardado(CLAVE_GUSTOS)) ? leerGuardado(CLAVE_
 const inicial = validarPerfil({ ...leerGuardado(CLAVE_DIAS), bancos: leerGuardado(CLAVE) });
 const misBancos = new Set(inicial.bancos);
 const misDias = { compras: inicial.compras, cobro: inicial.cobro };
+// Qué tarjetas tenés de cada banco: opcional y solo en este dispositivo, nunca en la cuenta.
+const CLAVE_TARJETAS = 'promos.misTarjetas';
+let misTarjetas = soloDeBancos(validarTarjetas(leerGuardado(CLAVE_TARJETAS)), misBancos);
+function guardarTarjetas(t) {
+  misTarjetas = t;
+  if (hayDetalle(t)) { if (!guardar(CLAVE_TARJETAS, t)) avisar('Tu navegador no deja guardar: se pierde al cerrar'); }
+  else try { localStorage.removeItem(CLAVE_TARJETAS); } catch { /* nada guardado */ }
+}
+const formTarjetas = crearTarjetas({ caja: $('misTarjetas'), esc, cambio: guardarTarjetas });
 
 // Cuenta opcional: sincroniza el perfil entre dispositivos.
 const cuenta = crearCuenta({
@@ -67,6 +77,7 @@ const cuenta = crearCuenta({
     for (const b of p.bancos) misBancos.add(b);
     misDias.compras = p.compras; misDias.cobro = p.cobro;
     guardar(CLAVE, p.bancos); guardar(CLAVE_DIAS, misDias);
+    guardarTarjetas(soloDeBancos(misTarjetas, misBancos));
     pintarPerfil();
     if (!$('dialogoBancos').open) refrescar();
   },
@@ -128,7 +139,7 @@ async function catalogos() {
 
 const pesos = (n) => `$${Number(n).toLocaleString('es-AR')}`;
 const fechaCorta = (iso) => (iso ? iso.split('-').reverse().slice(0, 2).join('/') : '');
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
 // Los links vienen de afuera (bancos, Telegram): solo http(s), nunca "javascript:" u otros.
 const urlSegura = (u) => { try { const x = new URL(u); return x.protocol === 'https:' || x.protocol === 'http:' ? esc(x.href) : ''; } catch { return ''; } };
 
@@ -376,8 +387,9 @@ function pintarFormDias() {
     elegirDia(f === fechaLocal() ? $('diaHoy') : f === fechaLocal(1) ? $('diaManana') : null);
   };
   $('borrarPerfil').onclick = () => {
-    if (!confirm(cuenta.conSesion() ? '¿Borrar tus bancos y tus días, acá y en tu cuenta? También se borran tu zona y tus gustos.' : '¿Borrar tus bancos, tus días, tu zona y tus gustos?')) return;
+    if (!confirm(cuenta.conSesion() ? '¿Borrar tus bancos y tus días, acá y en tu cuenta? También se borran tus tarjetas, tu zona y tus gustos.' : '¿Borrar tus bancos, tus tarjetas, tus días, tu zona y tus gustos?')) return;
     misBancos.clear(); misDias.compras = []; misDias.cobro = [];
+    guardarTarjetas({ bancos: {} });
     misGustos = []; miSemana.olvidar(); elegirZona(null);
     try { localStorage.removeItem(CLAVE); localStorage.removeItem(CLAVE_DIAS); localStorage.removeItem(CLAVE_GUSTOS); localStorage.removeItem('promos.montos'); } catch { /* nada guardado */ }
     $('soloMios').checked = false;
@@ -431,12 +443,15 @@ const MAS_USADOS = ['mercadopago', 'galicia', 'santander', 'bbva', 'nacion', 'pr
 function alternarBanco(id, si) {
   si ? misBancos.add(id) : misBancos.delete(id);
   guardar(CLAVE, [...misBancos]);
+  // Banco nuevo: puede ser ese "otro lado" donde cobra. Se vuelve a preguntar en vez de suponer que no.
+  guardarTarjetas(si && misTarjetas.cobra?.length === 0 ? { ...misTarjetas, cobra: undefined } : soloDeBancos(misTarjetas, misBancos));
   cuenta.cambio();
   pintarBotonBancos(); pintarElegidos();
 }
 function pintarElegidos() {
   const mios = entidades.filter((e) => misBancos.has(e.id));
   $('elegidos').innerHTML = mios.map((e) => `<button type="button" data-banco="${e.id}" aria-label="Sacar ${esc(e.nombre)}">${esc(e.nombre)}${icono('cerrar')}</button>`).join('');
+  formTarjetas.pintar(mios, misTarjetas);
   for (const d of $('misBancos').querySelectorAll('details')) { const n = d.querySelectorAll('input:checked').length; d.querySelector('b').textContent = n ? `${n} ${n === 1 ? 'elegido' : 'elegidos'}` : ''; }
   pintarResumen();
 }
@@ -529,14 +544,15 @@ function listaLarga(ul, boton, lista, dibujar) {
 }
 
 let pedido = 0;
+const paraApi = () => (hayDetalle(misTarjetas) ? { tarjetas: JSON.stringify(misTarjetas) } : {}); // solo con npm start, en tu PC
 async function pintarPortada() {
   const n = ++pedido;
   const fecha = $('fecha').value;
   const bancos = [...misBancos];
   let r;
   try {
-    r = estatico ? estatico.armar(estatico.portada, { fecha, bancos })
-      : await fetch(`api/portada?${new URLSearchParams({ fecha, bancos: bancos.join(',') })}`).then((x) => x.json());
+    r = estatico ? estatico.armar(estatico.portada, { fecha, bancos, tarjetas: misTarjetas })
+      : await fetch(`api/portada?${new URLSearchParams({ fecha, bancos: bancos.join(','), ...paraApi() })}`).then((x) => x.json());
   } catch { if (n === pedido) $('portada').innerHTML = vacio('No se pudo conectar', 'Probá de nuevo en un rato.', 'aviso'); return; }
   if (n !== pedido) return;
   const dia = DIAS[diaSemana(fecha) - 1];
@@ -561,7 +577,7 @@ async function pintarPortada() {
   if ($('semana')) miSemana.pintar();
   if ($('mas')) listaLarga($('mas'), $('verMasPortada'), r.mas, tarjeta);
   // Lo cercano necesita la lista completa: llega cuando termina de bajar.
-  if ($('filaCerca')) enFondo('cerca', { punto: { lat: miZona.lat, lon: miZona.lon }, fecha, bancos, gustos: misGustos }).then((c) => {
+  if ($('filaCerca')) enFondo('cerca', { punto: { lat: miZona.lat, lon: miZona.lon }, fecha, bancos, tarjetas: misTarjetas, gustos: misGustos }).then((c) => {
     if (n !== pedido || !$('filaCerca')) return;
     const titulo = `Cerca de ${cercaDe()}`;
     const publican = !bancos.length || bancos.some((b) => ['galicia', 'ciudad'].includes(b));
@@ -583,14 +599,14 @@ const vacio = (titulo, texto, ico = 'buscar') => `<li class="vacio">${ico === 'a
 async function buscar() {
   const n = ++pedido;
   const q = $('q').value.trim().slice(0, 100);
-  const op = { q, fecha: $('fecha').value, bancos: [...misBancos], rubro: rubroElegido || undefined, soloHoy: $('soloHoy').checked, soloMios: $('soloMios').checked, limite: q ? 600 : 3000 };
+  const op = { q, fecha: $('fecha').value, bancos: [...misBancos], tarjetas: misTarjetas, rubro: rubroElegido || undefined, soloHoy: $('soloHoy').checked, soloMios: $('soloMios').checked, limite: q ? 600 : 3000 };
   $('resultados').setAttribute('aria-busy', 'true');
   if (!$('resultados').children.length) $('resultados').innerHTML = ESQUELETO;
   let r;
   try {
     if (estatico) r = await enFondo('buscar', op);
     else {
-      const p = new URLSearchParams({ q, fecha: op.fecha, bancos: op.bancos.join(','), limite: '600' });
+      const p = new URLSearchParams({ q, fecha: op.fecha, bancos: op.bancos.join(','), limite: '600', ...paraApi() });
       if (op.rubro) p.set('rubro', op.rubro);
       if (op.soloHoy) p.set('hoy', '1');
       if (op.soloMios) p.set('mios', '1');
@@ -622,7 +638,7 @@ async function buscar() {
     buenas.sort((a, b) => (pts.get(b.id) ?? 0) - (pts.get(a.id) ?? 0));
   }
   const otras = r.resultados.filter((x) => !sirve(x));
-  if (otras.length) otras[0] = { ...otras[0], separador: buenas.length ? 'Otros días o bancos que no tenés' : `Ninguna te sirve ${cuando.toLowerCase()}. Estas son para otros días o bancos` };
+  if (otras.length) otras[0] = { ...otras[0], separador: buenas.length ? `Otros días${otras.some((x) => x.falta) ? ', tarjetas' : ''} o bancos que no tenés` : `Ninguna te sirve ${cuando.toLowerCase()}. Estas son para otros días${otras.some((x) => x.falta) ? ', tarjetas' : ''} o bancos` };
   listaLarga($('resultados'), $('verMas'), [...buenas, ...otras], (x) => (x.separador ? `<li class="separador">${esc(x.separador)}</li>` : '') + tarjeta(x));
 }
 
@@ -648,7 +664,7 @@ const textoTope = (x) => (x.tope?.monto ? `Tope ${pesos(x.tope.monto)}${x.tope.f
 const pieSinTope = (x) => [textoDias(x), avisoTope(x)].filter(Boolean).join(' · ');
 const sello = (id, nombre) => `<span class="sello" style="--c:${COLORES[id] ?? '#475569'}">${esc(nombre)}</span>`;
 function estadoPromo(x) {
-  if (x.loTengo === false) return ['no', 'No lo tenés'];
+  if (x.loTengo === false) return ['no', x.falta ?? 'No lo tenés'];
   if (!x.estado.hoy) return ['otro', x.estado.cuando.replace(/^otro día: /, 'Solo ')];
   return x.loTengo === true && misBancos.size ? ['si', 'Te sirve'] : null;
 }
@@ -673,13 +689,13 @@ const mayuscula = (t) => (t ? t[0].toUpperCase() + t.slice(1) : '');
 /** Debajo de la tarjeta: qué banco pide (las de MODO), si está por vencer y lo que más limita. El resto va en la ficha. */
 function avisosTarjeta(x) {
   const v = textoVence(x); const r = x.requisitos?.[0];
-  return v || r || x.soloBancos || x.cerca ? `<span class="avisos">${x.cerca ? `<span class="pide cerca">${icono('lugar')}${esc(mayuscula(textoKm(x.cerca.km)))}</span>` : ''}${x.soloBancos ? `<span class="pide">${esc(mayuscula(x.soloBancos))}</span>` : ''}${v ? `<span class="vence">${icono('reloj')}${esc(v)}</span>` : ''}${r ? `<span class="pide">${esc(textoCorto(r))}</span>` : ''}</span>` : '';
+  return v || r || x.soloBancos || x.aclara || x.cerca ? `<span class="avisos">${x.cerca ? `<span class="pide cerca">${icono('lugar')}${esc(mayuscula(textoKm(x.cerca.km)))}</span>` : ''}${x.soloBancos ? `<span class="pide">${esc(mayuscula(x.soloBancos))}</span>` : ''}${x.aclara ? `<span class="pide">${esc(x.aclara)}</span>` : ''}${v ? `<span class="vence">${icono('reloj')}${esc(v)}</span>` : ''}${r ? `<span class="pide">${esc(textoCorto(r))}</span>` : ''}</span>` : '';
 }
 /** En la ficha: todo lo que pide, en una lista. */
 function bloquePide(x) {
   const v = textoVence(x);
   return (v ? `<p class="ficha-vence">${icono('reloj')}${esc(v)}</p>` : '') +
-    (x.requisitos?.length || x.soloBancos ? `<section class="ficha-pide"><h3>Para usarla</h3><ul>${[...(x.soloBancos ? [{ texto: x.soloBancos === 'solo algunos bancos' ? 'Solo con algunos bancos: fijate en la página oficial si está el tuyo' : `${mayuscula(x.soloBancos)}, pagando desde MODO o la app del banco` }] : []), ...(x.requisitos ?? [])].map((r) => `<li>${icono('tilde')}<span>${esc(r.texto)}</span></li>`).join('')}</ul></section>` : '');
+    (x.requisitos?.length || x.soloBancos || x.pideTarjeta ? `<section class="ficha-pide"><h3>Para usarla</h3><ul>${[...(x.soloBancos ? [{ texto: x.soloBancos === 'solo algunos bancos' ? 'Solo con algunos bancos: fijate en la página oficial si está el tuyo' : `${mayuscula(x.soloBancos)}, pagando desde MODO o la app del banco` }] : []), ...(x.pideTarjeta ? [{ texto: x.pideTarjeta }] : []), ...(x.requisitos ?? [])].map((r) => `<li>${icono('tilde')}<span>${esc(r.texto)}</span></li>`).join('')}</ul>${x.falta ? '<p>No coincide con lo que cargaste. <button type="button" class="enlace" data-mis-tarjetas>Revisar mis tarjetas</button></p>' : ''}</section>` : '');
 }
 
 function tarjeta(x) {
@@ -893,7 +909,7 @@ async function abrirDetalle(id) {
 // ---------- Asistente ----------
 let abrirPerfil = () => {};
 const chat = crearChat({
-  preguntar: (texto, ctx, ubicacion) => enFondo('preguntar', { texto, ctx, op: { hoy: fechaLocal(), bancos: [...misBancos], ubicacion: ubicacion ?? (miZona ? { ...miZona, nombre: cercaDe() } : null) } }),
+  preguntar: (texto, ctx, ubicacion) => enFondo('preguntar', { texto, ctx, op: { hoy: fechaLocal(), bancos: [...misBancos], tarjetas: misTarjetas, ubicacion: ubicacion ?? (miZona ? { ...miZona, nombre: cercaDe() } : null) } }),
   esc, icono, urlSegura,
   elegirBancos: () => abrirPerfil(),
   fichas: (lista) => lista.map((x) => {
@@ -931,6 +947,7 @@ $('detalle').addEventListener('click', (ev) => {
   if (ev.target === $('detalle') || ev.target.closest('[data-cerrar]')) $('detalle').close();
   else if (ev.target.closest('[data-locales]')) { $('detalle').close(); chat.preguntar(`¿Qué locales de ${x.comercio} están adheridos con ${x.entidadNombre}?`); }
   else if (ev.target.closest('[data-compartir]')) compartir(x);
+  else if (ev.target.closest('[data-mis-tarjetas]')) { $('detalle').close(); abrirPerfil(); formTarjetas.abrir(); }
   else if (ev.target.closest('[data-la-use]')) {
     if (!$('laUse')) $('detalleCuerpo').querySelector('.detalle-texto').insertAdjacentHTML('beforeend', verCompra.formulario(x, hoyAR()));
     $('laUse').scrollIntoView({ block: 'center' }); $('laUse').monto.focus();

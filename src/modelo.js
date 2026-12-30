@@ -25,20 +25,21 @@ import { normalizar } from './texto.js';
  */
 
 /** Bancos, billeteras y otros. Si tiene lector en src/fuentes/index.js, se actualiza sola. */
+// segmentos: los que sus promos piden por nombre (ver requisitos.js); en "Mi perfil" se puede marcar cuál tenés.
 export const ENTIDADES = [
-  { id: 'galicia', nombre: 'Galicia', tipo: 'banco' },
+  { id: 'galicia', nombre: 'Galicia', tipo: 'banco', segmentos: ['Eminent'] },
   { id: 'bbva', nombre: 'BBVA', tipo: 'banco' },
-  { id: 'santander', nombre: 'Santander', tipo: 'banco' },
+  { id: 'santander', nombre: 'Santander', tipo: 'banco', segmentos: ['Black', 'Platinum', 'Sorpresa'] },
   { id: 'nacion', nombre: 'Banco Nación', tipo: 'banco' },
   { id: 'provincia', nombre: 'Banco Provincia', tipo: 'banco' },
-  { id: 'macro', nombre: 'Macro', tipo: 'banco' },
+  { id: 'macro', nombre: 'Macro', tipo: 'banco', segmentos: ['Selecta', 'Platinum'] },
   { id: 'icbc', nombre: 'ICBC', tipo: 'banco' },
-  { id: 'supervielle', nombre: 'Supervielle', tipo: 'banco' },
+  { id: 'supervielle', nombre: 'Supervielle', tipo: 'banco', segmentos: ['Identité'] },
   { id: 'ciudad', nombre: 'Banco Ciudad', tipo: 'banco' },
   { id: 'credicoop', nombre: 'Credicoop', tipo: 'banco' },
-  { id: 'patagonia', nombre: 'Banco Patagonia', tipo: 'banco' },
+  { id: 'patagonia', nombre: 'Banco Patagonia', tipo: 'banco', segmentos: ['Singular'] },
   { id: 'hipotecario', nombre: 'Banco Hipotecario', tipo: 'banco' },
-  { id: 'comafi', nombre: 'Comafi', tipo: 'banco' },
+  { id: 'comafi', nombre: 'Comafi', tipo: 'banco', segmentos: ['Único', 'Platinum'] },
   { id: 'santafe', nombre: 'Banco Santa Fe', tipo: 'banco' },
   { id: 'entrerios', nombre: 'Banco Entre Ríos', tipo: 'banco' },
   { id: 'sanjuan', nombre: 'Banco San Juan', tipo: 'banco' },
@@ -52,7 +53,7 @@ export const ENTIDADES = [
   { id: 'bica', nombre: 'Banco Bica', tipo: 'banco' },
   { id: 'piano', nombre: 'Banco Piano', tipo: 'banco' },
   { id: 'dino', nombre: 'Banco Dino', tipo: 'banco' },
-  { id: 'brubank', nombre: 'Brubank', tipo: 'banco' },
+  { id: 'brubank', nombre: 'Brubank', tipo: 'banco', segmentos: ['Plan Plus', 'Plan Ultra'] },
   { id: 'mercadopago', nombre: 'Mercado Pago', tipo: 'billetera' },
   { id: 'modo', nombre: 'MODO', tipo: 'billetera' },
   { id: 'uala', nombre: 'Ualá', tipo: 'billetera' },

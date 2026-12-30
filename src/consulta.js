@@ -1,22 +1,13 @@
 // Buscador: "macdonalds" -> promos de McDonald's, marcando si sirven hoy y si tenés el banco.
 import { normalizar, compacto, distancia, hoyAR, diaSemana, textoDias, DIAS_LARGOS, sinCss, ultimoDia } from './texto.js';
 import { ENTIDADES, RUBROS } from './modelo.js';
-
-const BANCOS = new Set(ENTIDADES.filter((e) => e.tipo === 'banco').map((e) => e.id));
+import { comoLoTengo, textoPide } from './tarjetas.js';
 
 /**
- * ¿Tenés esta promo? Por entidad. Las de MODO se pagan desde la app de cada banco: si nombra bancos,
- * hace falta tener uno de esos (null = no se sabe, porque marcaste solo MODO); si no, MODO o cualquier banco.
+ * ¿Tenés esta promo? true, false, o null si no se sabe. Con `tarjetas` (el detalle opcional del perfil) mira
+ * también si pide otra tarjeta. Para saber por qué no, ver comoLoTengo() en tarjetas.js.
  */
-export function loTengo(p, mios) {
-  if (!mios.size) return null;
-  if (p.entidad === 'modo' && p.meta?.bancos?.length) {
-    if (p.meta.bancos.some((b) => mios.has(b))) return true;
-    return mios.has('modo') && ![...mios].some((id) => BANCOS.has(id)) ? null : false;
-  }
-  if (mios.has(p.entidad) || p.entidad === 'todos') return true; // "todos los medios": la tiene cualquiera
-  return p.entidad === 'modo' && [...mios].some((id) => BANCOS.has(id));
-}
+export const loTengo = (p, mios, tarjetas) => comoLoTengo(p, mios, tarjetas).tengo;
 
 const nombreEntidad = (id) => ENTIDADES.find((e) => e.id === id)?.nombre ?? id;
 /** Los bancos que pide una promo de MODO: "solo Banco Ciudad", "solo Macro o Galicia", "solo algunos bancos"; '' si vale con todos. */
@@ -80,9 +71,9 @@ export function estado(promo, fecha) {
 }
 
 /** Promo lista para mostrar, con nombres y estado. */
-export const presentar = ({ p, est, tengo }) => ({ ...p, titulo: sinCss(p.titulo), condiciones: sinCss(p.condiciones), meta: undefined, ultimo: ultimoDia(p), entidadNombre: nombreEntidad(p.entidad), rubroNombre: nombreRubro(p.rubro), estado: est, loTengo: tengo, ...(soloBancos(p) ? { soloBancos: soloBancos(p) } : {}) });
+export const presentar = ({ p, est, tengo, falta, aclara }) => ({ ...p, titulo: sinCss(p.titulo), condiciones: sinCss(p.condiciones), meta: undefined, ultimo: ultimoDia(p), entidadNombre: nombreEntidad(p.entidad), rubroNombre: nombreRubro(p.rubro), estado: est, loTengo: tengo, ...(soloBancos(p) ? { soloBancos: soloBancos(p) } : {}), ...(p.tarjeta ? { pideTarjeta: textoPide(p.tarjeta) } : {}), ...(falta ? { falta } : {}), ...(aclara ? { aclara } : {}) });
 
-function candidatos(promos, { q, fecha, mios, rubro, soloHoy, soloMios }, tipeo) {
+function candidatos(promos, { q, fecha, mios, tarjetas, rubro, soloHoy, soloMios }, tipeo) {
   const res = [];
   for (const p of promos) {
     if (p.hasta && (p.hasta < fecha || ultimoDia(p) < fecha)) continue; // vencida, o sin más días útiles
@@ -90,17 +81,17 @@ function candidatos(promos, { q, fecha, mios, rubro, soloHoy, soloMios }, tipeo)
     const pts = puntaje(p, q, { tipeo });
     if (!pts) continue;
     const est = estado(p, fecha);
-    const tengo = loTengo(p, mios);
+    const mio = comoLoTengo(p, mios, tarjetas);
     if (soloHoy && !est.hoy) continue;
-    if (soloMios && tengo === false) continue;
-    res.push({ p, pts, est, tengo });
+    if (soloMios && mio.tengo === false) continue;
+    res.push({ p, pts, est, ...mio });
   }
   return res;
 }
 
 /**
  * @param {any[]} promos
- * @param {{q?: string, fecha?: string, bancos?: string[], rubro?: string, soloHoy?: boolean, soloMios?: boolean, limite?: number}} op
+ * @param {{q?: string, fecha?: string, bancos?: string[], tarjetas?: object|null, rubro?: string, soloHoy?: boolean, soloMios?: boolean, limite?: number}} op
  */
 /** Los bancos publican la misma promo varias veces: esta clave junta las que se verían iguales. */
 const claves = new WeakMap();
@@ -110,8 +101,8 @@ export function claveVisible(p) {
   return k;
 }
 
-export function buscar(promos, { q = '', fecha = hoyAR(), bancos = [], rubro, soloHoy = false, soloMios = false, limite = 200 } = {}) {
-  const op = { q, fecha, mios: new Set(bancos), rubro, soloHoy, soloMios };
+export function buscar(promos, { q = '', fecha = hoyAR(), bancos = [], tarjetas = null, rubro, soloHoy = false, soloMios = false, limite = 200 } = {}) {
+  const op = { q, fecha, mios: new Set(bancos), tarjetas, rubro, soloHoy, soloMios };
   // Primero sin tolerancia a errores (rápido); si nada coincide con el nombre, probamos con tipeo.
   let res = candidatos(promos, op, false);
   if (q && !res.some((r) => r.pts >= 60) && compacto(q).length >= 5) res = candidatos(promos, op, true);
@@ -149,5 +140,5 @@ export function resumen(promos, op, r = buscar(promos, { ...op, limite: 50 })) {
   }
   const otras = resultados.filter((r) => r.loTengo !== false).slice(0, 2);
   if (otras.length) return `Hoy no tenés promo, pero sí ${otras.map((r) => `${describir(r)} (${r.estado.cuando})`).join('; ')}.`;
-  return `Hay ${total} promos pero de bancos que no tenés, por ejemplo ${describir(resultados[0])}.`;
+  return `Hay ${total} promos pero de bancos ${resultados.some((r) => r.falta) ? 'o tarjetas ' : ''}que no tenés, por ejemplo ${describir(resultados[0])}.`;
 }

@@ -10,6 +10,7 @@ import { FUENTES } from '../src/fuentes/index.js';
 import { candidatasPortada } from '../src/portada-datos.js';
 import { ofertasValidas, prepararOfertas } from '../src/ofertas.js';
 import { requisitos } from '../src/requisitos.js';
+import { tarjetaQuePide } from '../src/tarjetas.js';
 import { marcaDe } from '../public/marcas.js';
 import { idEstable } from '../public/historial.js';
 import { leerCondiciones } from '../public/topes.js';
@@ -32,7 +33,7 @@ await mkdir(join(SITIO, 'datos'), { recursive: true });
 
 // Código del buscador para el navegador (modelo.js usa node:crypto, así que va solo el catálogo).
 await cp(join(RAIZ, 'src', 'texto.js'), join(SITIO, 'js', 'texto.js'));
-for (const f of ['consulta.js', 'portada.js', 'asistente.js', 'zonas.js', 'requisitos.js', 'semana.js']) await cp(join(RAIZ, 'src', f), join(SITIO, 'js', f));
+for (const f of ['consulta.js', 'portada.js', 'asistente.js', 'zonas.js', 'requisitos.js', 'semana.js', 'tarjetas.js']) await cp(join(RAIZ, 'src', f), join(SITIO, 'js', f));
 await cp(join(RAIZ, 'src', 'buscador-web.js'), join(SITIO, 'js', 'buscador.js'));
 // La página de cada comercio usa un módulo de public/, que en el sitio queda un nivel más arriba.
 const comercio = await readFile(join(RAIZ, 'src', 'comercio.js'), 'utf8');
@@ -42,7 +43,7 @@ await writeFile(join(SITIO, 'js', 'comercio.js'), comercio.replace("'../public/n
 const html = await readFile(join(SITIO, 'index.html'), 'utf8');
 await writeFile(join(SITIO, 'index.html'), html.replace('<html lang="es-AR"', '<html lang="es-AR" data-estatico')
   // Todo lo del arranque se pide a la vez, sin esperar a que cada archivo nombre al siguiente.
-  .replace('</head>', `${['portada', 'semana', 'requisitos', 'consulta', 'texto', 'modelo'].map((f) => `  <link rel="modulepreload" href="js/${f}.js">\n`).join('')}${['catalogos', 'portada'].map((f) => `  <link rel="preload" as="fetch" crossorigin href="datos/${f}.json">\n`).join('')}</head>`));
+  .replace('</head>', `${['portada', 'semana', 'requisitos', 'consulta', 'tarjetas', 'texto', 'modelo'].map((f) => `  <link rel="modulepreload" href="js/${f}.js">\n`).join('')}${['catalogos', 'portada'].map((f) => `  <link rel="preload" as="fetch" crossorigin href="datos/${f}.json">\n`).join('')}</head>`));
 await writeFile(join(SITIO, 'js', 'modelo.js'),
   `// Generado por scripts/construir-web.js\nexport const ENTIDADES = ${JSON.stringify(ENTIDADES)};\nexport const RUBROS = ${JSON.stringify(RUBROS)};\n`);
 
@@ -72,7 +73,7 @@ function localesDe(p) {
 }
 const promos = datos.promos
   .filter((p) => !p.hasta || ultimoDia(p) >= hoy)
-  .map((p) => { const logo = logoDe(p); const pide = requisitos(p); const loc = localesDe(p); return { ...p, ...leerCondiciones(p), ...(loc ? { locales: loc } : {}), condiciones: sinCss(p.condiciones), ...(pide.length ? { requisitos: pide } : {}), ...(logo ? { logo } : {}) }; })
+  .map((p) => { const logo = logoDe(p); const pide = requisitos(p); const loc = localesDe(p); const tarjeta = tarjetaQuePide(p); return { ...p, ...(tarjeta ? { tarjeta } : {}), ...leerCondiciones(p), ...(loc ? { locales: loc } : {}), condiciones: sinCss(p.condiciones), ...(pide.length ? { requisitos: pide } : {}), ...(logo ? { logo } : {}) }; })
   .map(({ meta, huella, creadaEl, verificadaEl, fuente, condiciones, ...p }) => ({
     ...p,
     titulo: sinCss(p.titulo),
@@ -117,7 +118,7 @@ for (const o of ofertas.ofertas) {
 await writeFile(join(SITIO, 'datos', 'ofertas.json'), JSON.stringify(ofertas));
 // Para que abra sin conexión desde la primera visita: el buscador y la portada también se guardan al instalar.
 const sw = await readFile(join(SITIO, 'sw.js'), 'utf8');
-const conDatos = sw.replace("'manifest.json']", "'manifest.json', 'js/texto.js', 'js/modelo.js', 'js/consulta.js', 'js/portada.js', 'js/buscador.js', 'js/asistente.js', 'js/zonas.js', 'js/requisitos.js', 'js/comercio.js', 'js/semana.js', 'datos/zonas.json', 'datos/catalogos.json', 'datos/portada.json']");
+const conDatos = sw.replace("'manifest.json']", "'manifest.json', 'js/texto.js', 'js/modelo.js', 'js/consulta.js', 'js/portada.js', 'js/buscador.js', 'js/asistente.js', 'js/zonas.js', 'js/requisitos.js', 'js/comercio.js', 'js/semana.js', 'js/tarjetas.js', 'datos/zonas.json', 'datos/catalogos.json', 'datos/portada.json']");
 if (conDatos === sw) throw new Error('sw.js: no se encontró la lista de archivos');
 await writeFile(join(SITIO, 'sw.js'), conDatos);
 // GitHub Pages no debe procesar el sitio con Jekyll.

@@ -1,7 +1,8 @@
 // Zonas y cercanía: limpia las direcciones que publican los bancos, arma la lista de barrios y
 // localidades, y elige promos con un local adherido cerca. Corre al construir la web y en el
 // navegador: ni la dirección ni la ubicación de la persona salen de su dispositivo.
-import { claveVisible, estado, loTengo, presentar } from './consulta.js';
+import { claveVisible, estado, presentar } from './consulta.js';
+import { comoLoTengo } from './tarjetas.js';
 import { RESTRICTIVOS } from './requisitos.js';
 import { compacto, normalizar } from './texto.js';
 
@@ -113,7 +114,7 @@ export const textoKm = (n) => (n < 1 ? 'a menos de 1 km' : `a unos ${Math.round(
  * Promos de ese día con un local adherido cerca, de mejor a peor y una por comercio.
  * Si en 3 km hay pocas, mira más lejos (hasta 25).
  */
-export function promosCerca(promos, cercanos, { punto, fecha, bancos = [], gustos = [], tope = 12 }) {
+export function promosCerca(promos, cercanos, { punto, fecha, bancos = [], tarjetas = null, gustos = [], tope = 12 }) {
   if (!enArgentina(punto)) return { radio: 0, promos: [] };
   const mejor = new Map(); // clave -> local más cercano
   for (const [i, lat, lon, dir, zona] of cercanos.locales) {
@@ -126,10 +127,10 @@ export function promosCerca(promos, cercanos, { punto, fecha, bancos = [], gusto
   for (const p of promos) {
     const l = p.locales && mejor.get(p.locales.a);
     if (!l || (!p.descuentoPct && !p.cuotas)) continue;
-    const est = estado(p, fecha); const tengo = loTengo(p, mios);
-    if (!est.hoy || tengo === false) continue;
-    const limita = p.requisitos?.some((r) => RESTRICTIVOS.has(r.tipo)) ? 20 : 0;
-    con.push({ p, est, tengo, l, pts: Math.min(p.descuentoPct ?? 0, 60) + Math.min(p.cuotas ?? 0, 18) * 0.8 + (prefiere.has(p.rubro) ? 40 : 0) - limita });
+    const est = estado(p, fecha); const mio = comoLoTengo(p, mios, tarjetas);
+    if (!est.hoy || mio.tengo === false) continue;
+    const limita = !mio.exclusiva && p.requisitos?.some((r) => RESTRICTIVOS.has(r.tipo)) ? 20 : 0;
+    con.push({ p, est, ...mio, l, pts: Math.min(p.descuentoPct ?? 0, 60) + Math.min(p.cuotas ?? 0, 18) * 0.8 + (prefiere.has(p.rubro) ? 40 : 0) - limita });
   }
   for (const radio of [3, 10, 25]) {
     const lista = []; const comercios = new Set(); const rubros = new Map(); const porBanco = new Map(); const vistas = new Set();
