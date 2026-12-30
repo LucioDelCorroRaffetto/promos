@@ -3,12 +3,12 @@
 import { sinCss } from './texto.js';
 
 const plano = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const SEGMENTOS = [['eminent', 'Eminent'], ['identite', 'Identité'], ['selecta', 'Selecta'], ['select', 'Select'], ['duo', 'Duo'], ['singular', 'Singular'], ['unico', 'Único'], ['black', 'Black'], ['signature', 'Signature'], ['infinite', 'Infinite'], ['platinum', 'Platinum'], ['gold', 'Gold']];
+const SEGMENTOS = [['eminent', 'Eminent'], ['identite', 'Identité'], ['selecta', 'Selecta'], ['select', 'Select'], ['duo', 'Duo'], ['singular', 'Singular'], ['unico', 'Único'], ['black', 'Black'], ['signature', 'Signature'], ['infinite', 'Infinite'], ['platinum', 'Platinum'], ['gold', 'Gold'], ['sorpresa santander', 'Sorpresa'], ['plan plus', 'Plan Plus'], ['plan ultra', 'Plan Ultra']];
 const NOMBRES = SEGMENTOS.map(([k]) => k).join('|');
-const RE_SEGMENTO = new RegExp(`(?:exclusiv\\w*|solo (?:para|con)|valida con tus tarjetas)[^.!]{0,70}\\b(?:${NOMBRES})\\b[^.!]{0,60}`);
+const RE_SEGMENTO = new RegExp(`(?:exclusiv\\w*|solo (?:para|con)|valida con tus tarjetas|\\bsgto\\b)[^.!]{0,70}\\b(?:${NOMBRES})\\b[^.!]{0,60}`);
 
-// "Pagando …, eligiendo tus Tarjetas Éminent.": si es la única que nombra, es solo para esas.
-const RE_ELIGIENDO = new RegExp(`eligiendo tus? tarjetas? (${NOMBRES})\\s*(?:\\.|$)`);
+// "Pagando …, eligiendo tus Tarjetas Éminent." (o "Éminent Visa Signature."): si es la única que nombra, es solo para esas.
+const RE_ELIGIENDO = new RegExp(`eligiendo tus? tarjetas? (${NOMBRES})(?: (?:visa|mastercard|american express|black|signature|platinum))*\\s*(?:\\.|$)`);
 
 function segmento(t) {
   const unica = RE_ELIGIENDO.exec(t);

@@ -13,6 +13,8 @@ import { asignador, cargarIndice, CARPETA } from './logos.js';
 import { buscar, resumen } from './consulta.js';
 import { portada } from './portada.js';
 import { requisitos } from './requisitos.js';
+import { tarjetaQuePide } from './tarjetas.js';
+import { validarTarjetas } from '../public/tarjetas.js';
 import { candidatasPortada } from './portada-datos.js';
 import { ENTIDADES, RUBROS } from './modelo.js';
 import { hoyAR } from './texto.js';
@@ -28,18 +30,21 @@ let cache = { mtime: 0, datos: { promos: [], fuentes: {} } };
 async function datos() {
   try {
     const { mtimeMs } = await stat(ARCHIVO);
-    if (mtimeMs !== cache.mtime) { const d = await cargar(); const logoDe = asignador(d.promos, await cargarIndice()); for (const p of d.promos) { p.logo = logoDe(p); const pide = requisitos(p); if (pide.length) p.requisitos = pide; } cache = { mtime: mtimeMs, datos: d, portada: candidatasPortada(d.promos) }; }
+    if (mtimeMs !== cache.mtime) { const d = await cargar(); const logoDe = asignador(d.promos, await cargarIndice()); for (const p of d.promos) { p.logo = logoDe(p); const pide = requisitos(p); if (pide.length) p.requisitos = pide; p.tarjeta = tarjetaQuePide(p); } cache = { mtime: mtimeMs, datos: d, portada: candidatasPortada(d.promos) }; }
   } catch { /* todavía no hay datos */ }
   return cache.datos;
 }
 
 function opciones(u) {
   const p = u.searchParams;
+  let tarjetas = null;
+  try { tarjetas = validarTarjetas(JSON.parse(p.get('tarjetas'))); } catch { /* vino mal: como si no hubiera detalle */ }
   const fecha = /^\d{4}-\d{2}-\d{2}$/.test(p.get('fecha') ?? '') && !Number.isNaN(Date.parse(p.get('fecha'))) ? p.get('fecha') : undefined;
   return {
     q: (p.get('q') ?? '').slice(0, 100),
     fecha,
     bancos: (p.get('bancos') ?? '').split(',').map((s) => s.trim()).filter(Boolean),
+    tarjetas,
     rubro: p.get('rubro') || undefined,
     soloHoy: p.get('hoy') === '1',
     soloMios: p.get('mios') === '1',
@@ -68,7 +73,7 @@ const servidor = createServer(async (req, res) => {
     if (u.pathname === '/api/portada') {
       await datos();
       const op = opciones(u);
-      return json(res, portada(cache.portada ?? [], { fecha: op.fecha ?? hoyAR(), bancos: op.bancos }));
+      return json(res, portada(cache.portada ?? [], { fecha: op.fecha ?? hoyAR(), bancos: op.bancos, tarjetas: op.tarjetas }));
     }
     if (u.pathname === '/api/consulta') {
       const op = opciones(u);

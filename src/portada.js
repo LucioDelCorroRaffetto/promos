@@ -1,6 +1,7 @@
 // Arma la portada: filas por rubro y una lista larga para seguir mirando, sin repetir comercios.
 // Corre igual en el servidor y en el navegador.
-import { estado, loTengo, presentar } from './consulta.js';
+import { estado, presentar } from './consulta.js';
+import { comoLoTengo } from './tarjetas.js';
 import { ultimoDia } from './texto.js';
 
 const ORDEN = ['supermercados', 'gastronomia', 'indumentaria', 'combustible', 'farmacia', 'hogar', 'viajes', 'transporte', 'entretenimiento', 'belleza', 'mascotas', 'educacion', 'shopping'];
@@ -24,14 +25,15 @@ function variar(lista, tope, { porRubro = Infinity } = {}) {
 }
 
 /** @param {any[]} promos promos con `pts` (ver portada-datos.js) */
-export function portada(promos, { fecha, bancos = [], porFila = 12, largo = 400 } = {}) {
+export function portada(promos, { fecha, bancos = [], tarjetas = null, porFila = 12, largo = 400 } = {}) {
   const mios = new Set(bancos);
   const sirven = []; const ajenas = [];
   for (const p of promos) {
     const est = estado(p, fecha);
     if (!est.hoy) continue;
-    const tengo = loTengo(p, mios);
-    (tengo === false ? ajenas : sirven).push({ p, est, tengo, pts: p.pts ?? 0 });
+    const mio = comoLoTengo(p, mios, tarjetas);
+    // Las exclusivas arrancan 15 puntos más abajo (portada-datos.js): si son para vos, los recuperan.
+    (mio.tengo === false ? ajenas : sirven).push({ p, est, ...mio, pts: (p.pts ?? 0) + (mio.exclusiva ? 15 : 0) });
   }
   const usadas = new Set();
   const tomar = (lista) => lista.map((x) => { usadas.add(x.p.id); return presentar(x); });

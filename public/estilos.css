@@ -465,3 +465,22 @@ body { padding-bottom: calc(62px + env(safe-area-inset-bottom)); }
 .pide.cerca { display: inline-flex; align-items: center; gap: 4px; } .pide.cerca .ico { width: 14px; height: 14px; }
 .sin-cerca { margin: 0; padding: 14px 16px; border-radius: var(--radio); background: var(--superficie-2); color: var(--suave); }
 @media (max-width: 400px) { .solapas-cuatro { margin-inline: 12px; } .solapas-cuatro button { padding: 0 2px; font-size: .86rem; } }
+
+/* ---------- Tus tarjetas (opcional), dentro de Mi perfil ---------- */
+.mis-tarjetas { margin-bottom: 12px; padding: 0 14px; border: 1.5px solid var(--borde); border-radius: 14px; }
+.mis-tarjetas summary { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; cursor: pointer; list-style: none; }
+.mis-tarjetas summary::-webkit-details-marker { display: none; }
+.mis-tarjetas summary > span:nth-child(2) { flex: 1; min-width: 0; line-height: 1.3; }
+.mis-tarjetas summary b, .mis-tarjetas summary small { display: block; overflow-wrap: anywhere; }
+.mis-tarjetas small, .mis-tarjetas .grupo p { color: var(--suave); font-size: .86rem; }
+.mis-tarjetas summary svg { display: block; width: 22px; height: 22px; transition: transform .2s; }
+.mis-tarjetas[open] summary > span:last-child svg { transform: rotate(90deg); }
+.mis-tarjetas .grupo { margin: 0; padding: 14px 0; border-top: 1px solid var(--borde); }
+.mis-tarjetas .grupo legend { float: left; width: 100%; } .mis-tarjetas .grupo legend + * { clear: both; } /* si no, el título pisa la línea */
+.mis-tarjetas .grupo p { margin: 12px 0 6px; }
+.mis-tarjetas .gustos + .gustos { margin-top: 8px; }
+.mis-tarjetas .gustos[hidden] { display: none; }
+.mis-tarjetas .chip { min-height: 44px; }
+.mis-tarjetas .cuenta-nota { margin: 0 0 14px; }
+.ficha-pide > p { margin: 8px 0 0; } .ficha-pide .enlace { min-height: 36px; }
+@media (max-width: 360px) { .marca-estado { padding: 3px 7px; font-size: .7rem; } } /* "Pide Mastercard" entra entero */

@@ -160,6 +160,7 @@ Para sumar un canal: agregarlo a `CANALES` en `src/ofertas.js`. Los grupos priva
 - **`firestore.rules`:** cada persona accede solo a su perfil, y solo entran códigos de banco y números de día. Si se cambia el archivo hay que publicarlo en la consola de Firebase.
 - **Clave web de Firebase**: no está en el repo (secreto `FIREBASE_CONFIG`; en la PC, `firebase.local.json`), pero viaja al navegador por diseño y está limitada en Google Cloud a los dominios de la app. Para eso la web manda su dominio (`referrer: strict-origin`): con `no-referrer` el login deja de andar. En `localhost` el login no funciona.
 - **Mi zona y mis gustos:** solo en `localStorage` (`promos.miZona`, `promos.misGustos`); no van a la cuenta. Si alguien escribe su dirección se guarda solo el barrio, y del GPS un punto redondeado a ~1 km. El barrio se busca en el dispositivo, y los locales se bajan todos juntos (`datos/cercanos.json`), así ni nosotros ni GitHub sabemos la zona.
+- **Tus tarjetas** (`public/tarjetas.js`): qué tenés de cada banco (crédito o débito, marca, segmento), dónde cobrás y si sos jubilado. Opcional y solo en `localStorage` (`promos.misTarjetas`); no va a la cuenta y `firestore.rules` tampoco lo dejaría entrar.
 - **Historial de compras** (`public/historial.js`): vive solo en `localStorage` (`promos.compras`). No se sincroniza con la cuenta y `firestore.rules` tampoco lo dejaría entrar.
 - **Nunca se piden** números de tarjeta, claves ni montos.
 - **CSP:** solo se ejecuta el código del sitio y el SDK de Firebase, que se carga recién al abrir "Cuenta" en el perfil (o si ya habías entrado). No hay analytics.
@@ -190,6 +191,13 @@ Los locales adheridos los publican Galicia (por marca) y Banco Ciudad (por promo
 Para probarlo con charlas enteras y los datos publicados: `node scripts/charlar.mjs < charlas.json`, con
 `[{ "bancos": ["galicia"], "mensajes": ["quiero un mac", "¿y mañana?"] }]`. Devuelve cada respuesta en JSON.
 
+## Qué tarjeta pide cada promo
+
+`tarjetaQuePide()` (`src/tarjetas.js`) lo saca de `medios` al armar la web y `comoLoTengo()` lo compara con "Tus tarjetas". Ante la duda no se
+esconde nada: solo es "no" si el banco lo dice y la persona cargó lo contrario. Medido en diciembre de 2026: crédito/débito es confiable en casi todos
+los bancos; la **marca** no lo es en Santander, Supervielle, Patagonia, Brubank y Provincia (sale de buscarla en los legales), así que ahí vale solo si
+el texto de la promo la confirma. Los segmentos que se pueden elegir están en `ENTIDADES` (`src/modelo.js`).
+
 ## API (para Mandarin u otros)
 
 ```
@@ -210,6 +218,7 @@ src/
   sincronizar.js                agrega / corrige / borra
   actualizar.js                 corre las fuentes y guarda data/promos.json
   consulta.js                   buscador (tolera "macdonalds"), hoy/otro día, lo tengo
+  tarjetas.js                   qué tarjeta pide cada promo y si va con las tuyas
   asistente.js                  contesta el chat (corre en el navegador)
   locales.js                    locales adheridos que publican los bancos
   server.js                     web + API
