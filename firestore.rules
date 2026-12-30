@@ -1,5 +1,5 @@
 rules_version = '2';
-// Cada persona lee, guarda y borra SOLO su propio perfil. Todo lo demas esta cerrado.
+// Cada persona lee, guarda y borra SOLO su propio perfil y sus avisos. Todo lo demas esta cerrado.
 // Solo entran codigos de banco y numeros de dia: nada de texto libre, tarjetas, montos ni mails.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -21,6 +21,44 @@ service cloud.firestore {
       }
       allow get, delete: if esSuyo();
       allow create, update: if esSuyo() && valido();
+    }
+
+    // Avisos al celular: hasta 5 dispositivos y lo que cada persona eligio. Existe solo mientras los tiene prendidos.
+    match /avisos/{uid} {
+      function esSuyo() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+      // La direccion tiene que ser de un servicio de avisos conocido (igual que en src/avisos/push.js).
+      function dispositivo(d) {
+        return d is map && d.keys().hasOnly(['endpoint', 'p256dh', 'auth']) && d.keys().hasAll(['endpoint', 'p256dh', 'auth'])
+          && d.endpoint is string && d.endpoint.size() <= 1000
+          && d.endpoint.matches('https://(fcm[.]googleapis[.]com|updates[.]push[.]services[.]mozilla[.]com|[a-z0-9-]+[.]push[.]apple[.]com|[a-z0-9.-]+[.]notify[.]windows[.]com)/[A-Za-z0-9_./:%=?&~+-]+')
+          && d.p256dh is string && d.p256dh.matches('[A-Za-z0-9_-]{87}')
+          && d.auth is string && d.auth.matches('[A-Za-z0-9_-]{22}');
+      }
+      function lugar(l, i) {
+        return l.size() <= i || dispositivo(l[i]);
+      }
+      // Comercios: palabras en minuscula, sin numeros largos (nada de telefonos ni tarjetas).
+      function valido() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['dispositivos', 'resumen', 'favoritos', 'comercios', 'rubros', 'enviado'])
+          && d.keys().hasAll(['dispositivos', 'resumen', 'favoritos', 'comercios', 'rubros'])
+          && d.resumen is bool && d.favoritos is bool
+          && d.dispositivos is list && d.dispositivos.size() >= 1 && d.dispositivos.size() <= 5
+          && lugar(d.dispositivos, 0) && lugar(d.dispositivos, 1) && lugar(d.dispositivos, 2)
+          && lugar(d.dispositivos, 3) && lugar(d.dispositivos, 4)
+          && d.comercios is list && d.comercios.size() <= 10
+          && d.comercios.join(',').size() <= 410 && d.comercios.join(',').matches('[a-z0-9& ,]*')
+          && !d.comercios.join(',').matches('.*[0-9]{5}.*')
+          && d.rubros is list && d.rubros.size() <= 14
+          && d.rubros.join(',').size() <= 300 && d.rubros.join(',').matches('[a-z,]*');
+      }
+      // "enviado" (que se aviso y cuando) lo escribe solo el programa que manda.
+      allow get, delete: if esSuyo();
+      allow create: if esSuyo() && valido() && !('enviado' in request.resource.data);
+      allow update: if esSuyo() && valido()
+        && request.resource.data.get('enviado', {}) == resource.data.get('enviado', {});
     }
   }
 }

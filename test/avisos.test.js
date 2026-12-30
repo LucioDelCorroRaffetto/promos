@@ -231,11 +231,11 @@ test('avisos: el service worker muestra siempre algo y solo abre la app', async 
   await tocar(['a:1']);
   assert.equal(mensajes[0].ids.join(), 'a:1'); assert.equal(abiertos.length, 1);
 });
-test('avisos: las reglas propuestas conservan las de hoy y aceptan las mismas direcciones', async () => {
+test('avisos: las reglas protegen perfiles y avisos por cuenta, y aceptan las mismas direcciones que el envío', async () => {
   const leer = async (f) => (await readFile(new URL(`../${f}`, import.meta.url), 'utf8')).replaceAll('\r\n', '\n');
-  const [hoy, propuesta] = [await leer('firestore.rules'), await leer('firestore.avisos.rules')];
-  const perfil = /match \/perfiles[\s\S]*?valido\(\);\n {4}\}/.exec(hoy)[0];
-  assert.ok(propuesta.includes(perfil));
-  const re = new RegExp(`^${/endpoint\.matches\('(.+?)'\)/.exec(propuesta)[1]}$`);
+  const reglas = await leer('firestore.rules');
+  for (const c of ['perfiles', 'avisos']) assert.match(reglas, new RegExp(`match /${c}/\\{uid\\} \\{\\s+function esSuyo\\(\\) \\{\\s+return request\\.auth != null && request\\.auth\\.uid == uid;`));
+  assert.ok([...reglas.matchAll(/allow [^;]+;/g)].every(([a]) => /: if esSuyo\(\)/.test(a)));
+  const re = new RegExp(`^${/endpoint\.matches\('(.+?)'\)/.exec(reglas)[1]}$`);
   for (const u of [FCM, 'https://web.push.apple.com/QGx', 'https://malo.test/x', 'https://fcm.googleapis.com.malo.test/x']) assert.equal(re.test(u), DESTINO.test(u), u);
 });

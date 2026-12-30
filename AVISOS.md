@@ -33,10 +33,9 @@ Ese permiso alcanza a toda la base, también a los perfiles: Firestore no deja l
 
 ## Pasos para activarlos (los hace Lucio, en este orden)
 
-Nada de esto se hizo todavía. Ninguna clave se pega en un chat.
+Hecho hasta ahora: el paso 1. Ninguna clave se pega en un chat.
 
-**1. Publicar las reglas.** [Consola de Firebase](https://console.firebase.google.com/project/promos-a1038/firestore/rules) → Reglas → pegar
-`firestore.avisos.rules` entero → Publicar. Después, copiar ese contenido a `firestore.rules` y borrar el otro archivo.
+**1. Publicar las reglas. Hecho el 30/12/2026:** `firestore.rules` ya incluye `/avisos` y es lo que está publicado en la consola de Firebase.
 La colección `avisos` se crea sola cuando alguien los prende.
 
 **2. Permitir que GitHub lea y actualice los avisos.** En [Cloud Shell](https://shell.cloud.google.com/?project=promos-a1038), con la cuenta dueña del proyecto.
