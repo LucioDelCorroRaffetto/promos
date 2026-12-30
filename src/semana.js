@@ -1,6 +1,7 @@
 // "Mi semana": para cada compra habitual, qué día de los próximos 7 conviene, dónde y con qué banco.
 // Corre igual en el servidor y en el navegador; también elige qué promos hacen falta en la portada.
-import { estado, loTengo, presentar, soloBancos } from './consulta.js';
+import { estado, presentar, soloBancos } from './consulta.js';
+import { comoLoTengo } from './tarjetas.js';
 import { compacto, diaSemana, hoyAR, normalizar } from './texto.js';
 import { RESTRICTIVOS } from './requisitos.js';
 
@@ -62,8 +63,8 @@ const REGIONALES = new Set(['Cooperativa Obrera', 'La Anónima']);
 
 const POR_PROGRAMA = { anses: 'Solo si cobrás de ANSES', tarjetaba: 'Solo con Tarjeta BA o Ciudadanía Porteña' };
 /** Lo que pide la promo y no sabemos si la persona cumple; '' si no pide nada especial. */
-function condicion(p, mios, tengo) {
-  const r = p.requisitos?.find((x) => RESTRICTIVOS.has(x.tipo) && !(x.tipo === 'jubilados' && mios.has('anses')));
+function condicion(p, mios, { tengo, exclusiva }) {
+  const r = exclusiva ? null : p.requisitos?.find((x) => RESTRICTIVOS.has(x.tipo) && !(x.tipo === 'jubilados' && mios.has('anses')));
   if (r) return r.texto;
   if (POR_PROGRAMA[p.entidad] && !mios.has(p.entidad)) return POR_PROGRAMA[p.entidad];
   if (mios.size && tengo === null) return `Vale ${soloBancos(p)}`; // marcó solo MODO: falta saber con qué banco
@@ -84,7 +85,7 @@ function rendir(p, monto) {
 }
 
 /** Todas las opciones para una compra, de mejor a peor, cada promo en su mejor día. */
-function opciones(promos, { compra, monto, fechas, mios, preferidos }) {
+function opciones(promos, { compra, monto, fechas, mios, tarjetas = null, preferidos }) {
   const out = [];
   for (const p of promos) {
     if (p.rubro !== compra.id || !esDeLaCompra(p) || minimoDe(p) > monto) continue;
@@ -92,8 +93,8 @@ function opciones(promos, { compra, monto, fechas, mios, preferidos }) {
     if (!dias.length) continue;
     const cerrado = (f) => compra.cierra && CIERRAN.has(f.slice(5));
     const [fecha] = [...dias].sort((a, b) => cerrado(a) - cerrado(b) || preferidos.has(diaSemana(b)) - preferidos.has(diaSemana(a)) || a.localeCompare(b));
-    const r = rendir(p, monto); const tengo = loTengo(p, mios);
-    out.push({ p, fecha, dias, tengo, ...r, valor: r.valor * (cerrado(fecha) ? 0.5 : 1), cerrado: cerrado(fecha), condicion: condicion(p, mios, tengo) });
+    const r = rendir(p, monto); const mio = comoLoTengo(p, mios, tarjetas); const { tengo } = mio;
+    out.push({ p, fecha, dias, tengo, falta: mio.falta, aclara: mio.aclara, ...r, valor: r.valor * (cerrado(fecha) ? 0.5 : 1), cerrado: cerrado(fecha), condicion: condicion(p, mios, mio) });
   }
   // Empates: el día que sale a comprar, lo más cercano, la marca más conocida y, al final, el código (siempre igual).
   return out.sort((a, b) => b.valor - a.valor || preferidos.has(diaSemana(b.fecha)) - preferidos.has(diaSemana(a.fecha)) ||
@@ -105,14 +106,14 @@ const distinta = (a) => (b) => a.p.id !== b.p.id && (a.fecha !== b.fecha || (lug
 
 /**
  * @param {any[]} promos las de la portada (con `marca`, `pts` y `sinTope`)
- * @param {{hoy?: string, bancos?: string[], montos?: Record<string, number>, preferidos?: number[]}} op `preferidos`: días en que sale a comprar
+ * @param {{hoy?: string, bancos?: string[], tarjetas?: object|null, montos?: Record<string, number>, preferidos?: number[]}} op `preferidos`: días en que sale a comprar
  */
-export function semana(promos, { hoy = hoyAR(), bancos = [], montos = {}, preferidos = [] } = {}) {
+export function semana(promos, { hoy = hoyAR(), bancos = [], tarjetas = null, montos = {}, preferidos = [] } = {}) {
   const mios = new Set(bancos); const fechas = proximosDias(hoy);
-  const mostrar = (o) => (o ? { promo: presentar({ p: o.p, est: estado(o.p, hoy), tengo: o.tengo }), fecha: o.fecha, otrosDias: o.dias.filter((f) => f !== o.fecha), ahorro: o.ahorro, tope: o.tope, condicion: o.condicion, cerrado: o.cerrado } : null);
+  const mostrar = (o) => (o ? { promo: presentar({ p: o.p, est: estado(o.p, hoy), tengo: o.tengo, falta: o.falta, aclara: o.aclara }), fecha: o.fecha, otrosDias: o.dias.filter((f) => f !== o.fecha), ahorro: o.ahorro, tope: o.tope, condicion: o.condicion, cerrado: o.cerrado } : null);
   const compras = COMPRAS.map((compra) => {
     const monto = montos[compra.id] > 0 ? montos[compra.id] : compra.monto;
-    const todas = opciones(promos, { compra, monto, fechas, mios, preferidos: new Set(preferidos) });
+    const todas = opciones(promos, { compra, monto, fechas, mios, tarjetas, preferidos: new Set(preferidos) });
     const mias = todas.filter((o) => o.tengo !== false);
     const seguras = mias.filter((o) => !o.condicion); const dudosas = mias.filter((o) => o.condicion);
     const mejor = seguras[0];
@@ -142,8 +143,10 @@ export function candidatasSemana(promos, hoy = hoyAR()) {
   }
   for (const [k, lista] of grupos) {
     const compra = COMPRAS.find((c) => k.startsWith(`${c.id}|`));
-    for (const desde of [0, 1, 3]) for (const factor of [0.25, 0.5, 1, 2, 4, 10]) {
-      const o = opciones(lista, { compra, monto: compra.monto * factor, fechas: proximosDias(sumar(hoy, desde)), mios: new Set(), preferidos: new Set() });
+    // Además, lo mejor sin tarjeta de crédito: quien cargó que tiene solo débito también necesita opciones.
+    const conDebito = lista.filter((p) => !p.tarjeta || p.tarjeta.tipos.includes('debito'));
+    for (const [de, factores] of [[lista, [0.25, 0.5, 1, 2, 4, 10]], [conDebito.length < lista.length ? conDebito : [], [1]]]) for (const desde of [0, 1, 3]) for (const factor of factores) {
+      const o = opciones(de, { compra, monto: compra.monto * factor, fechas: proximosDias(sumar(hoy, desde)), mios: new Set(), preferidos: new Set() });
       const seguras = o.filter((x) => !x.condicion); const segunda = seguras[0] && seguras.find(distinta(seguras[0]));
       for (const x of [seguras[0], segunda, segunda ? null : o.find((y) => y.condicion)]) if (x) elegidas.add(x.p.id);
     }

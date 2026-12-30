@@ -93,7 +93,7 @@ test('paginaComercio: sin promos hoy dice cuál es la próxima; sin ninguna, nul
 
 test('paginaComercio: aclara sucursales y avisa si el nombre puede ser de dos negocios', () => {
   const f = paginaComercio([promo({ comercio: 'Farmacity' }), promo({ comercio: 'Farmacity - Riestra', descuentoPct: 5 })], { comercio: 'Farmacity', fecha: HOY });
-  assert.deepEqual(f.promos.map((x) => x.aclara), [undefined, 'Farmacity - Riestra']);
+  assert.deepEqual(f.promos.map((x) => x.sucursal), [undefined, 'Farmacity - Riestra']);
   const l = [promo({ comercio: 'La Cueva', rubro: 'educacion' }), promo({ comercio: 'LA CUEVA', rubro: 'indumentaria', descuentoPct: 5 })];
   assert.equal(paginaComercio(l, { comercio: 'la cueva', fecha: HOY }).puedenSerVarios, true);
   assert.equal(paginaComercio(l, { comercio: 'la cueva', fecha: HOY }).nombre, 'La Cueva');

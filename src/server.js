@@ -83,7 +83,7 @@ const servidor = createServer(async (req, res) => {
       await datos();
       const montos = Object.fromEntries(COMPRAS.map((c) => [c.id, Number(u.searchParams.get(c.id)) || 0]));
       const preferidos = (u.searchParams.get('dias') ?? '').split(',').map(Number).filter((n) => n >= 1 && n <= 7);
-      return json(res, semana(cache.portada ?? [], { bancos: opciones(u).bancos, montos, preferidos }));
+      return json(res, semana(cache.portada ?? [], { bancos: opciones(u).bancos, tarjetas: opciones(u).tarjetas, montos, preferidos }));
     }
     if (u.pathname === '/api/consulta') {
       const op = opciones(u);

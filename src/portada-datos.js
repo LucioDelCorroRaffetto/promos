@@ -1,6 +1,7 @@
 // Elige qué promos van a la portada. Corre al construir la web (o al leer los datos en el servidor):
 // así la página muestra ofertas con un archivo chico, sin esperar la lista completa.
 import { marcaDe } from '../public/marcas.js';
+import { leerCondiciones } from '../public/topes.js';
 import { compacto, diaSemana, hoyAR } from './texto.js';
 import { RESTRICTIVOS } from './requisitos.js';
 import { candidatasSemana } from './semana.js';
@@ -39,7 +40,7 @@ export function candidatasPortada(promos, { hoy = hoyAR(), porGrupo = 6 } = {}) 
     }
   }
   // Sin la letra chica no se sabe si no tiene tope o si el banco no lo informa: queda anotado.
-  const sinTope = (p) => !p.tope && /sin (?:l[ií]mite|tope)/i.test(`${p.titulo} ${p.condiciones ?? ''}`);
+  const sinTope = (p) => p.descuentoPct > 0 && !p.tope && (p.avisoTope ?? leerCondiciones(p).avisoTope) === 'sin';
   const conDatos = ({ p, pts }) => ({ ...p, pts, ...(marcaDe(p.comercio) ? { marca: marcaDe(p.comercio).texto } : {}), ...(sinTope(p) ? { sinTope: true } : {}) });
   // "Mi semana" necesita además lo mejor de cada banco para las compras habituales.
   const semana = candidatasSemana(con.filter(({ p }) => p.descuentoPct).map(conDatos), hoy);

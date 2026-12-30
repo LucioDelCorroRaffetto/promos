@@ -672,7 +672,7 @@ async function abrirAviso(ids) {
   cambiarVista('bancos', true); elegirDia($('diaHoy')); scrollTo(0, 0);
   const n = ++pedido; avisoAbierto = true;
   $('portada').hidden = true; $('busqueda').hidden = false; $('estado').textContent = 'Las de tu aviso'; $('resultados').innerHTML = ESQUELETO; $('verMas').hidden = true;
-  const lista = await enFondo('porIds', { ids, fecha: fechaLocal(), bancos: [...misBancos] }).catch(() => null);
+  const lista = await enFondo('porIds', { ids, fecha: fechaLocal(), bancos: [...misBancos], tarjetas: misTarjetas }).catch(() => null);
   if (n !== pedido) return;
   if (!lista?.length) { refrescar(); return avisar(lista ? 'Las promos de ese aviso ya terminaron' : 'No se pudo abrir el aviso. Revisá tu conexión'); }
   listaLarga($('resultados'), $('verMas'), lista, tarjeta);
@@ -961,8 +961,8 @@ const chat = crearChat({
 // ---------- Mi semana ----------
 const irAlDia = (f) => { $('fecha').value = f; elegirDia(f === fechaLocal() ? $('diaHoy') : f === fechaLocal(1) ? $('diaManana') : null); scrollTo(0, 0); };
 const miSemana = crearSemana({
-  calcular: (montos) => (estatico ? estatico.semana(estatico.portada, { bancos: [...misBancos], montos, preferidos: misDias.compras })
-    : fetch(`api/semana?${new URLSearchParams({ ...montos, bancos: [...misBancos].join(','), dias: misDias.compras.join(',') })}`).then((x) => x.json())),
+  calcular: (montos) => (estatico ? estatico.semana(estatico.portada, { bancos: [...misBancos], tarjetas: misTarjetas, montos, preferidos: misDias.compras })
+    : fetch(`api/semana?${new URLSearchParams({ ...montos, bancos: [...misBancos].join(','), dias: misDias.compras.join(','), ...paraApi() })}`).then((x) => x.json())),
   leer: leerGuardado, guardar, esc, icono, sello, avisos: avisosTarjeta, tope: textoTope, avisar,
   registrar: (x) => items.set(x.id, x),
   fecha: () => $('fecha').value,
@@ -1038,15 +1038,15 @@ function cambiarVista(v, conservar = false, quieta = false) {
 
 // ---------- Página de un comercio (#comercio/mcdonalds) ----------
 const comercio = crearComercio({
-  raiz: $('vistaComercio'), esc, icono, tapa, sello, beneficio, detalleBeneficio, textoDias, textoTope, textoVence, textoCorto, mayuscula, fechaCorta, vacio, hoy: fechaLocal,
+  raiz: $('vistaComercio'), esc, icono, tapa, sello, beneficio, detalleBeneficio, textoDias, textoTope: (x) => textoTope(x) || avisoTope(x), textoVence, textoCorto, mayuscula, fechaCorta, vacio, hoy: fechaLocal,
   color: (id) => COLORES[id] ?? '#475569',
   nombreRubro: (id) => rubrosLista.find((r) => r.id === id)?.nombre ?? '',
   conBancos: () => misBancos.size > 0,
   registrar: (x) => items.set(x.id, x),
   traer(nombre) {
-    const op = { comercio: nombre, fecha: fechaLocal(), bancos: [...misBancos] };
+    const op = { comercio: nombre, fecha: fechaLocal(), bancos: [...misBancos], tarjetas: misTarjetas };
     if (estatico) return enFondo('comercio', op);
-    return fetch(`api/comercio?${new URLSearchParams({ nombre, fecha: op.fecha, bancos: op.bancos.join(',') })}`).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
+    return fetch(`api/comercio?${new URLSearchParams({ nombre, fecha: op.fecha, bancos: op.bancos.join(','), ...paraApi() })}`).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
   },
   volver() { if (history.state?.desdeLaApp) history.back(); else cambiarVista('bancos'); },
   elegirBancos: () => abrirPerfil(),

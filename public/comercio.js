@@ -23,12 +23,12 @@ export function crearComercio(d) {
     const vence = d.textoVence(x);
     const titulo = d.mayuscula(String(x.titulo ?? '').trim().replace(REPITE, ''));
     const vigencia = !x.hasta ? 'Sin fecha de fin' : x.desde && x.desde > d.hoy() ? `Del ${d.fechaCorta(x.desde)} al ${d.fechaCorta(x.hasta)}` : `Hasta el ${d.fechaCorta(x.hasta)}`;
-    const datos = [conDias ? d.textoDias(x) : '', d.textoTope(x) || 'Sin tope informado', vence ? '' : vigencia].filter(Boolean).join(' · ');
+    const datos = [conDias ? d.textoDias(x) : '', d.textoTope(x), vence ? '' : vigencia].filter(Boolean).join(' · ');
     const conModo = x.entidad === 'modo' && x.grupo !== 'modo';
-    const pide = [conModo ? 'Pagando con MODO' : x.soloBancos ? d.mayuscula(x.soloBancos) : '', ...(x.requisitos ?? []).filter((r) => !(x.dondeVale && ['online', 'local'].includes(r.tipo))).map(d.textoCorto)].filter(Boolean);
+    const pide = [conModo ? 'Pagando con MODO' : x.soloBancos ? d.mayuscula(x.soloBancos) : '', ...(x.requisitos ?? []).filter((r) => !(x.dondeVale && ['online', 'local'].includes(r.tipo))).map(d.textoCorto), x.falta && !x.requisitos?.some((r) => d.textoCorto(r) === x.falta) ? x.falta : '', x.aclara].filter(Boolean);
     return `<li><button type="button" class="promo-fila" data-ficha="${esc(id)}">
       <span class="promo-pct">${esc(d.beneficio(x))}${d.detalleBeneficio(x) ? ` <small>${esc(d.detalleBeneficio(x))}</small>` : ''}</span>
-      <span class="promo-info">${x.aclara ? `<b>${esc(x.aclara)}</b>` : ''}${titulo ? `<span class="promo-titulo">${esc(titulo)}</span>` : ''}
+      <span class="promo-info">${x.sucursal ? `<b>${esc(x.sucursal)}</b>` : ''}${titulo ? `<span class="promo-titulo">${esc(titulo)}</span>` : ''}
         <span>${esc(datos)}</span>${medios ? `<span class="promo-medios">${esc(d.mayuscula(medios))}</span>` : ''}
         ${x.dondeVale || vence || pide.length ? `<span class="avisos">${x.dondeVale ? `<span class="canal">${esc(DONDE[x.dondeVale])}</span>` : ''}${vence ? `<span class="vence">${icono('reloj')}${esc(vence)}</span>` : ''}${pide.map((t) => `<span class="pide">${esc(t)}</span>`).join('')}</span>` : ''}</span>
       ${icono('derecha')}</button></li>`;
@@ -71,7 +71,7 @@ export function crearComercio(d) {
     return `<button type="button" class="comercio-mejor" data-ficha="${esc(x.id)}"><span class="comercio-mejor-titulo">${titulo}</span>
       <span class="precio grande">${esc(d.beneficio(x))} <small>${esc(d.detalleBeneficio(x))}</small></span>
       <span>${d.sello(x.entidad, x.entidadNombre)}${x.soloBancos ? ` ${esc(x.soloBancos)}` : ''}</span>
-      <span class="comercio-mejor-pie">${esc([d.textoTope(x) || 'Sin tope informado', ...pide].join(' · '))}</span>
+      <span class="comercio-mejor-pie">${esc([d.textoTope(x), ...pide].filter(Boolean).join(' · '))}</span>
       ${p.mejorHoy.hayCondicionado ? '<small>Hay uno más alto, pero pide algo especial: está más abajo.</small>' : ''}</button>`;
   }
 

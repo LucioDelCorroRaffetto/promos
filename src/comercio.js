@@ -1,7 +1,8 @@
 // Página de un comercio: junta todas sus promos vigentes, estén escritas como estén, y las ordena para mostrar.
 // En el sitio publicado es js/comercio.js (lo copia scripts/construir-web.js) y corre en el Web Worker.
 import { comerciosDe, claveComercio } from '../public/nombres.js';
-import { claveVisible, estado, loTengo, presentar, puntaje } from './consulta.js';
+import { claveVisible, estado, presentar, puntaje } from './consulta.js';
+import { comoLoTengo } from './tarjetas.js';
 import { RESTRICTIVOS } from './requisitos.js';
 import { ENTIDADES } from './modelo.js';
 import { compacto, diaSemana, hoyAR, ultimoDia } from './texto.js';
@@ -30,7 +31,7 @@ export function grupoDe(p, mios = new Set()) {
 }
 
 const ACLARAR = /\s-\s|\b(?:jubilados|express|market|hiper|maxi|electro|boxes|nfc|full)\b/i;
-const comun = (x) => !x.requisitos?.some((r) => RESTRICTIVOS.has(r.tipo));
+const comun = (x) => x.exclusiva || !x.requisitos?.some((r) => RESTRICTIVOS.has(r.tipo));
 const mejorQue = (a, b) => (b.descuentoPct ?? 0) - (a.descuentoPct ?? 0) || (b.cuotas ?? 0) - (a.cuotas ?? 0) ||
   Number(comun(b)) - Number(comun(a)) || (b.tope?.monto ?? 0) - (a.tope?.monto ?? 0);
 
@@ -72,10 +73,10 @@ const logoDe = (l) => l.find((p) => p.logo && comerciosDe(p.comercio).length ===
 /**
  * Todo lo que muestra la página. `promos` trae cada promo una sola vez; las secciones llevan solo los ids.
  * @param {any[]} todas
- * @param {{comercio: string, fecha?: string, bancos?: string[]}} op  comercio: un nombre o la clave de la dirección
+ * @param {{comercio: string, fecha?: string, bancos?: string[], tarjetas?: object|null}} op  comercio: un nombre o la clave de la dirección
  * @returns {null | object} null si no hay promos vigentes de ese comercio
  */
-export function paginaComercio(todas, { comercio, fecha = hoyAR(), bancos = [] }) {
+export function paginaComercio(todas, { comercio, fecha = hoyAR(), bancos = [], tarjetas = null }) {
   const clave = claveComercio(comercio);
   if (!clave) return null;
   const mios = new Set(bancos);
@@ -91,8 +92,9 @@ export function paginaComercio(todas, { comercio, fecha = hoyAR(), bancos = [] }
   const lista = propias.map((p) => {
     const donde = dondeVale(p);
     // "Farmacity - Riestra", "Disco Jubilados", "Jumbo Express": se aclara, porque puede valer solo ahí.
-    const aclara = marca && (comerciosDe(p.comercio)[1] || ACLARAR.test(p.comercio)) ? p.comercio : null;
-    return { ...presentar({ p, est: estado(p, fecha), tengo: loTengo(p, mios) }), grupo: grupoDe(p, mios), ...(donde ? { dondeVale: donde } : {}), ...(aclara ? { aclara } : {}) };
+    const sucursal = marca && (comerciosDe(p.comercio)[1] || ACLARAR.test(p.comercio)) ? p.comercio : null;
+    const mio = comoLoTengo(p, mios, tarjetas);
+    return { ...presentar({ p, est: estado(p, fecha), ...mio }), ...(mio.exclusiva ? { exclusiva: true } : {}), grupo: grupoDe(p, mios), ...(donde ? { dondeVale: donde } : {}), ...(sucursal ? { sucursal } : {}) };
   });
   // Solo cuotas: sección aparte. Un descuento que además da cuotas queda con los descuentos.
   const soloCuotas = (x) => Boolean(x.cuotas) && !x.descuentoPct;

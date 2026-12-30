@@ -128,6 +128,7 @@ await writeFile(join(SITIO, 'datos', 'ofertas.json'), JSON.stringify(ofertas));
 // Para que abra sin conexión desde la primera visita: el buscador y la portada también se guardan al instalar.
 const sw = await readFile(join(SITIO, 'sw.js'), 'utf8');
 const conDatos = sw.replace("'manifest.json']", "'manifest.json', 'js/texto.js', 'js/modelo.js', 'js/consulta.js', 'js/portada.js', 'js/buscador.js', 'js/asistente.js', 'js/zonas.js', 'js/requisitos.js', 'js/comercio.js', 'js/semana.js', 'js/tarjetas.js', 'datos/zonas.json', 'datos/catalogos.json', 'datos/portada.json']");
+if (conDatos === sw) throw new Error('sw.js: la lista tiene que terminar en manifest.json (si no, sin conexión no hay promos)');
 if (conDatos === sw) throw new Error('sw.js: no se encontró la lista de archivos');
 await writeFile(join(SITIO, 'sw.js'), conDatos);
 // GitHub Pages no debe procesar el sitio con Jekyll.
