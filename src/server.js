@@ -14,6 +14,7 @@ import { buscar, resumen } from './consulta.js';
 import { portada } from './portada.js';
 import { comerciosQueCoinciden, paginaComercio } from './comercio.js';
 import { requisitos } from './requisitos.js';
+import { leerCondiciones } from '../public/topes.js';
 import { candidatasPortada } from './portada-datos.js';
 import { ENTIDADES, RUBROS } from './modelo.js';
 import { hoyAR } from './texto.js';
@@ -29,7 +30,7 @@ let cache = { mtime: 0, datos: { promos: [], fuentes: {} } };
 async function datos() {
   try {
     const { mtimeMs } = await stat(ARCHIVO);
-    if (mtimeMs !== cache.mtime) { const d = await cargar(); const logoDe = asignador(d.promos, await cargarIndice()); for (const p of d.promos) { p.logo = logoDe(p); const pide = requisitos(p); if (pide.length) p.requisitos = pide; } cache = { mtime: mtimeMs, datos: d, portada: candidatasPortada(d.promos) }; }
+    if (mtimeMs !== cache.mtime) { const d = await cargar(); const logoDe = asignador(d.promos, await cargarIndice()); for (const p of d.promos) { p.logo = logoDe(p); const pide = requisitos(p); if (pide.length) p.requisitos = pide; Object.assign(p, leerCondiciones(p)); } cache = { mtime: mtimeMs, datos: d, portada: candidatasPortada(d.promos) }; }
   } catch { /* todavía no hay datos */ }
   return cache.datos;
 }

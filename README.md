@@ -145,6 +145,15 @@ solo se sabe el día. La lectura general va después de medianoche porque ahí a
   el ícono de su rubro (dibujos propios). Para sumar una marca: una línea en `MARCAS`.
 - **Guardadas:** quedan solo en el dispositivo (`localStorage`).
 
+## Topes y reintegros
+
+- **Qué dice la promo:** al armar la web, `public/topes.js` lee la letra chica entera y le suma a cada promo con porcentaje si el tope existe
+  (`avisoTope`: `sin` = dice que no tiene, `no` = no lo informa, `letra` = lo nombra pero no se pudo leer), cada cuánto se renueva, si se comparte
+  (`topeCompartido`), si es reintegro o descuento al pagar (`cobro`) y en cuántos días llega (`plazo`). "Sin tope" se dice solo si la promo lo dice.
+- **Cuánto queda:** sale de lo anotado con "La usé", en hora argentina y con semanas de lunes a domingo. Si el banco no aclara cada cuánto se renueva,
+  se cuenta por mes y se avisa. Cada compra guarda lo que decía la promo, así sigue andando cuando vence.
+- **Reintegros:** pasados 30 días (o el plazo de la promo) la app pregunta si llegó la plata. "Todavía no" vuelve a preguntar en una semana.
+
 ## Ofertas de Telegram
 
 La pestaña **Ofertas** junta las de canales **públicos** de Telegram (vista web `t.me/s/<canal>`, sin login):
