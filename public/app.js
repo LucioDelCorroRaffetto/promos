@@ -1,5 +1,6 @@
 // Interfaz: busca contra /api/promos y guarda "mis bancos" en localStorage.
 import { crearCuenta } from './cuenta.js';
+import { crearAvisos, idsDeAviso } from './avisos.js';
 import { icono, tapaDe, marcaDe, rubroDeOferta } from './marcas.js';
 import { destinoDe } from './destinos.js';
 import { crearChat } from './chat.js';
@@ -53,6 +54,14 @@ const inicial = validarPerfil({ ...leerGuardado(CLAVE_DIAS), bancos: leerGuardad
 const misBancos = new Set(inicial.bancos);
 const misDias = { compras: inicial.compras, cobro: inicial.cobro };
 
+// Avisos al celular: opcionales y apagados. Aparecen en "Cuenta" solo si la web publicada los tiene configurados.
+const avisos = crearAvisos({
+  caja: $('avisosCelu'), esc: (s) => esc(s), icono,
+  conexion: () => cuenta.conexion(),
+  tieneBancos: () => misBancos.size > 0,
+  rubros: () => rubrosLista.filter((r) => r.id !== 'otros').map((r) => ({ id: r.id, nombre: NOMBRE_CORTO[r.id] ?? r.nombre })),
+  buscarComercio: (q) => enFondo('buscar', { q, limite: 1 }).then((r) => r.resultados[0]?.comercio ?? ''),
+});
 // Cuenta opcional: sincroniza el perfil entre dispositivos.
 const cuenta = crearCuenta({
   leer: () => ({ bancos: [...misBancos], compras: misDias.compras, cobro: misDias.cobro }),
@@ -63,9 +72,10 @@ const cuenta = crearCuenta({
     misDias.compras = p.compras; misDias.cobro = p.cobro;
     guardar(CLAVE, p.bancos); guardar(CLAVE_DIAS, misDias);
     pintarPerfil();
-    if (!$('dialogoBancos').open) refrescar();
+    if (!$('dialogoBancos').open && !avisoAbierto) refrescar();
   },
   avisar: pintarCuenta,
+  avisos,
 });
 let entidades = [];
 let rubrosLista = [];
@@ -91,6 +101,7 @@ async function sinTrabajador(tarea, dato) {
     asistenteLento ??= (await import('./js/asistente.js')).crearAsistente(promos, await json('datos/zonas.json').catch(() => []));
     return asistenteLento.responder(dato.texto, dato.ctx, { ...dato.op, traerLocales: (a) => json(`datos/locales/${encodeURIComponent(a)}.json`) });
   }
+  if (tarea === 'porIds') return (await import('./js/consulta.js')).porIds(promos, dato);
   if (tarea === 'letraChica') return promos.find((p) => p.id === dato)?.condiciones ?? null;
   if (tarea === 'cerca') return (await import('./js/zonas.js')).promosCerca(promos, await fetch('datos/cercanos.json').then((r) => r.json()), dato);
   return (await import('./js/consulta.js')).buscar(promos, dato);
@@ -194,6 +205,7 @@ async function iniciar() {
   if (q) { $('q').value = q; $('limpiar').hidden = false; }
   // Si mientras cargaba ya tocaste otra sección, te quedás ahí.
   cambiarVista(['ofertas', 'guardadas'].includes(location.hash.slice(1)) ? location.hash.slice(1) : vista);
+  if (estatico) recibirAvisos();
 
   // La app instalada queda abierta días: al volver, se pone en la fecha y trae lo nuevo.
   let dia = fechaLocal(); let leido = Date.now();
@@ -207,7 +219,7 @@ async function iniciar() {
     try { pintarFuentes(await catalogos()); } catch { /* sin red: quedan los que estaban */ }
     await traerOfertas();
     if (enHoy) $('fecha').value = dia;
-    if ($('detalle').open || $('dialogoBancos').open || $('asistente').open) return;
+    if ($('detalle').open || $('dialogoBancos').open || $('asistente').open || avisoAbierto) return;
     elegirDia($('fecha').value === dia ? $('diaHoy') : $('fecha').value === fechaLocal(1) ? $('diaManana') : null);
     if (vista === 'ofertas') pintarOfertas();
   });
@@ -267,7 +279,7 @@ function abrirSolapa(cual) {
     $(`solapa${s}`).tabIndex = s === cual ? 0 : -1;
   }
   document.querySelector('.perfil .dialogo-cuerpo').scrollTop = 0;
-  if (cual === 'Cuenta') cuenta.preparar();
+  if (cual === 'Cuenta') { cuenta.preparar(); avisos.abrir(); }
   if (cual === 'Zona') { $('buscarZona').value = ''; $('zonaOpciones').innerHTML = ''; pintarZona(); traerLugares().catch(() => {}); }
 }
 function prepararPerfil() {
@@ -365,13 +377,14 @@ function pintarFormDias() {
     elegirDia(f === fechaLocal() ? $('diaHoy') : f === fechaLocal(1) ? $('diaManana') : null);
   };
   $('borrarPerfil').onclick = () => {
-    if (!confirm(cuenta.conSesion() ? '¿Borrar tus bancos y tus días, acá y en tu cuenta? También se borran tu zona y tus gustos.' : '¿Borrar tus bancos, tus días, tu zona y tus gustos?')) return;
+    if (!confirm(cuenta.conSesion() ? '¿Borrar tus bancos y tus días, acá y en tu cuenta? También se borran tu zona y tus gustos, y se apagan los avisos.' : '¿Borrar tus bancos, tus días, tu zona y tus gustos?')) return;
     misBancos.clear(); misDias.compras = []; misDias.cobro = [];
     misGustos = []; elegirZona(null);
     try { localStorage.removeItem(CLAVE); localStorage.removeItem(CLAVE_DIAS); localStorage.removeItem(CLAVE_GUSTOS); } catch { /* nada guardado */ }
     $('soloMios').checked = false;
     pintarPerfil();
     cuenta.cambio();
+    avisos.apagarTodo();
   };
 }
 
@@ -481,6 +494,7 @@ function pintarFuentes(cat) {
 // ---------- Qué se muestra: portada (sin búsqueda) o resultados ----------
 const items = new Map(); // id -> promo u oferta ya dibujada (para abrir el detalle)
 function refrescar() {
+  avisoAbierto = false;
   if (vista !== 'bancos') return;
   const buscando = Boolean(/[\p{L}\p{N}]/u.test($('q').value) || rubroElegido || $('soloHoy').checked || $('soloMios').checked);
   $('portada').hidden = buscando;
@@ -610,6 +624,29 @@ async function buscar() {
   const otras = r.resultados.filter((x) => !sirve(x));
   if (otras.length) otras[0] = { ...otras[0], separador: buenas.length ? 'Otros días o bancos que no tenés' : `Ninguna te sirve ${cuando.toLowerCase()}. Estas son para otros días o bancos` };
   listaLarga($('resultados'), $('verMas'), [...buenas, ...otras], (x) => (x.separador ? `<li class="separador">${esc(x.separador)}</li>` : '') + tarjeta(x));
+}
+
+// ---------- Al tocar un aviso ----------
+let avisoAbierto = false; // que sincronizar la cuenta o volver a la app no lo tape
+function recibirAvisos() {
+  const deLaDireccion = idsDeAviso(location.hash);
+  if (deLaDireccion.length) { history.replaceState(null, '', location.pathname + location.search); abrirAviso(deLaDireccion); }
+  navigator.serviceWorker?.addEventListener('message', ({ data }) => { if (data?.tipo === 'aviso' && Array.isArray(data.ids)) abrirAviso(data.ids); });
+  navigator.serviceWorker?.startMessages();
+}
+/** Muestra las promos que nombraba el aviso; si es una sola, abre su detalle. */
+async function abrirAviso(ids) {
+  for (const d of ['detalle', 'asistente', 'dialogoBancos']) if ($(d).open) await new Promise((listo) => { $(d).addEventListener('close', listo, { once: true }); $(d).close(); });
+  $('q').value = ''; $('limpiar').hidden = true; rubroElegido = ''; pintarRubros();
+  $('soloHoy').checked = $('soloMios').checked = false; $('fecha').value = fechaLocal();
+  cambiarVista('bancos', true); elegirDia($('diaHoy')); scrollTo(0, 0);
+  const n = ++pedido; avisoAbierto = true;
+  $('portada').hidden = true; $('busqueda').hidden = false; $('estado').textContent = 'Las de tu aviso'; $('resultados').innerHTML = ESQUELETO; $('verMas').hidden = true;
+  const lista = await enFondo('porIds', { ids, fecha: fechaLocal(), bancos: [...misBancos] }).catch(() => null);
+  if (n !== pedido) return;
+  if (!lista?.length) { refrescar(); return avisar(lista ? 'Las promos de ese aviso ya terminaron' : 'No se pudo abrir el aviso. Revisá tu conexión'); }
+  listaLarga($('resultados'), $('verMas'), lista, tarjeta);
+  if (lista.length === 1) abrirDetalle(lista[0].id);
 }
 
 // ---------- Tarjetas ----------

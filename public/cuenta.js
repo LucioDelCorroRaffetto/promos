@@ -31,9 +31,9 @@ export function resolver(local, remoto, { primeraVez, pendiente }) {
 }
 
 /**
- * @param {{ leer: () => object, aplicar: (perfil: object) => void, validar: (dato: any) => object, avisar: (estado: object) => void }} app
+ * @param {{ leer: () => object, aplicar: (perfil: object) => void, validar: (dato: any) => object, avisar: (estado: object) => void, avisos: { alEntrar: Function, antesDeSalir: Function, sinSesion: Function, borrarTodo: Function } }} app
  */
-export function crearCuenta({ leer, aplicar, validar, avisar }) {
+export function crearCuenta({ leer, aplicar, validar, avisar, avisos }) {
   let fb = null; // SDK cargado
   let cargando = null;
   let usuario = null;
@@ -59,7 +59,8 @@ export function crearCuenta({ leer, aplicar, validar, avisar }) {
   async function alCambiarSesion(u) {
     usuario = u;
     marca.poner(CON_SESION, Boolean(u));
-    if (!u) return estado();
+    if (!u) { avisos.sinSesion(); return estado(); }
+    avisos.alEntrar();
     estado({ mensaje: 'Sincronizando…' });
     try {
       const s = await fb.db.getDoc(documento());
@@ -103,6 +104,7 @@ export function crearCuenta({ leer, aplicar, validar, avisar }) {
     clearTimeout(temporizador);
     if (marca.ver(PENDIENTE)) await subir();
     marca.poner(PENDIENTE, false);
+    await avisos.antesDeSalir();
     await fb.auth.signOut(fb.sesion);
   }
 
@@ -111,6 +113,7 @@ export function crearCuenta({ leer, aplicar, validar, avisar }) {
     clearTimeout(temporizador);
     try {
       const u = usuario;
+      await avisos.borrarTodo();
       await fb.db.deleteDoc(documento());
       try { await fb.auth.deleteUser(u); }
       catch (e) {
@@ -136,5 +139,7 @@ export function crearCuenta({ leer, aplicar, validar, avisar }) {
       temporizador = setTimeout(subir, 800);
     },
     conSesion: () => Boolean(usuario),
+    /** Para guardar los avisos (avisos.js) con la misma sesión. */
+    conexion: () => (usuario && fb ? { db: fb.db, base: fb.base, uid: usuario.uid } : null),
   };
 }

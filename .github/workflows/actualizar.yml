@@ -135,6 +135,7 @@ jobs:
 
       - name: Armar la web
         env:
+          VAPID_PUBLICA: ${{ vars.VAPID_PUBLICA }}
           FIREBASE_CONFIG: ${{ secrets.FIREBASE_CONFIG }}
         run: |
           # Si el código cambió mientras se leían los bancos, se publica el más nuevo.
@@ -160,3 +161,36 @@ jobs:
       - name: Avisar si un banco lleva días fallando
         if: env.LEER == 'true' && github.event_name == 'schedule'
         run: node scripts/toca-leer.js data/promos.json --fallas
+
+  # Avisos al celular (AVISOS.md). Apagado hasta crear la variable AVISOS: "simular" solo cuenta, "si" manda.
+  # Va aparte para que tenga lo justo: no puede escribir en el repo, y los lectores de bancos no ven sus claves.
+  avisos:
+    needs: actualizar
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (vars.AVISOS == 'simular' || (vars.AVISOS == 'si' && github.event_name == 'schedule')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write   # se cambia por un permiso temporal de Google, sin guardar ninguna clave
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 20
+
+      - name: Traer las promos
+        run: |
+          mkdir -p data
+          git fetch -q --depth=1 origin datos
+          git show FETCH_HEAD:promos.json.gz | gunzip > data/promos.json
+
+      - name: Avisar
+        env:
+          SIMULAR: ${{ vars.AVISOS == 'simular' && '--simular' || '' }}
+          GCP_PROVEEDOR: ${{ vars.GCP_PROVEEDOR }}
+          VAPID_PUBLICA: ${{ vars.VAPID_PUBLICA }}
+          VAPID_PRIVADA: ${{ secrets.VAPID_PRIVADA }}
+        run: node src/avisos/enviar.js $SIMULAR

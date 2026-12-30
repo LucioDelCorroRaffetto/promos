@@ -465,3 +465,22 @@ body { padding-bottom: calc(62px + env(safe-area-inset-bottom)); }
 .pide.cerca { display: inline-flex; align-items: center; gap: 4px; } .pide.cerca .ico { width: 14px; height: 14px; }
 .sin-cerca { margin: 0; padding: 14px 16px; border-radius: var(--radio); background: var(--superficie-2); color: var(--suave); }
 @media (max-width: 400px) { .solapas-cuatro { margin-inline: 12px; } .solapas-cuatro button { padding: 0 2px; font-size: .86rem; } }
+
+/* Avisos al celular (Mi perfil > Cuenta) */
+.avisos-celu { margin-top: 22px; border-top: 1px solid var(--borde); padding-top: 18px; }
+.avisos-celu h3 { margin: 0 0 8px; font-size: 1.05rem; }
+.llave { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 8px 0; cursor: pointer; }
+.llave span { flex: 1; min-width: 0; }
+.llave b, .llave small { display: block; }
+.llave small { color: var(--suave); font-size: .88rem; }
+.llave input { appearance: none; flex: none; position: relative; width: 48px; height: 28px; margin: 0; border-radius: 999px; background: var(--suave); cursor: pointer; transition: background-color .2s; }
+.llave input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .2s var(--suave-salida); }
+.llave input:checked { background: var(--marca); }
+.llave input:checked::after { transform: translateX(20px); }
+.llave input:disabled { opacity: .5; cursor: wait; }
+.llave input:focus-visible { outline: 3px solid var(--marca); outline-offset: 2px; }
+.avisos-gustos { margin: 6px 0 14px; }
+.avisos-sumar { display: flex; gap: 8px; margin: 12px 0; }
+.avisos-sumar input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border: 1.5px solid var(--borde); border-radius: 12px; background: var(--superficie); color: var(--texto); font: inherit; font-size: 1rem; }
+#panelCuenta .avisos-sumar .boton-secundario { width: auto; flex: none; }
+.avisos-celu .cuenta-mensaje { margin: 6px 0; }
