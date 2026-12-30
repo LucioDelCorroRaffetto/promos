@@ -4,6 +4,9 @@ import { marcaDe } from '../public/marcas.js';
 import { compacto, diaSemana, hoyAR } from './texto.js';
 import { RESTRICTIVOS } from './requisitos.js';
 
+/** Clubes de una sola provincia: no encabezan la portada de todo el país. */
+const REGIONALES = new Set(['clublavoz', 'clublagaceta', 'clubeldia']);
+
 /** Puntos de interés: marca conocida, en cuántos bancos aparece, descuento, cuotas y tope. */
 export function puntuar(p, bancosDelComercio = 1) {
   const pct = p.descuentoPct ?? 0;
@@ -12,7 +15,7 @@ export function puntuar(p, bancosDelComercio = 1) {
     (pct > 60 ? 15 : pct) + (pct ? 0 : Math.min(p.cuotas ?? 0, 18) * 0.8) +
     Math.min((p.tope?.monto ?? 0) / 2500, 10) - ((p.comercio ?? '').length > 30 ? 12 : 0) -
     (/adherid|seleccionad|subsidiad/i.test(p.comercio ?? '') ? 20 : 0) - (!pct && !p.cuotas ? 25 : 0) -
-    (p.requisitos?.some((r) => RESTRICTIVOS.has(r.tipo)) ? 15 : 0));
+    (p.requisitos?.some((r) => RESTRICTIVOS.has(r.tipo)) ? 15 : 0) - (REGIONALES.has(p.entidad) ? 30 : 0));
 }
 
 /** Las mejores de cada rubro y banco para cada uno de los próximos 7 días, con sus `pts`. */

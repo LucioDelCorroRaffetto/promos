@@ -11,6 +11,7 @@ import { ENTIDADES, RUBROS } from '../src/modelo.js';
 import { sincronizar } from '../src/sincronizar.js';
 import { loTengo } from '../src/consulta.js';
 import { requisitos } from '../src/requisitos.js';
+import { puntuar } from '../src/portada-datos.js';
 import { leerBancos } from '../src/asistente.js';
 
 const CLUBES = ['clarin365', 'clublanacion', 'clublavoz', 'clublagaceta', 'clubeldia'];
@@ -161,6 +162,10 @@ test('Club La Voz: el 2x1 cargado como 50 y el regalo cargado como 100 no son po
   assert.throws(() => lavoz.leerComercio('<html></html>', 'x'), /no trae las promos/);
 });
 
+test('Club La Voz: el comercio de prueba del sitio no entra', () => {
+  assert.deepEqual(lavoz.leerListado(listaLV(['A', 'B']).replace('name\\":\\"X', 'name\\":\\"PRUEBAS LA VOZ')).comercios.map((c) => c.clave), ['B']);
+});
+
 test('Club La Voz: si el paginado se corta o repite, no se borra lo que habÃ­a', async () => {
   const promo = { id: '', description: 'En todo', discount: 20, daysApplied: TODOS };
   const { r } = await conRed({ 'page=1': listaLV(['A', 'B'], { total: 4, lastPage: 2 }), 'page=2': listaLV(['A', 'B'], { total: 4, lastPage: 2 }), '/promociones/': tiendaLV([promo]) }, () => lavoz.leer({ pausaMs: 0 }));
@@ -222,4 +227,9 @@ test('el chat reconoce los clubes por sus nombres, sin confundir a Club La NaciÃ
   for (const [frase, id] of Object.entries(casos)) assert.deepEqual(leerBancos(frase).con, [id], frase);
   assert.deepEqual(leerBancos('tengo banco nacion').con, ['nacion']);
   assert.deepEqual(leerBancos('que hay para el dia sabado').con, []);
+});
+
+test('un club de una sola provincia no le gana la portada a uno nacional con la misma promo', () => {
+  const p = { comercio: 'YPF', descuentoPct: 30 };
+  assert.ok(puntuar({ ...p, entidad: 'clarin365' }) > puntuar({ ...p, entidad: 'clublavoz' }));
 });

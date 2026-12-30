@@ -20,7 +20,7 @@ export function leerListado(html = '') {
   return {
     total: d.total ?? null,
     ultima: d.lastPage ?? 1,
-    comercios: d.promotions.filter((p) => p.id && p.store?.slug).map((p) => ({ clave: p.id, huella: `${p.discount}|${p.tiene_beneficio_especial}`, url: `${WEB}/promociones/${p.store.slug}-${p.id}` })),
+    comercios: d.promotions.filter((p) => p.id && p.store?.slug && !/^pruebas?\b/i.test(p.store.name ?? '')).map((p) => ({ clave: p.id, huella: `${p.discount}|${p.tiene_beneficio_especial}`, url: `${WEB}/promociones/${p.store.slug}-${p.id}` })),
   };
 }
 
