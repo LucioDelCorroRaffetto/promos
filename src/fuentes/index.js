@@ -18,6 +18,11 @@ import * as brubank from './brubank.js';
 import * as coto from './coto.js';
 import * as dia from './dia.js';
 import * as carrefour from './carrefour.js';
+import * as clarin365 from './clarin365.js';
+import * as clublanacion from './clublanacion.js';
+import * as clublavoz from './clublavoz.js';
+import * as clublagaceta from './clublagaceta.js';
+import * as clubeldia from './clubeldia.js';
 import { LECTORES as PLAYDIGITAL } from './playdigital.js';
 
-export const FUENTES = { bbva, galicia, santander, provincia, nacion, macro, supervielle, ciudad, comafi, patagonia, modo, naranjax, uala, prex, personalpay, brubank, coto, dia, carrefour, ...PLAYDIGITAL };
+export const FUENTES = { bbva, galicia, santander, provincia, nacion, macro, supervielle, ciudad, comafi, patagonia, modo, naranjax, uala, prex, personalpay, brubank, coto, dia, carrefour, ...PLAYDIGITAL, clarin365, clublanacion, clublavoz, clublagaceta, clubeldia };
