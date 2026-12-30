@@ -5,6 +5,10 @@ import { leerCondiciones } from '../public/topes.js';
 import { compacto, diaSemana, hoyAR } from './texto.js';
 import { RESTRICTIVOS } from './requisitos.js';
 import { candidatasSemana } from './semana.js';
+import { ENTIDADES } from './modelo.js';
+
+/** Son muchos y los tiene poca gente: en la portada va menos de cada uno, para que siga abriendo rápido. */
+const CLUBES = new Set(ENTIDADES.filter((e) => e.tipo === 'club').map((e) => e.id));
 
 /** Clubes de una sola provincia: no encabezan la portada de todo el país. */
 const REGIONALES = new Set(['clublavoz', 'clublagaceta', 'clubeldia']);
@@ -35,7 +39,7 @@ export function candidatasPortada(promos, { hoy = hoyAR(), porGrupo = 6 } = {}) 
       if ((p.desde && p.desde > fecha) || (p.hasta && p.hasta < fecha) || (p.dias?.length && !p.dias.includes(dia))) continue;
       const k = `${p.rubro}|${p.entidad}`;
       const g = grupos.get(k) ?? grupos.set(k, new Set()).get(k);
-      if (g.size >= porGrupo || g.has(x.c)) continue;
+      if (g.size >= (CLUBES.has(p.entidad) ? Math.min(2, porGrupo) : porGrupo) || g.has(x.c)) continue;
       g.add(x.c); elegidas.set(p.id, x);
     }
   }

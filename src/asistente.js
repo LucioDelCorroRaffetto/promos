@@ -87,6 +87,7 @@ const SIEMPRE = { provincia: ['cuenta dni', 'bapro', 'provincia net'] };
 const SIN_BANCO = 'todos';
 // Medios que no necesitan tarjeta de crédito.
 const SIN_CREDITO = /^(?:debito|maestro|dinero-en-cuenta|cuenta-dni|buepp|prepaga|qr-mercadopago)$/;
+const CLUBES = new Set(ENTIDADES.filter((e) => e.tipo === 'club').map((e) => e.id)); // se usan con la credencial, no con una tarjeta de crédito
 const conCredito = (p) => Boolean(p.medios?.includes('credito')) && !p.medios.some((m) => SIN_CREDITO.test(m)); // si el banco no lo dice, no se descarta
 const minuscula = (s) => s[0].toLowerCase() + s.slice(1);
 const entre = (s) => (s ? ` (${s})` : '');
@@ -368,8 +369,8 @@ export function crearAsistente(promos, zonas = []) {
     // MODO de un banco que no sabemos si tiene: nunca antes que una que seguro puede usar.
     const ajeno = soloBancos(p) && !p.meta.bancos.some((b) => bancosDichos.has(b)) ? 200 : 0;
     const deOtra = ctx.tema?.nombre === 'farmacia' && /perfum|^gloss|juleriaque/i.test(p.comercio) ? 45 : 0; // una perfumería no es lo que busca quien va con una receta
-    const noDice = (ctx.debito || ctx.sinCredito) && !p.medios?.some((m) => SIN_CREDITO.test(m)) ? 100 : 0; // después de las que sí van sin crédito
-    const limita = deOtra + noDice + (!x.exclusiva && p.requisitos?.some((r) => RESTRICTIVOS.has(r.tipo)) ? 30 : 0);
+    const noDice = (ctx.debito || ctx.sinCredito) && !CLUBES.has(p.entidad) && !p.medios?.some((m) => SIN_CREDITO.test(m)) ? 100 : 0; // después de las que sí van sin crédito
+    const limita = deOtra + noDice + (/\bsuscripci[oó]n/i.test(p.titulo ?? '') ? 30 : 0) + (!x.exclusiva && p.requisitos?.some((r) => RESTRICTIVOS.has(r.tipo)) ? 30 : 0);
     const generico = /^(?:comercios?|locales|tiendas?|supermercados?|consulta)\b.*adherid|^consult|que acepten/i.test(p.comercio) ? 25 : 0;
     const base = ctx.monto ? ahorro(p, ctx.monto) / ctx.monto * 100 : p.descuentoPct ? Math.min(p.descuentoPct, 60) : Math.min((p.cuotas ?? 0), 24) / 2;
     return base - ajeno - limita - generico + (conFama ? Math.min(fama(p), 10) * 4 : 0) - (!p.descuentoPct && !p.cuotas ? 5 : 0);
@@ -1009,7 +1010,7 @@ export function crearAsistente(promos, zonas = []) {
     if (/\b(?:vence|vencimiento|hasta cuando|termina)\b/.test(t)) { const u = ultimoDia(primera); intro += u ? ` El último día es **${cuandoTxt(u, op.hoy)}**.` : ' El banco no publica fecha de fin.'; }
     if (/\btope\b|\bmaximo\b/.test(t) && !ctx.sinTope && primera.descuentoPct) intro += primera.tope?.monto ? ` Su tope es **${pesos(primera.tope.monto)}**${/diari|seman|mensu|compra|vigencia/i.test(primera.tope.frecuencia ?? '') ? ` (${primera.tope.frecuencia.toLowerCase()})` : ''}.${/\bpuedo gastar\b/.test(t) ? ' Es lo máximo que te devuelven: podés gastar más, pero ese resto va a precio normal.' : ''}` : ` ${noInforma(primera)}.`;
     if (tanda[0].aclara) intro += ` ${tanda[0].aclara}.`;
-    if ((ctx.debito || ctx.sinCredito) && !primera.medios?.some((m) => SIN_CREDITO.test(m))) intro += ' El banco no aclara si va con débito: confirmalo antes de pagar.';
+    if ((ctx.debito || ctx.sinCredito) && !CLUBES.has(primera.entidad) && !primera.medios?.some((m) => SIN_CREDITO.test(m))) intro += ' El banco no aclara si va con débito: confirmalo antes de pagar.';
     if (sinDatos) intro += ` De “${sinDatos}” no encontré promos.`;
     if (!ctx.dijoModo && misBancos.length && !misBancos.includes('modo') && !ctx.con.includes('modo') && tanda.some((x) => x.p.entidad === 'modo' && x.tengo !== false)) { ctx.dijoModo = true; intro += ' Las de MODO las pagás desde la app de tu banco o la de MODO.'; }
     if (nota && !(sinDatos && /no por marca/.test(nota))) { const min = primera.requisitos?.find((q) => q.tipo === 'minimo'); intro += /^Si piden una compra mínima/.test(nota) ? ` ${min ? `${min.texto}.` : 'El banco no nombra una compra mínima en lo que yo leo: confirmalo antes de pagar.'}` : ` ${nota}`; }

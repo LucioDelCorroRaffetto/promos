@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { paginaComercio } from '../src/comercio.js';
 import { semana } from '../src/semana.js';
 import { porIds } from '../src/consulta.js';
+import { crearAsistente } from '../src/asistente.js';
 import { candidatasPortada } from '../src/portada-datos.js';
 
 const HOY = '2026-12-30';
@@ -51,4 +52,13 @@ test('el service worker guarda todos los módulos y su lista termina donde se le
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   assert.ok(sw.includes("'manifest.json']"));
   for (const [, f] of app.matchAll(/^import .* from '\.\/([^']+)';/gm)) assert.ok(sw.includes(`'${f}'`), f);
+});
+
+test('chat: sin crédito, un club no va al fondo; y una suscripción no gana como comida', async () => {
+  const G = (e) => P({ rubro: 'gastronomia', marca: undefined, ...e });
+  const a = crearAsistente([G({ comercio: 'Mostaza', entidad: 'clarin365', titulo: '30% de descuento', descuentoPct: 30 }), G({ comercio: 'Havanna', entidad: 'santander', medios: ['debito'], descuentoPct: 15 }),
+    G({ comercio: 'Rappi', entidad: 'clarin365', titulo: '80% de descuento en la suscripción de Rappi Pro', descuentoPct: 80 })], []);
+  const r = await a.responder('no tengo crédito, algo para comer?', null, { hoy: HOY, bancos: ['clarin365', 'santander'] });
+  assert.equal(r.promos[0].comercio, 'Mostaza');
+  assert.doesNotMatch(r.texto, /no aclara si va con débito/);
 });
