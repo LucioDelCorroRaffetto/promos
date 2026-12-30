@@ -25,4 +25,8 @@ import * as clublagaceta from './clublagaceta.js';
 import * as clubeldia from './clubeldia.js';
 import { LECTORES as PLAYDIGITAL } from './playdigital.js';
 
-export const FUENTES = { bbva, galicia, santander, provincia, nacion, macro, supervielle, ciudad, comafi, patagonia, modo, naranjax, uala, prex, personalpay, brubank, coto, dia, carrefour, ...PLAYDIGITAL, clarin365, clublanacion, clublavoz, clublagaceta, clubeldia };
+export const FUENTES = { bbva, galicia, santander, provincia, nacion, macro, supervielle, ciudad, comafi, patagonia, modo, naranjax, uala, prex, personalpay, brubank, coto, dia, carrefour, ...PLAYDIGITAL, clublavoz, clubeldia };
+
+// Programados pero apagados hasta tener un permiso claro: los términos de esos diarios prohíben republicar su contenido
+// y no aclaran qué pasa con el catálogo del club (ver README). Para prenderlos, pasarlos a FUENTES.
+export const EN_PAUSA = { clarin365, clublanacion, clublagaceta };

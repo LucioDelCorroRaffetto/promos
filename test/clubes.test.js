@@ -6,7 +6,7 @@ import * as nacion from '../src/fuentes/clublanacion.js';
 import * as lavoz from '../src/fuentes/clublavoz.js';
 import * as gaceta from '../src/fuentes/clublagaceta.js';
 import * as eldia from '../src/fuentes/clubeldia.js';
-import { FUENTES } from '../src/fuentes/index.js';
+import { EN_PAUSA, FUENTES } from '../src/fuentes/index.js';
 import { ENTIDADES, RUBROS } from '../src/modelo.js';
 import { sincronizar } from '../src/sincronizar.js';
 import { loTengo } from '../src/consulta.js';
@@ -202,9 +202,13 @@ test('Club El Día: ficha y paginado cortado', async () => {
 });
 
 // ---- En la app
+test('los clubes sin permiso claro no se leen', () => {
+  assert.deepEqual(CLUBES.filter((id) => id in FUENTES), ['clublavoz', 'clubeldia']);
+});
+
 test('los clubes están registrados como clubes, y sus promos no figuran como de un banco ni como de Telegram', () => {
   for (const id of CLUBES) {
-    assert.equal(FUENTES[id].info.entidad, id);
+    assert.equal((FUENTES[id] ?? EN_PAUSA[id]).info.entidad, id);
     assert.equal(ENTIDADES.find((e) => e.id === id)?.tipo, 'club');
   }
   const promos = [

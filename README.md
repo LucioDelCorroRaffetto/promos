@@ -93,10 +93,10 @@ cada banco, sin login, identificándose con un User-Agent propio y con pausas:
 | Coto | JSON de su página de descuentos (`/rest/model/atg/actors/cProfileActor/getPromocionesMulticanal`) | — | ~80 promos de muchos bancos, billeteras (incluye Mercado Pago) y tarjetas. |
 | Día | bloque de promos de `diaonline.supermercadosdia.com.ar/medios-de-pago-y-promociones` | — | ~20; % y vigencia salen del legal. |
 | Carrefour | GraphQL público de su tienda (`/_v/segment/graphql/v1`, GetPromotions/GetBanks/GetCards) | 1,2 s | ~30; incluye Mercado Pago, Carrefour Banco y Club La Nación. |
-| Clarín 365 (club) | la API de su buscador (`365.clarin.com/api/v1/search/companies`) | 1 pedido (~1,4 MB) | ~900 comercios, ~1100 promos; sin fechas. Separa 365 Clásica de 365 Plus. |
-| Club La Nación (club) | mapa del sitio (`club.lanacion.com.ar/sitemap-cuentas.xml`) y el JSON embebido en la página de cada comercio | 1 s | ~550 comercios. Hasta 300 páginas por día (~6 min); completo al segundo día y después un repaso semanal. |
+| Clarín 365 (club, **apagado**) | la API de su buscador (`365.clarin.com/api/v1/search/companies`) | 1 pedido (~1,4 MB) | ~900 comercios, ~1100 promos; sin fechas. Separa 365 Clásica de 365 Plus. |
+| Club La Nación (club, **apagado**) | mapa del sitio (`club.lanacion.com.ar/sitemap-cuentas.xml`) y el JSON embebido en la página de cada comercio | 1 s | ~550 comercios. Hasta 300 páginas por día (~6 min); completo al segundo día y después un repaso semanal. |
 | Club La Voz, Córdoba (club) | `club.lavoz.com.ar/beneficios?page=N` y la página de cada comercio | 1 s | 240 comercios. Carga los 2x1 como "50": se corrige con el texto. |
-| Club La Gaceta, Tucumán (club) | `club.lagaceta.com.ar`: rubros, su "ver más" y la página de cada beneficio | 1 s | ~230 beneficios. |
+| Club La Gaceta, Tucumán (club, **apagado**) | `club.lagaceta.com.ar`: rubros, su "ver más" y la página de cada beneficio | 1 s | ~230 beneficios. |
 | Club El Día, La Plata (club) | `club.eldia.com/Home/Buscar?page=N` y la ficha de cada beneficio | 1 s | ~55 beneficios; sin fechas. |
 
 Se respeta `robots.txt`: por ejemplo MODO prohíbe `/api/`, así que no se usa. La excepción
@@ -107,7 +107,8 @@ Una vez por día alcanza: las promos cambian por semana o por mes.
 Los 2x1 van sin porcentaje, el nivel de credencial (Plus, Premium, Black) sale como condición, y los detalles ya leídos se guardan y se
 repasan de a poco para no alargar la corrida. Se leen sin login y sin bajar sus logos. Sobre los términos (revisados el 30/12/2026): los de
 Clarín, La Nación y La Gaceta prohíben republicar el contenido **del diario** y nombran ese sitio, no el del club; los reglamentos de los clubes no
-dicen nada de leer el catálogo. Es una interpretación, no un permiso: si alguno pide que no se use, se saca su línea de `src/fuentes/index.js`.
+dicen nada de leer el catálogo. Eso no es un permiso, así que esos tres están programados pero **apagados** (`EN_PAUSA` en `src/fuentes/index.js`);
+se leen solo La Voz y El Día. Si alguno pide que no se use, se pasa también a `EN_PAUSA`.
 
 **No se pudieron sumar** (sin fuente pública usable, o no lo permiten): MÁS OSDE (se ve sin login, pero el "Acuerdo con el usuario" de `www.osde.com.ar` prohíbe copiar
 y divulgar su contenido), CencoPay (los términos de uso de `cencopay.ar` prohíben copiar y publicar su contenido), el catálogo propio de Mercado Pago (solo con login en la app;
