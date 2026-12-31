@@ -1,7 +1,7 @@
 # Avisos al celular
 
 Un aviso por día, como mucho, con las promos que le sirven a cada persona y, si quiere, primero las de sus comercios y rubros.
-Son opcionales y están apagados. **Hoy no están activos:** hasta hacer los pasos de abajo, la web no muestra nada nuevo y no se manda nada.
+Son opcionales. **Estado:** la opción ya aparece en el perfil, pero la variable `AVISOS` está en `simular`: se cuenta y no se manda nada (falta el paso 5).
 
 ## Cómo funciona
 
@@ -33,13 +33,14 @@ Ese permiso alcanza a toda la base, también a los perfiles: Firestore no deja l
 
 ## Pasos para activarlos (los hace Lucio, en este orden)
 
-Hecho hasta ahora: el paso 1. Ninguna clave se pega en un chat.
+Hechos los pasos 1 a 3 (30 y 31/12/2026). Ninguna clave se pega en un chat.
 
 **1. Publicar las reglas. Hecho el 30/12/2026:** `firestore.rules` ya incluye `/avisos` y es lo que está publicado en la consola de Firebase.
 La colección `avisos` se crea sola cuando alguien los prende.
 
-**2. Permitir que GitHub lea y actualice los avisos.** En [Cloud Shell](https://shell.cloud.google.com/?project=promos-a1038), con la cuenta dueña del proyecto.
-Si en algún momento pide una tarjeta o activar la facturación, **parar ahí**: no hace falta para esto según lo esperado, pero la guía de Google la nombra y no se probó.
+**2. Permitir que GitHub lea y actualice los avisos. Hecho el 31/12/2026** desde los formularios de la consola (IAM → Federación de identidades, Roles e IAM), sin tarjeta.
+Estos comandos hacen lo mismo, para rehacerlo. En [Cloud Shell](https://shell.cloud.google.com/?project=promos-a1038), con la cuenta dueña del proyecto.
+Si en algún momento pide una tarjeta o activar la facturación, **parar ahí**: el 31/12/2026 no hizo falta.
 
 ```bash
 P=promos-a1038
@@ -47,7 +48,7 @@ N=$(gcloud projects describe $P --format='value(projectNumber)')
 gcloud services enable iam.googleapis.com sts.googleapis.com --project=$P
 gcloud iam workload-identity-pools create github-avisos --project=$P --location=global --display-name="GitHub avisos"
 gcloud iam workload-identity-pools providers create-oidc github --project=$P --location=global \
-  --workload-identity-pool=github-avisos --issuer-uri="https://token.actions.githubusercontent.com/" \
+  --workload-identity-pool=github-avisos --issuer-uri="https://token.actions.githubusercontent.com" \
   --attribute-mapping="google.subject=assertion.sub,attribute.repository_id=assertion.repository_id,attribute.ref=assertion.ref" \
   --attribute-condition="assertion.repository_id=='1510232433' && assertion.ref=='refs/heads/main' && assertion.sub.endsWith(':ref:refs/heads/main')"
 gcloud iam roles create avisosClub --project=$P --title="Avisos del Club" \
@@ -60,7 +61,7 @@ echo "projects/$N/locations/global/workloadIdentityPools/github-avisos/providers
 Vale solo para este repo (por número, no por nombre), la rama `main` y el trabajo `avisos`: el que lee los bancos queda afuera.
 La última línea no es secreta: va en GitHub → Settings → Secrets and variables → Actions → **Variables** → `GCP_PROVEEDOR`.
 
-**3. Crear las claves de los avisos.** En la PC, con `gh` y la sesión iniciada. Guarda la privada como secreto de GitHub sin mostrarla, y la pública como variable:
+**3. Crear las claves de los avisos. Hecho el 31/12/2026.** En la PC, con `gh` y la sesión iniciada. Guarda la privada como secreto de GitHub sin mostrarla, y la pública como variable:
 
 ```powershell
 node scripts/claves-avisos.js --crear
