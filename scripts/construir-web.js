@@ -14,7 +14,7 @@ import { tarjetaQuePide } from '../src/tarjetas.js';
 import { marcaDe } from '../public/marcas.js';
 import { idEstable } from '../public/historial.js';
 import { leerCondiciones } from '../public/topes.js';
-import { hoyAR, sinCss, ultimoDia } from '../src/texto.js';
+import { hoyAR, nombreLimpio, sinCss, ultimoDia } from '../src/texto.js';
 import { asignador, cargarIndice, CARPETA } from '../src/logos.js';
 import { cargarLocales, claveLocales } from '../src/locales.js';
 import { armarCercanos, armarLugares, sanear } from '../src/zonas.js';
@@ -24,7 +24,7 @@ const SITIO = join(RAIZ, 'sitio');
 const archivo = process.argv[2] ?? join(RAIZ, 'data', 'promos.json');
 
 const datos = JSON.parse(await readFile(archivo, 'utf8')); // si falta el archivo, falla: nunca publicar vacío
-for (const p of datos.promos) p.id = idEstable(p); // códigos viejos de Naranja X
+for (const p of datos.promos) { p.id = idEstable(p); p.comercio = sinCss(nombreLimpio(p.comercio)); } // códigos viejos de Naranja X y nombres rotos
 
 await rm(SITIO, { recursive: true, force: true });
 await cp(join(RAIZ, 'public'), SITIO, { recursive: true });

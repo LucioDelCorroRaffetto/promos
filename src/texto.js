@@ -93,6 +93,15 @@ export function textoDias(dias) {
 }
 
 /** Saca reglas CSS que algunos bancos dejan mezcladas en sus textos ("100% de ahorro y #x > div { … }"). */
+/** Nombre de comercio con códigos de página web sin traducir ("L&#39;Artisan", "Mimo &amp; Co"). */
+export function nombreLimpio(s) {
+  if (!s || !/&[#\w]+;|#amp/.test(s)) return s;
+  return s.replace(/(\p{L})(?:&amp;amp;|#amp#amp#)(?=\p{Ll})/gu, '$1ñ') // la ñ llegó rota dos veces: "Camari&amp;amp;as"
+    .replace(/#amp#/g, '&').replace(/&amp;/g, '&')
+    .replace(/&#(\d{2,5});/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&quot;/g, '"').replace(/&nbsp;/g, ' ')
+    .replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
+}
+
 export function sinCss(s) {
   if (!s || !s.includes('{')) return s;
   const limpio = s.replace(/(?:[#.][A-Za-z][\w-]*|\[[a-z-]+[*^$~|]?=)[^{}]*\{[^{}]*(?:\}|$)/g, ' ').replace(/\s+/g, ' ').trim();

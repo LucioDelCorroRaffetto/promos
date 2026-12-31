@@ -462,3 +462,24 @@ test('decimocuarto examen: vuelve a lo que ya mostró, débito, gracias con preg
   // Un monto o un día nuevos son una búsqueda, no una duda sobre lo anterior.
   assert.match((await di(['coto con bbva', 'pizza', 'si gasto 15 mil en coto cuanto me devuelven, tiene tope?'])).texto, /Gastando \$15\.000/);
 });
+
+test('examen de control: cambia de día o de banco, lo que no sabe y todos los bancos', async () => {
+  const di = async (q, bancos = []) => charla(q, { bancos });
+  assert.equal((await di(['coto el lunes', 'no, no el lunes, el sábado'])).ctx.fecha, '2026-12-26');
+  assert.equal((await di(['hola, manana hay algo en coto?'])).ctx.fecha, '2026-12-25');
+  assert.equal((await di(['y en coto los martes? porque el mes pasado vi algo'])).ctx.fecha, '2026-12-29');
+  const uala = await di(['coto', 'ah pero era con santander no bbva, me confundí']);
+  assert.ok(uala.promos.length); assert.ok(uala.promos.every((x) => x.entidad !== 'bbva'));
+  const todos = await di(['coto', 'el que sea mejor, sin importar el banco'], ['macro']);
+  assert.ok(todos.promos.some((x) => x.entidad === 'bbva'));
+  assert.match((await di(['coto', 'por que me sale que ya use la promo si no la use?'])).texto, /no tengo acceso a tu cuenta/);
+  assert.match((await di(['modo cobra comision a los comercios?'])).texto, /De comisiones no sé/);
+  assert.match((await di(['el bbva tiene wifi gratis en sucursal?'])).texto, /No sé si hay wifi/);
+  assert.match((await di(['coto', 'si uso la tarjeta de mi señora, cuenta?'])).texto, /la tarjeta con la que se paga/);
+  assert.match((await di(['coto con bbva', 'cuando vence, a fin de mes o son dias desde la compra?'])).texto, /una fecha fija/);
+  assert.match((await di(['coto', 'mi tope era 5 mil, es por compra o por mes?'])).texto, /\$5\.000/);
+  assert.match((await di(['coto', 'mi tope era 99 mil, es por compra o por mes?'])).texto, /Ninguna de las que te mostré/);
+  assert.match((await di(['pizza', 'y si pido x rappi, sigue valiendo?'])).texto, /casi nunca lo aclara/);
+  assert.match((await di(['pizza', 'que dia es mejor, el finde x la noche o entre semana'])).texto, /todos los días/);
+  assert.match((await di(['mcdonalds', 'cual me conviene si gasto 12 lucas'], ['macro'])).texto, /Con tus bancos no hay/);
+});
