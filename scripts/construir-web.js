@@ -24,7 +24,8 @@ const SITIO = join(RAIZ, 'sitio');
 const archivo = process.argv[2] ?? join(RAIZ, 'data', 'promos.json');
 
 const datos = JSON.parse(await readFile(archivo, 'utf8')); // si falta el archivo, falla: nunca publicar vacío
-for (const p of datos.promos) { p.id = idEstable(p); p.comercio = sinCss(nombreLimpio(p.comercio)); } // códigos viejos de Naranja X y nombres rotos
+const nombreOriginal = new Map(); // las listas de locales se guardaron con el nombre como vino
+for (const p of datos.promos) { nombreOriginal.set(p, p.comercio); p.id = idEstable(p); p.comercio = sinCss(nombreLimpio(p.comercio)); } // códigos viejos de Naranja X y nombres rotos
 
 await rm(SITIO, { recursive: true, force: true });
 await cp(join(RAIZ, 'public'), SITIO, { recursive: true });
@@ -74,7 +75,7 @@ const logoDe = asignador(datos.promos, await cargarIndice());
 const leidos = await cargarLocales(join(dirname(archivo), 'locales.json'));
 const locales = new Map();
 function localesDe(p) {
-  const a = claveLocales(p);
+  const a = claveLocales({ ...p, comercio: nombreOriginal.get(p) ?? p.comercio });
   const l = a && (p.entidad === 'ciudad' ? p.meta.locales : leidos[a]?.l);
   if (!l?.length) return null;
   locales.set(a, l);

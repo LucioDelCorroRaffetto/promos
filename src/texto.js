@@ -96,8 +96,8 @@ export function textoDias(dias) {
 /** Nombre de comercio con códigos de página web sin traducir ("L&#39;Artisan", "Mimo &amp; Co"). */
 export function nombreLimpio(s) {
   if (!s || !/&[#\w]+;|#amp/.test(s)) return s;
-  return s.replace(/(\p{L})(?:&amp;amp;|#amp#amp#)(?=\p{Ll})/gu, '$1ñ') // la ñ llegó rota dos veces: "Camari&amp;amp;as"
-    .replace(/#amp#/g, '&').replace(/&amp;/g, '&')
+  return s.replace(/(?:&amp;amp;|#amp#amp#)(?=\p{Ll})/gu, 'ñ') // la ñ llegó rota dos veces: "Camari&amp;amp;as"
+    .replace(/#amp#/g, '&').replace(/&(?:amp;)+/g, '&')
     .replace(/&#(\d{2,5});/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&quot;/g, '"').replace(/&nbsp;/g, ' ')
     .replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
 }
