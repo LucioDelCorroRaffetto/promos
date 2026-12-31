@@ -1,7 +1,7 @@
 # Avisos al celular
 
 Un aviso por día, como mucho, con las promos que le sirven a cada persona y, si quiere, primero las de sus comercios y rubros.
-Son opcionales. **Estado:** la opción ya aparece en el perfil, pero la variable `AVISOS` está en `simular`: se cuenta y no se manda nada (falta el paso 5).
+Son opcionales. **Estado:** activos desde el 31/12/2026 (variable `AVISOS` en `si`). Salen en las corridas programadas; para frenar todo, borrar esa variable.
 
 ## Cómo funciona
 
@@ -33,7 +33,7 @@ Ese permiso alcanza a toda la base, también a los perfiles: Firestore no deja l
 
 ## Pasos para activarlos (los hace Lucio, en este orden)
 
-Hechos los pasos 1 a 3 (30 y 31/12/2026). Ninguna clave se pega en un chat.
+Hechos todos (30 y 31/12/2026). Ninguna clave se pega en un chat.
 
 **1. Publicar las reglas. Hecho el 30/12/2026:** `firestore.rules` ya incluye `/avisos` y es lo que está publicado en la consola de Firebase.
 La colección `avisos` se crea sola cuando alguien los prende.
