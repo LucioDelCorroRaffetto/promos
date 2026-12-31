@@ -1020,6 +1020,8 @@ export function crearAsistente(promos, zonas = []) {
     if (/\btope\b|\bmaximo\b/.test(t) && !ctx.sinTope && primera.descuentoPct) intro += primera.tope?.monto ? ` Su tope es **${pesos(primera.tope.monto)}**${/diari|seman|mensu|compra|vigencia/i.test(primera.tope.frecuencia ?? '') ? ` (${primera.tope.frecuencia.toLowerCase()})` : ''}.${/\bpuedo gastar\b/.test(t) ? ' Es lo máximo que te devuelven: podés gastar más, pero ese resto va a precio normal.' : ''}` : ` ${noInforma(primera)}.`;
     if (/\brappi ?pro\b|\bpedidos ?ya plus\b/i.test(primera.comercio) && !pideMas) intro += ` Ojo: es para la suscripción ${primera.comercio}, no para lo que pidas.`;
     if (/\b(?:cuales son los|que) dias\b/.test(t) && !locales && !pideMas) intro += ` Vale ${primera.dias?.length && primera.dias.length < 7 ? `los ${primera.dias.map((d) => DIAS_LARGOS[d - 1]).join(', ').replace(/, ([^,]+)$/, ' y $1')}` : 'todos los días'}.`;
+    const cerrada = !tanda[0].exclusiva && !pideMas && primera.requisitos?.find((q) => RESTRICTIVOS.has(q.tipo));
+    if (cerrada && !normalizar(intro).includes(normalizar(cerrada.texto))) intro += ` Ojo, no es para todos: ${minuscula(cerrada.texto)}.`;
     if (tanda[0].aclara) intro += ` ${tanda[0].aclara}.`;
     if ((ctx.debito || ctx.sinCredito) && !CLUBES.has(primera.entidad) && !primera.medios?.some((m) => SIN_CREDITO.test(m))) intro += ' El banco no aclara si va con débito: confirmalo antes de pagar.';
     if (sinDatos) intro += ` De “${sinDatos}” no encontré promos.`;

@@ -427,3 +427,9 @@ test('decimotercer examen: pausas, bancos mal escritos, a pie, topes y el año',
   const r1 = await lejos.responder('coto', null, { hoy: HOY, bancos: [] });
   assert.match((await lejos.responder('hasta cuando', r1.ctx, { hoy: HOY, bancos: [] })).texto, /24\/12\/2027/);
 });
+
+test('una promo que no es para todos se avisa en la respuesta, salvo que ya haya dicho que le corresponde', async () => {
+  const jub = crearAsistente([p(1, 'todos', 'Coto', { rubro: 'supermercados', descuentoPct: 15, requisitos: [{ tipo: 'jubilados', texto: 'Jubilados' }] })], []);
+  assert.match((await jub.responder('coto', null, { hoy: HOY, bancos: [] })).texto, /no es para todos: jubilados/);
+  assert.doesNotMatch((await jub.responder('soy jubilado, hay algo en coto?', null, { hoy: HOY, bancos: [] })).texto, /no es para todos/);
+});

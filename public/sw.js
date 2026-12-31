@@ -1,6 +1,6 @@
 // Service worker: la app abre aunque no haya red (muestra la última búsqueda guardada).
 importScripts('sw-avisos.js'); // avisos al celular: recibirlos y abrirlos
-const CACHE = 'promos-v44';
+const CACHE = 'promos-v45';
 const LOGOS = 'promos-logos'; // no cambian nunca: sobreviven a las versiones de la app
 const ARCHIVOS = ['./', 'index.html', 'app.js', 'cuenta.js', 'chat.js', 'historial.js', 'ubicacion.js', 'marcas.js', 'nombres.js', 'comercio.js', 'destinos.js', 'destinos-creditos.js', 'estilos.css', 'icono.svg', 'icono-192.png', 'icono-512.png', 'rata.svg', 'topes.js', 'compras-vista.js', 'semana-vista.js', 'tarjetas.js', 'avisos.js', 'instalar.js', 'sw-avisos.js', 'manifest.json'];
 
