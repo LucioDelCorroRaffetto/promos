@@ -9,6 +9,7 @@ import { crearComercio } from './comercio.js';
 import { claveComercio } from './nombres.js';
 import { crearVista } from './compras-vista.js';
 import { avisoTope, editar, hoyAR, leerCondiciones, responder, topeRestante } from './topes.js';
+import { crearInstalar } from './instalar.js';
 import { crearSemana } from './semana-vista.js';
 import { crearTarjetas, hayDetalle, soloDeBancos, validarTarjetas } from './tarjetas.js';
 import { idEstable, leerMontoGasto, nuevaCompra, recomendar, resumen, validarCompras } from './historial.js';
@@ -77,6 +78,7 @@ const avisos = crearAvisos({
   rubros: () => rubrosLista.filter((r) => r.id !== 'otros').map((r) => ({ id: r.id, nombre: NOMBRE_CORTO[r.id] ?? r.nombre })),
   buscarComercio: (q) => enFondo('buscar', { q, limite: 1 }).then((r) => r.resultados[0]?.comercio ?? ''),
 });
+crearInstalar({ caja: $('instalar'), enlace: $('instalarEnlace'), icono, avisar });
 // Cuenta opcional: sincroniza el perfil entre dispositivos.
 const cuenta = crearCuenta({
   leer: () => ({ bancos: [...misBancos], compras: misDias.compras, cobro: misDias.cobro }),

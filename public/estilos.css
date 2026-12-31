@@ -606,3 +606,17 @@ body { padding-bottom: calc(62px + env(safe-area-inset-bottom)); }
 .avisos-sumar input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border: 1.5px solid var(--borde); border-radius: 12px; background: var(--superficie); color: var(--texto); font: inherit; font-size: 1rem; }
 #panelCuenta .avisos-sumar .boton-secundario { width: auto; flex: none; }
 .avisos-celu .cuenta-mensaje { margin: 6px 0; }
+
+/* Invitación a instalar la app: una franja, para no tapar las promos */
+.instalar { display: flex; align-items: center; gap: 12px; margin: 12px 0 2px; padding: 9px 4px 9px 10px; border: 1px solid var(--borde); border-radius: 16px; background: var(--superficie); animation: aparecer .3s ease-out; }
+.instalar[hidden] { display: none; }
+.instalar img { flex: none; border-radius: 11px; }
+.instalar p { flex: 1; min-width: 0; margin: 0; line-height: 1.25; } .instalar p b, .instalar p span { display: block; } .instalar p span { margin-top: 2px; font-size: .82rem; color: var(--suave); }
+.instalar .boton-principal { flex: none; min-height: 44px; padding: 0 16px; }
+.instalar-cerrar { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: none; background: none; color: var(--suave); cursor: pointer; } .instalar-cerrar .ico { width: 18px; height: 18px; }
+
+/* Con una ventana abierta, la página de atrás no se mueve (perfil, ficha y chat en el celular; el chat al costado, en la PC, la deja libre).
+   El lugar de la barra de scroll se conserva para que en la PC no salte el ancho. */
+html:has(dialog:modal) { overflow: hidden; scrollbar-gutter: stable; }
+.dialogo, .dialogo-cuerpo { overscroll-behavior: contain; }
+@media (max-width: 340px) { .acciones .boton-secundario { gap: 5px; padding-inline: 5px; font-size: .8rem; } }

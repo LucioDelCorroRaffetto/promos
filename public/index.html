@@ -25,6 +25,7 @@
   <link rel="modulepreload" href="marcas.js">
   <link rel="modulepreload" href="nombres.js">
   <link rel="modulepreload" href="comercio.js">
+  <link rel="modulepreload" href="instalar.js">
   <link rel="modulepreload" href="destinos.js">
   <link rel="modulepreload" href="destinos-creditos.js">
 </head>
@@ -54,6 +55,7 @@
   <section id="preguntaReintegro" class="pregunta-reintegro" aria-label="Reintegros" hidden></section>
 
   <main id="vistaBancos">
+    <section id="instalar" class="instalar" aria-label="Instalar la app" hidden></section>
     <nav class="rubros" id="rubros" aria-label="Rubros"></nav>
     <section class="filtros" aria-label="Filtros">
       <div class="segmento" role="group" aria-label="Día">
@@ -100,6 +102,7 @@
     <div id="avisos"></div>
     <p class="aclaracion"><b>No es ser rata, es saber comprar.</b> Acá “rata” es un elogio: es quien no regala la plata.</p>
     <p class="aclaracion">Los datos salen de las páginas oficiales de cada banco y billetera, y se actualizan todos los días. Confirmá siempre en la fuente antes de pagar.</p>
+    <button type="button" id="instalarEnlace" class="enlace" hidden>Instalar la app en este dispositivo</button>
     <details class="fuentes">
       <summary>Ver fuentes y última actualización</summary>
       <div id="fuentes"></div>

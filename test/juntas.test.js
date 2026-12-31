@@ -76,3 +76,10 @@ test('la app se puede instalar: íconos PNG de 192 y 512, del tamaño que dicen 
   }
   assert.match(await leer('index.html', 'utf8'), /apple-touch-icon" href="icono-180\.png"/);
 });
+
+test('con una ventana abierta no se mueve la página de atrás, y todo lo que importa la app queda sin conexión', async () => {
+  const leer = (f) => readFile(new URL(`../public/${f}`, import.meta.url), 'utf8');
+  assert.match(await leer('estilos.css'), /html:has\(dialog:modal\) \{ overflow: hidden;/);
+  const sw = await leer('sw.js');
+  for (const [, m] of (await leer('app.js')).matchAll(/from '\.\/([\w-]+\.js)'/g)) assert.ok(sw.includes(`'${m}'`), m);
+});
