@@ -55,7 +55,7 @@ export function soporte(w = window) {
 }
 
 const NO_SE_PUEDE = {
-  negado: 'Tenés bloqueadas las notificaciones de esta página. Habilitalas en los permisos del sitio de tu navegador y volvé a entrar acá.',
+  negado: 'Las notificaciones de esta página están bloqueadas. Si es una pestaña de incógnito o la abriste desde otra app (WhatsApp, Instagram), abrila en una pestaña común de tu navegador. Si no, tocá el ícono a la izquierda de la dirección → Permisos → Notificaciones → Permitir, y volvé a entrar acá.',
   iphone: 'En iPhone los avisos andan solo con la app en la pantalla de inicio: tocá Compartir, “Agregar a inicio”, abrila desde ahí y entrá con tu cuenta.',
   no: 'Este navegador no puede recibir avisos. Probá con Chrome, Edge, Firefox o Safari actualizados.',
 };

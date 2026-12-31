@@ -62,3 +62,17 @@ test('chat: sin crédito, un club no va al fondo; y una suscripción no gana com
   assert.equal(r.promos[0].comercio, 'Mostaza');
   assert.doesNotMatch(r.texto, /no aclara si va con débito/);
 });
+
+test('la app se puede instalar: íconos PNG de 192 y 512, del tamaño que dicen y guardados sin conexión', async () => {
+  const leer = (f, c) => readFile(new URL(`../public/${f}`, import.meta.url), c);
+  const { icons } = JSON.parse(await leer('manifest.json', 'utf8'));
+  const sw = await leer('sw.js', 'utf8');
+  for (const n of [192, 512]) assert.ok(icons.some((i) => i.sizes === `${n}x${n}` && i.type === 'image/png' && i.purpose === 'any'), String(n));
+  assert.ok(icons.some((i) => i.purpose === 'maskable'));
+  for (const i of icons.filter((x) => x.type === 'image/png')) {
+    const b = await leer(i.src);
+    assert.equal(`${b.readUInt32BE(16)}x${b.readUInt32BE(20)}`, i.sizes);
+    assert.ok(sw.includes(`'${i.src}'`), i.src);
+  }
+  assert.match(await leer('index.html', 'utf8'), /apple-touch-icon" href="icono-180\.png"/);
+});
