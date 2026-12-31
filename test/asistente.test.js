@@ -335,11 +335,11 @@ test('MODO de un banco puntual: lo aclara y no la pone primera si no sabe si lo 
   assert.equal(sin.promos.find((x) => x.comercio === 'Super Uno').soloBancos, 'solo Banco Ciudad');
   assert.equal(sin.promos.find((x) => x.comercio === 'Super Tres').soloBancos, 'solo algunos bancos');
   assert.equal(sin.promos.find((x) => x.comercio === 'Super Cuatro').soloBancos, undefined);
-  assert.match((await di('supermercado', ['ciudad'])).texto, /gratis\*\* en Super Uno con MODO \(solo Banco Ciudad\)/);
-  assert.match((await di('supermercado con ciudad')).texto, /gratis\*\* en Super Uno con MODO \(solo Banco Ciudad\)/);
+  assert.match((await di('supermercado', ['ciudad'])).texto, /gratis\*\* en Super Uno con MODO \(solo clientes de Banco Ciudad\)/);
+  assert.match((await di('supermercado con ciudad')).texto, /gratis\*\* en Super Uno con MODO \(solo clientes de Banco Ciudad\)/);
   assert.match((await di('supermercado', ['modo', 'macro'])).texto, /Super Dos con Macro/);
-  assert.match((await di('kiosco pepe con modo')).texto, /40%\*\* \(solo Macro o Galicia\)/);
-  assert.match((await di('gasto 30 mil en kiosco pepe y 8 mil en coto')).texto, /Kiosco Pepe: .*MODO \(solo Macro o Galicia\)/i);
+  assert.match((await di('kiosco pepe con modo')).texto, /40%\*\* \(solo clientes de Macro o Galicia\)/);
+  assert.match((await di('gasto 30 mil en kiosco pepe y 8 mil en coto')).texto, /Kiosco Pepe: .*MODO \(solo clientes de Macro o Galicia\)/i);
 });
 
 test('décimo examen: reclamos, topes, mínimos, efectivo y un banco por compra', async () => {
@@ -432,4 +432,33 @@ test('una promo que no es para todos se avisa en la respuesta, salvo que ya haya
   const jub = crearAsistente([p(1, 'todos', 'Coto', { rubro: 'supermercados', descuentoPct: 15, requisitos: [{ tipo: 'jubilados', texto: 'Jubilados' }] })], []);
   assert.match((await jub.responder('coto', null, { hoy: HOY, bancos: [] })).texto, /no es para todos: jubilados/);
   assert.doesNotMatch((await jub.responder('soy jubilado, hay algo en coto?', null, { hoy: HOY, bancos: [] })).texto, /no es para todos/);
+});
+
+test('decimocuarto examen: vuelve a lo que ya mostró, débito, gracias con pregunta y verdulerías', async () => {
+  const promos = [...PROMOS,
+    p(20, 'galicia', 'Farmacity', { rubro: 'farmacia', cuotas: 6, medios: ['visa', 'credito'], tarjeta: { tipos: ['credito'], marcas: ['visa'] } }),
+    p(21, 'macro', 'Osaka Sushi', { descuentoPct: 30, tope: { monto: 9000, frecuencia: 'Mensual' } }),
+    p(22, 'bbva', 'Noblex', { rubro: 'electro', cuotas: 12, hasta: HOY }),
+    p(23, 'naranjax', 'Verduleria Carlitos', { rubro: 'supermercados', cuotas: 3 }),
+    p(24, 'naranjax', 'La Verduleria - Moda Informal', { rubro: 'indumentaria', descuentoPct: 40 }),
+    p(25, 'santander', 'Coffee Town', { descuentoPct: 35 }),
+  ];
+  const B = crearAsistente(promos, zonas);
+  const di = async (frases, bancos = []) => { let ctx = null; let r; for (const f of frases) { r = await B.responder(f, ctx, { hoy: HOY, bancos, traerLocales: async (a) => LOCALES[a] }); ctx = r.ctx; } return r; };
+  assert.match((await di(['pizza', 'mejor sushi', 'bueno dejá, qué tope tiene el de pizza?'])).texto, /Pizza Piola/);
+  assert.match((await di(['farmacity con galicia', 'no la de crédito, la de débito. cambia el tope?'])).texto, /con débito no vale/);
+  assert.match((await di(['coto con bbva', 'gracias, me puede repetir lo del tope?'])).texto, /\$5\.000/);
+  assert.match((await di(['coto con bbva', 'dale gracias, cuanto dura eso?'])).texto, /último día|no publica fecha/);
+  assert.match((await di(['noblex', 'y vence cuando la promo de philco?'])).texto, /De Philco no encontré promos\..*Noblex/);
+  assert.match((await di(['noblex', 'cuanto es el descuento real si pago todo con la tarjeta?'])).texto, /es solo eso, cuotas/);
+  const verdu = await di(['hay algo en la verdulería?']);
+  assert.deepEqual(verdu.promos.map((x) => x.comercio), ['Verduleria Carlitos']);
+  assert.match((await di(['ey'])).texto, /¡Hola!/);
+  assert.match((await di(['el clima de mañana en Rosario va a llover? es para mi hermano'])).texto, /Del clima no sé/);
+  assert.match((await di(['en el banco me dijeron otra cosa'])).texto, /vale lo que diga el banco/);
+  const otra = await di(['havanna', 'el de Havanna ya lo usé la semana pasada, dame otra opción que no sea café']);
+  assert.ok(otra.promos.length); assert.ok(!otra.promos.some((x) => /havanna|coffee/i.test(x.comercio)));
+  assert.doesNotMatch(otra.texto, /Esa fecha no la puedo mirar/);
+  // Un monto o un día nuevos son una búsqueda, no una duda sobre lo anterior.
+  assert.match((await di(['coto con bbva', 'pizza', 'si gasto 15 mil en coto cuanto me devuelven, tiene tope?'])).texto, /Gastando \$15\.000/);
 });
