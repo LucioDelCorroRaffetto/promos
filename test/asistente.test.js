@@ -405,3 +405,25 @@ test('ubicación: "cerca mío" gana sobre el barrio anterior y no lista locales 
   const rubro = await charla(['pizza cerca mío'], gps);
   assert.ok(rubro.locales.lista.every((l) => l.km <= 10));
 });
+
+test('decimotercer examen: pausas, bancos mal escritos, a pie, topes y el año', async () => {
+  const di = async (...q) => (await charla(q)).texto;
+  const pausa = await charla(['coto con bbva', 'no, eso no, espera, santander']);
+  assert.deepEqual(pausa.ctx.con, ['santander']); assert.equal(pausa.ctx.tema.nombre, 'Coto');
+  assert.deepEqual((await charla(['coto', 'mi cuenta es de santnder, sirve igual?'])).ctx.con, ['santander']);
+  assert.match(await di('coto', 'mi cuenta es mercdopago, sirve igual?'), /con Mercado Pago/);
+  assert.notEqual((await charla(['pizza', 'y las hamburguesas tienen algo? la de burger king no xd'])).ctx.tema?.nombre, 'Burger King');
+  assert.equal((await charla(['la de coto no?'])).ctx.tema?.nombre, 'Coto'); // pregunta, no lo descarta
+  const pie = await di('pizza', 'quiero uno a pie, cerca de alguna plaza');
+  assert.match(pie, /No tengo distancias/); assert.doesNotMatch(pie, /No reconozco/);
+  assert.match(await di('pizza', 'cual abre antes?'), /Horarios/);
+  assert.match(await di('coto con bbva', 'y hay tope de cuanto gasto para que cuente o es sin tope?'), /tope de \*\*\$5\.000/);
+  assert.match(await di('coto sin tope'), /sin tope/);
+  assert.match(await di('mcdonalds con galicia', 'hasta cuando vale? me lo pidio mi vieja que tiene que ir hoy, vence hoy?'), /hoy no vale, recién el domingo 27\/12|La próxima es \*\*el domingo 27\/12/);
+  assert.match(await di('mcdonalds con galicia', 'que pasa si no lo uso hasta el domingo'), /No la perdés: el domingo 27\/12/);
+  assert.equal((await charla(['remedios en coto, a veces no puedo salir los lunes'])).ctx.fecha, HOY);
+  assert.match(await di('coto con bbva', 'si compro 45 mil y uso 2 veces cuanto me devuelve'), /ahorrás|devuelv/);
+  const lejos = crearAsistente([p(1, 'galicia', 'Coto', { rubro: 'supermercados', descuentoPct: 10, hasta: '2027-12-24' })], []);
+  const r1 = await lejos.responder('coto', null, { hoy: HOY, bancos: [] });
+  assert.match((await lejos.responder('hasta cuando', r1.ctx, { hoy: HOY, bancos: [] })).texto, /24\/12\/2027/);
+});
