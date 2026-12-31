@@ -19,6 +19,10 @@ on:
         description: 'Solo publicar la web, sin leer los bancos'
         type: boolean
         default: false
+      avisar:
+        description: 'Mandar ahora los avisos del día (nadie recibe más de uno)'
+        type: boolean
+        default: false
       fuentes:
         description: 'Leer solo estas fuentes, separadas por espacio (vacío = todas)'
         type: string
@@ -166,7 +170,7 @@ jobs:
   # Va aparte para que tenga lo justo: no puede escribir en el repo, y los lectores de bancos no ven sus claves.
   avisos:
     needs: actualizar
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (vars.AVISOS == 'simular' || (vars.AVISOS == 'si' && github.event_name == 'schedule')) }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (vars.AVISOS == 'simular' || (vars.AVISOS == 'si' && (github.event_name == 'schedule' || inputs.avisar))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

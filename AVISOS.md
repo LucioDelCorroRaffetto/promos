@@ -1,7 +1,7 @@
 # Avisos al celular
 
 Un aviso por día, como mucho, con las promos que le sirven a cada persona y, si quiere, primero las de sus comercios y rubros.
-Son opcionales. **Estado:** activos desde el 31/12/2026 (variable `AVISOS` en `si`). Salen en las corridas programadas; para frenar todo, borrar esa variable.
+Son opcionales. **Estado:** activos desde el 31/12/2026 (variable `AVISOS` en `si`). Salen en las corridas programadas; para frenar todo, borrar esa variable. Si GitHub se atrasa: `gh workflow run actualizar.yml -f solo_publicar=true -f avisar=true` (respeta el horario y el máximo de uno por día).
 
 ## Cómo funciona
 
