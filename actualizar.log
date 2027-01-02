@@ -1,0 +1,96 @@
+2027-01-02 10:49:18 Actualizando macro, supervielle, comafi, uala, prex, personalpay, brubank, icbc, credicoop, hipotecario, santafe, entrerios, sanjuan, santacruz, bancor, corrientes, columbia, bpn, chubut, bse, bica, piano, dino, yoy, buepp, montemar, dia, carrefour, clubeldia, coto (las livianas y las que habían fallado) -> /home/runner/work/promos/promos/data/promos.json
+2027-01-02 10:49:21   macro: página 1/1 (2393 promos)
+2027-01-02 10:49:21   ✓ macro: 2393 promos · +0 nuevas · ~0 corregidas · *0 completadas · -0 borradas · -0 vencidas
+2027-01-02 10:49:22   supervielle: 313 promos
+2027-01-02 10:49:23   ✓ supervielle: 215 promos · +0 nuevas · ~0 corregidas · *0 completadas · -0 borradas · -0 vencidas
+2027-01-02 10:49:27   comafi: listado 209 promos
+2027-01-02 10:49:27   ✓ comafi: 209 promos · +0 nuevas · ~0 corregidas · *0 completadas · -0 borradas · -0 vencidas
+2027-01-02 10:49:28   uala: 11 entradas, 11 promos
+2027-01-02 10:49:28   ✓ uala: 5 promos · +0 nuevas · ~0 corregidas · *0 completadas · -0 borradas · -0 vencidas
+2027-01-02 10:49:32   prex: 5 entradas, 3 promos con descuento
+2027-01-02 10:49:32   ✓ prex: 3 promos · +0 nuevas · ~0 corregidas · *0 completadas · -0 borradas · -0 vencidas
+2027-01-02 10:49:33   ✗ personalpay: Personal Pay: HTTP 500 (se conservan las promos que ya había)
+2027-01-02 10:49:33       por qué: el servidor del banco anda mal (server=AmazonS3, via=1.1 d6022fdb6e8ea3c6fe76398e42003fcc.cloudfront.net (CloudFront), 1.1 a495fef6e6, x-cache=Error from cloudfront, content-type=text/html; charset=utf-8 · "Mantenimiento Estamos trabajando para vos ¿Querés acceder a otro de nuestros sitios? Ir a Personal Los servicios que presta Telecom Argentina S.A. están sujetos a disponibilidad técnica y geográfica dentro del territorio de la República Argentina © 1997 / 2026 Telecom Argentina S.A. Todos los derech")
+2027-01-02 10:49:33   ✗ personalpay: 183 promos · +0 nuevas · ~0 corregidas · *0 completadas · -0 borradas · -0 vencidas
+2027-01-02 10:49:33   brubank: 97 promos
+2027-01-02 10:49:34   ✓ brubank: 97 promos · +0 nuevas · ~0 corregidas · *0 completadas · -0 borradas · -0 vencidas
+2027-01-02 10:49:34   icbc: 174 promos (174 tarjetas)
+2027-01-02 10:49:35   ✓ icbc: 174 promos · +0 nuevas · ~0 corregidas · *0 completadas · -0 borradas · -0 vencidas
+2027-01-02 10:49:35   credicoop: 122 promos (122 tarjetas)
+2027-01-02 10:49:35   ✓ credicoop: 122 promos · +0 nuevas · ~0 corregidas · *0 completadas · -0 borradas · -0 vencidas
+2027-01-02 10:49:36   hipotecario: 118 promos (118 tarjetas)
+2027-01-02 10:49:36   ✓ hipotecario: 118 promos · +0 nuevas · ~0 corregidas · *0 completadas · -0 borradas · -0 vencidas
+2027-01-02 10:49:36   santafe: 100 promos (100 tarjetas)
+2027-01-02 10:49:37   ✓ santafe: 100 promos · +0 nuevas · ~0 corregidas · *0 completadas · -0 borradas · -0 vencidas
+2027-01-02 10:49:37   entrerios: 100 promos (100 tarjetas)
+2027-01-02 10:49:37   ✓ entrerios: 100 promos · +0 nuevas · ~0 corregidas · *0 completadas · -0 borradas · -0 vencidas
+2027-01-02 10:49:38   sanjuan: 100 promos (100 tarjetas)
+2027-01-02 10:49:38   ✓ sanjuan: 100 promos · +0 nuevas · ~0 corregidas · *0 completadas · -0 borradas · -0 vencidas
+2027-01-02 10:49:39   santacruz: 100 promos (100 tarjetas)
+2027-01-02 10:49:39   ✓ santacruz: 100 promos · +0 nuevas · ~0 corregidas · *0 completadas · -0 borradas · -0 vencidas
+2027-01-02 10:49:39   bancor: 85 promos (85 tarjetas)
+2027-01-02 10:49:39   ✓ bancor: 85 promos · +0 nuevas · ~0 corregidas · *0 completadas · -0 borradas · -0 vencidas
+2027-01-02 10:49:40   corrientes: 11 promos (11 tarjetas)
+2027-01-02 10:49:40   ✓ corrientes: 11 promos · +0 nuevas · ~0 corregidas · *0 completadas · -0 borradas · -0 vencidas
+2027-01-02 10:49:40   columbia: 38 promos (38 tarjetas)
+2027-01-02 10:49:40   ✓ columbia: 38 promos · +0 nuevas · ~0 corregidas · *0 completadas · -0 borradas · -0 vencidas
+2027-01-02 10:49:41   bpn: 5 promos (5 tarjetas)
+2027-01-02 10:49:41   ✓ bpn: 5 promos · +0 nuevas · ~0 corregidas · *0 completadas · -0 borradas · -0 vencidas
+2027-01-02 10:49:41   chubut: 1 promos (1 tarjetas)
+2027-01-02 10:49:41   ✓ chubut: 1 promos · +0 nuevas · ~0 corregidas · *0 completadas · -0 borradas · -0 vencidas
+2027-01-02 10:49:42   bse: 1 promos (1 tarjetas)
+2027-01-02 10:49:42   ✓ bse: 1 promos · +0 nuevas · ~0 corregidas · *0 completadas · -0 borradas · -0 vencidas
+2027-01-02 10:49:42   bica: 4 promos (4 tarjetas)
+2027-01-02 10:49:42   ✓ bica: 4 promos · +0 nuevas · ~0 corregidas · *0 completadas · -0 borradas · -0 vencidas
+2027-01-02 10:49:43   piano: 4 promos (4 tarjetas)
+2027-01-02 10:49:43   ✓ piano: 4 promos · +0 nuevas · ~0 corregidas · *0 completadas · -0 borradas · -0 vencidas
+2027-01-02 10:49:43   dino: 1 promos (1 tarjetas)
+2027-01-02 10:49:43   ✓ dino: 1 promos · +0 nuevas · ~0 corregidas · *0 completadas · -0 borradas · -0 vencidas
+2027-01-02 10:49:44   yoy: 120 promos (120 tarjetas)
+2027-01-02 10:49:44   ✓ yoy: 120 promos · +0 nuevas · ~0 corregidas · *0 completadas · -0 borradas · -0 vencidas
+2027-01-02 10:49:45   buepp: 112 promos (112 tarjetas)
+2027-01-02 10:49:45   ✓ buepp: 112 promos · +0 nuevas · ~0 corregidas · *0 completadas · -0 borradas · -0 vencidas
+2027-01-02 10:49:45   montemar: 83 promos (83 tarjetas)
+2027-01-02 10:49:46   ✓ montemar: 83 promos · +0 nuevas · ~0 corregidas · *0 completadas · -0 borradas · -0 vencidas
+2027-01-02 10:49:46   dia: 17 promos vigentes
+2027-01-02 10:49:46   ✓ dia: 17 promos · +0 nuevas · ~0 corregidas · *0 completadas · -0 borradas · -0 vencidas
+2027-01-02 10:49:50   carrefour: 25 promos en la API, 25 vigentes
+2027-01-02 10:49:50   ✓ carrefour: 25 promos · +0 nuevas · ~0 corregidas · *0 completadas · -0 borradas · -0 vencidas
+2027-01-02 10:49:56   clubeldia: 54 beneficios en el listado
+2027-01-02 10:49:56   ✓ clubeldia: 54 promos · +0 nuevas · ~0 corregidas · *0 completadas · -0 borradas · -0 vencidas
+2027-01-02 10:50:34   ✗ coto: fetch failed (se conservan las promos que ya había)
+2027-01-02 10:50:34       por qué: no se pudo llegar a la página
+2027-01-02 10:50:34   ✗ coto: 37 promos · +0 nuevas · ~0 corregidas · *0 completadas · -0 borradas · -0 vencidas
+2027-01-02 10:50:34   ⚠ coto: falló 4 días seguidos. Motivo: no se pudo llegar a la página. Lector: src/fuentes/coto.js.
+2027-01-02 10:50:34 No se pudieron leer hoy: personalpay, coto. Quedan sus promos anteriores.
+2027-01-02 10:50:34 Horarios en que aparecen promos (hora argentina):
+  nacion       más entre las 14 y las 17 (37%) · 270 promos con hora
+  carrefour    más entre las 8 y las 11 (33%) · 5 tandas
+  macro        más entre las 0 y las 3 (34%) · 4 tandas, 2 sin hora
+  comafi       más entre las 14 y las 17 (79%) · 3 tandas
+  supervielle  más entre las 8 y las 11 (50%) · 2 tandas
+  icbc         más entre las 1 y las 4 (35%) · 2 tandas
+  credicoop    más entre las 1 y las 4 (35%) · 2 tandas
+  hipotecario  más entre las 1 y las 4 (35%) · 2 tandas
+  santafe      más entre las 1 y las 4 (35%) · 2 tandas
+  entrerios    más entre las 1 y las 4 (35%) · 2 tandas
+  sanjuan      más entre las 1 y las 4 (35%) · 2 tandas
+  santacruz    más entre las 1 y las 4 (35%) · 2 tandas
+  bancor       más entre las 1 y las 4 (35%) · 2 tandas
+  yoy          más entre las 1 y las 4 (35%) · 2 tandas
+  buepp        más entre las 1 y las 4 (35%) · 2 tandas
+  montemar     más entre las 1 y las 4 (35%) · 2 tandas
+  personalpay  más entre las 17 y las 20 (100%) · 1 tandas, 1 sin hora
+  corrientes   más entre las 1 y las 4 (38%) · 1 tandas
+  columbia     más entre las 1 y las 4 (38%) · 1 tandas
+  dia          más entre las 8 y las 11 (100%) · 1 tandas
+  bbva         todavía no se sabe · 0 tandas, 4 sin hora
+  galicia      todavía no se sabe · 0 tandas, 6 sin hora
+  santander    todavía no se sabe · 0 tandas, 5 sin hora
+  provincia    todavía no se sabe · 0 tandas, 1 sin hora
+  ciudad       todavía no se sabe · 0 tandas, 3 sin hora
+  patagonia    todavía no se sabe · 0 tandas, 4 sin hora
+  modo         todavía no se sabe · 0 tandas, 6 sin hora
+  naranjax     todavía no se sabe · 0 tandas, 6 sin hora
+  clublavoz    todavía no se sabe · 0 tandas, 1 sin hora
+2027-01-02 10:50:34 Listo. 27255 promos en total.
